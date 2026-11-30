@@ -23,8 +23,8 @@ const HOME_GRID_LIMIT = 10;
 
 export const revalidate = 600;
 
-/** Brand-first homepage title — Google Images / sitelinks site-name signal. */
-const HOME_TITLE_DEFAULT = "CrazzyCars.pk | Car Accessories in Pakistan – Kits, LEDs & Mats";
+/** Brand-first homepage title — Google Images / sitelinks site-name signal. ≤60 chars (C3). */
+const HOME_TITLE_DEFAULT = "CrazzyCars.pk | Car Accessories in Pakistan";
 const homeSeo = getPageSeoOverride("/") || {};
 const HOME_TITLE = homeSeo.title || HOME_TITLE_DEFAULT;
 export const metadata = buildPageMetadata({

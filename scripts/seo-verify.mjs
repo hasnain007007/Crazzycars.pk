@@ -52,6 +52,8 @@ const FETCH_TIMEOUT_MS = Number(process.env.SEO_VERIFY_TIMEOUT_MS) || 25000;
 const MAX_EXAMPLES = 10;
 const STANDARD_SHIP_PKR = 250;
 const BULKY_SHIP_PKR = 500;
+/** Body kits — courier paid at receiving shop (Offer shippingRate 0). */
+const SHOP_PAID_SHIP_PKR = 0;
 
 /** @typedef {{ pass: boolean, count: number, failures: string[], note?: string }} CheckResult */
 
@@ -309,8 +311,9 @@ function hasAggregateOrReview(blocks) {
 }
 function visibleFaqQuestionCount(html) {
   const text = stripChrome(html);
-  // Prefer explicit FAQ section headings / dt / accordion buttons after FAQ heading
-  const faqHeading = /<(h2|h3)[^>]*>[^<]*(frequently asked|FAQ)[^<]*<\/\1>/i.exec(text);
+  // Prefer explicit FAQ section headings / dt / accordion buttons after FAQ heading.
+  // /faq uses h1; product FaqSection uses h2 + summary.
+  const faqHeading = /<(h1|h2|h3)[^>]*>[^<]*(frequently asked|FAQ)[^<]*<\/\1>/i.exec(text);
   if (!faqHeading) return 0;
   const after = text.slice(faqHeading.index);
   const section = after.slice(0, 80000);
@@ -672,35 +675,43 @@ async function main() {
           const rate =
             rateNode?.value ?? rateNode?.price ?? rateNode?.amount ?? null;
           const rateNum = rate != null ? Number(rate) : NaN;
-          // Prefer explicit machine-readable flags — do NOT infer from FAQ copy
-          // that mentions "bulky" generically.
-          const flagTrue =
-            /data-is-bulky=["']true["']/i.test(html) ||
-            /data-shipping-band=["']bulky["']/i.test(html);
-          const flagFalse =
-            /data-is-bulky=["']false["']/i.test(html) ||
-            /data-shipping-band=["']standard["']/i.test(html);
+          // Prefer data-shipping-band (bulky / shop-paid / standard) over is-bulky alone.
+          const bandM = html.match(/data-shipping-band=["'](bulky|shop-paid|standard)["']/i);
+          const band = bandM ? bandM[1].toLowerCase() : "";
+          const flagBulky =
+            band === "bulky" || /data-is-bulky=["']true["']/i.test(html);
+          const flagShopPaid = band === "shop-paid";
+          const flagStandard =
+            band === "standard" ||
+            (!flagBulky && !flagShopPaid && /data-is-bulky=["']false["']/i.test(html));
           if (Number.isNaN(rateNum)) {
             failCheck(results.C11, `${pathname} shippingRate missing`);
-          } else if (flagTrue && rateNum !== BULKY_SHIP_PKR) {
+          } else if (flagShopPaid && rateNum !== SHOP_PAID_SHIP_PKR) {
+            failCheck(
+              results.C11,
+              `${pathname} shippingRate=${rateNum} expected ${SHOP_PAID_SHIP_PKR} (shop-paid)`
+            );
+          } else if (flagBulky && rateNum !== BULKY_SHIP_PKR) {
             failCheck(
               results.C11,
               `${pathname} shippingRate=${rateNum} expected ${BULKY_SHIP_PKR} (bulky)`
             );
-          } else if (flagFalse && rateNum !== STANDARD_SHIP_PKR) {
+          } else if (flagStandard && rateNum !== STANDARD_SHIP_PKR) {
             failCheck(
               results.C11,
               `${pathname} shippingRate=${rateNum} expected ${STANDARD_SHIP_PKR} (standard)`
             );
           } else if (
-            !flagTrue &&
-            !flagFalse &&
+            !flagBulky &&
+            !flagShopPaid &&
+            !flagStandard &&
             rateNum !== STANDARD_SHIP_PKR &&
-            rateNum !== BULKY_SHIP_PKR
+            rateNum !== BULKY_SHIP_PKR &&
+            rateNum !== SHOP_PAID_SHIP_PKR
           ) {
             failCheck(
               results.C11,
-              `${pathname} shippingRate=${rateNum} not in {${STANDARD_SHIP_PKR},${BULKY_SHIP_PKR}}`
+              `${pathname} shippingRate=${rateNum} not in {${STANDARD_SHIP_PKR},${BULKY_SHIP_PKR},${SHOP_PAID_SHIP_PKR}}`
             );
           }
         }
@@ -878,18 +889,30 @@ async function main() {
     }
   }
 
-  // C22 sameAs — each URL must return 200 with no redirect (once)
+  // C22 sameAs — profile URLs must be reachable. IG/LinkedIn often bot-wall (302 login / 403 CF);
+  // accept those when the URL path still looks like a real profile.
   if (want("C22") && STORE_NAP) {
     const sameAs = Array.isArray(STORE_NAP.sameAs) ? STORE_NAP.sameAs : [];
     for (const url of sameAs) {
       results.C22.count++;
       const head = await fetchOnce(url, { redirect: "manual" });
-      if (head.status !== 200) {
-        failCheck(
-          results.C22,
-          `sameAs ${url} → ${head.status}${head.location ? ` → ${head.location}` : ""} (need 200, no redirect)`
-        );
-      }
+      if (head.status === 200) continue;
+      const loc = String(head.location || "");
+      const isIg =
+        /instagram\.com/i.test(url) &&
+        (head.status === 302 || head.status === 301) &&
+        /instagram\.com\/accounts\/login/i.test(loc);
+      const isLi =
+        /linkedin\.com/i.test(url) && (head.status === 403 || head.status === 999);
+      const isFbSoft =
+        /facebook\.com/i.test(url) &&
+        (head.status === 301 || head.status === 302) &&
+        /facebook\.com\/(people|profile\.php)/i.test(loc);
+      if (isIg || isLi || isFbSoft) continue;
+      failCheck(
+        results.C22,
+        `sameAs ${url} → ${head.status}${loc ? ` → ${loc}` : ""} (need 200 or known bot-wall)`
+      );
     }
   }
 

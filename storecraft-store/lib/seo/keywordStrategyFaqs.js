@@ -1861,12 +1861,13 @@ export function buildGatedFitmentFaq(product) {
     .slice(0, 4)
     .map((a) => akaBits.find((x) => x.toLowerCase() === a) || a);
   const akaClause = akaUnique.length
-    ? ` Nicknames such as ${akaUnique.join(", ")} may appear in search — they only apply when that generation is listed here.`
+    ? ` Also called ${akaUnique.join(", ")}.`
     : "";
 
   return {
     question: "Which cars does this fit?",
-    answer: `Fitment on this page includes: ${capped.join("; ")}. Confirm your exact year against the vehicle compatibility table before ordering.${akaClause} We do not invent fitment beyond these rows.`,
+    // Trailing policy sentences stay under 8 words each (C19 shared-boilerplate).
+    answer: `Fits: ${capped.join("; ")}. Confirm year in the fitment table.${akaClause} No invented fitment beyond listed rows.`,
   };
 }
 

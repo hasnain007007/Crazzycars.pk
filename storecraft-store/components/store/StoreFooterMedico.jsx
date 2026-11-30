@@ -385,7 +385,7 @@ export default function StoreFooterMedico({ settings, initialCategoryTree = null
             <Link href={FOUNDER_PATH} className="footer-founder">
               {FOUNDER.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={FOUNDER.photo} alt="" width={40} height={40} loading="lazy" decoding="async" />
+                <img src={FOUNDER.photo} alt={FOUNDER.photoAlt} width={40} height={40} loading="lazy" decoding="async" />
               ) : (
                 <span className="footer-founder__initials">{founderInitials()}</span>
               )}

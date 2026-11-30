@@ -175,8 +175,18 @@ const PAGE_SEO_OVERRIDES_BASE = {
   },
   "/": {
     // Brand-first for Google site-name / Images source label (owner 2026-11-18).
-    title: "CrazzyCars.pk | Car Accessories in Pakistan – Kits, LEDs & Mats",
+    // Keep ≤60 codepoints for C3.
+    title: "CrazzyCars.pk | Car Accessories in Pakistan",
     meta: "Buy car accessories online in Pakistan: splitters, body kits, LED lights, carbon fiber and interior accessories. COD on eligible items, nationwide delivery.",
+  },
+  // Distinct titles for near-duplicate Civic 11th steering trims (C3 uniqueness).
+  "/carbon-fiber-steering-wheel-trim-for-honda-civic-11th-gen-2022-2026": {
+    title: "Civic 11th Carbon Steering Wheel Trim | CrazzyCars.pk",
+    forceTitle: true,
+  },
+  "/honda-civic-11th-gen-2022-2026-carbon-steering-wheel-decorative-trim": {
+    title: "Civic 11th Decorative Steering Wheel Trim | CrazzyCars",
+    forceTitle: true,
   },
   // Ranking page: title locked; fix truncated "Butto" in meta only
   "/toyota-corolla-2012-top-ac-panel": {
@@ -238,8 +248,8 @@ export function getPageSeoOverride(path) {
 
 export function assertSeoLengths(pair, path) {
   const errors = [];
-  // Homepage brand-first title is intentionally ~63; other pages stay ≤62.
-  const maxTitle = path === "/" ? 70 : 62;
+  // Homepage and product titles must stay ≤60 (C3).
+  const maxTitle = 60;
   if (pair?.title && pair.title.length > maxTitle) {
     errors.push(`${path} title length ${pair.title.length} > ${maxTitle}`);
   }

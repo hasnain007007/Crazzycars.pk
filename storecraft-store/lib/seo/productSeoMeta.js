@@ -26,6 +26,10 @@ function fitProductTitle(text, name) {
 }
 
 export function productSeoTitle({ name, metaTitle, override }) {
+  // forceTitle: SEO uniqueness fixes that must beat a stale stored metaTitle (C3).
+  if (override?.forceTitle && override?.title) {
+    return fitProductTitle(String(override.title).trim(), name);
+  }
   const stored = String(metaTitle || "").trim();
   if (stored) return fitProductTitle(stored, name);
   if (override?.title) return String(override.title).trim();

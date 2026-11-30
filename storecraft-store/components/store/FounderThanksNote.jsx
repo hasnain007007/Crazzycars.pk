@@ -10,7 +10,7 @@ export default function FounderThanksNote({ compact = false }) {
     <Link href={FOUNDER_PATH} className={`pj-note${compact ? " pj-note--compact" : ""}`}>
       {FOUNDER.photo ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={FOUNDER.photo} alt="" width={compact ? 34 : 44} height={compact ? 34 : 44} loading="lazy" decoding="async" />
+        <img src={FOUNDER.photo} alt={FOUNDER.photoAlt} width={compact ? 34 : 44} height={compact ? 34 : 44} loading="lazy" decoding="async" />
       ) : null}
       <span className="pj-note__body">
         <span className="pj-note__text">

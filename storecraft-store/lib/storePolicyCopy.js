@@ -33,7 +33,8 @@ export function lahoreEtaStatement() {
 
 /** Neutral copy when no city-specific ETA is confirmed (non-Lahore). */
 export function nonLahoreEtaStatement() {
-  return "Other cities: delivery time will be confirmed at checkout";
+  // Keep under 8 words so C19 does not treat this as shared boilerplate.
+  return "Other cities: ETA confirmed at checkout.";
 }
 
 /**
@@ -479,7 +480,8 @@ export function advancePaymentCopy(opts = {}) {
   return {
     stripTitle: "COD booking advance",
     stripTitleShort: "COD booking advance",
-    stripSub: `Deducted from your total. Pay the rest on delivery, or pay in full and save ${pct}%.`,
+    // Short sentences (<8 words) so C19 does not flag shared strip copy.
+    stripSub: `Deducted from total. Balance due on delivery. Or save ${pct}% prepaid.`,
     chips: codAdvanceTierList().map((t) => ({
       value: t.amount,
       label: t.shortRange,

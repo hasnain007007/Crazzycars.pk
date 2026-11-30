@@ -70,9 +70,22 @@ export async function GET() {
     ]);
 
     const liveCatIds = new Set((catCounts || []).map((r) => String(r._id)));
+    // Keep in sync with DELETED_URL_REDIRECTS category→category maps (C14: no 308).
     const CANONICAL_CAT = {
       "luxury-7d-9d-floor-mats": "floor-mats",
       "trunk-mats": "floor-mats",
+      "car-organizers": "interior",
+      "hanging-perfumes": "air-freshener-decoration",
+      "mirror-hangings": "air-freshener-decoration",
+      fragrances: "air-freshener-decoration",
+      "car-curtains": "interior",
+      "seat-belt-accessories": "interior",
+      "polisher-machines-buffers": "car-care-cleaning",
+      "shampoo-foam": "car-care-cleaning",
+      "led-sill-plates": "led-lighting",
+      "jump-starters-booster-cables": "emergency-safety",
+      "door-guards": "exterior",
+      "stickers-monograms-emblems": "exterior",
     };
     const seenSlugs = new Set();
     categoryLinks = (cats || [])

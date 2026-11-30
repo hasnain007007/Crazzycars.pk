@@ -235,7 +235,7 @@ export default function FounderPage() {
             <div className="fp-signature">
               {FOUNDER.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={FOUNDER.photo} alt="" width={48} height={48} />
+                <img src={FOUNDER.photo} alt={FOUNDER.photoAlt} width={48} height={48} />
               ) : null}
               <div>
                 <p className="fp-signature__name">{FOUNDER.name}</p>
@@ -290,7 +290,7 @@ export default function FounderPage() {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={FOUNDER.photo}
-                  alt=""
+                  alt={FOUNDER.photoAlt}
                   width={44}
                   height={44}
                   style={{ width: 44, height: 44, borderRadius: "50%", objectFit: "cover", objectPosition: "50% 22%" }}

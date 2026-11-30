@@ -44,12 +44,13 @@ export const STORE_NAP = {
   // facebook.com/crazzycars.pk is an OLD duplicate page (0 followers, owner's personal
   // number) — the real page is the profile.php id below (verified 26 Nov 2026).
   sameAs: [
-    "https://www.facebook.com/profile.php?id=61587132488377",
-    "https://www.instagram.com/crazzycars.pk",
+    // Canonical people/ URL returns 200 (profile.php id redirects 301).
+    "https://www.facebook.com/people/Crazzycarspk/61587132488377/",
+    "https://www.instagram.com/crazzycars.pk/",
     "https://www.tiktok.com/@crazzycars.pk",
     "https://www.linkedin.com/company/crazzycars-pk/",
   ],
-  facebookUrl: "https://www.facebook.com/profile.php?id=61587132488377",
+  facebookUrl: "https://www.facebook.com/people/Crazzycarspk/61587132488377/",
   mapUrl: "https://g.page/r/CYWo8sid7vn5EBM",
 };
 
