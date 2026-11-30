@@ -26,7 +26,7 @@ export async function GET(request) {
     await dbConnect();
     const products = await Product.find(WEBSITE_PRODUCT_FILTER)
       .select(
-        "name slug articleNo vendor shortDescription pricing inventory variationCombinations categories codEnabled isBulky isUniversal fitment compatibleCars vehicleCompatibility featured isDeal updatedAt"
+        "name slug articleNo vendor shortDescription pricing inventory variationCombinations categories codEnabled isBulky isUniversal fitment compatibleCars vehicleCompatibility featured isDeal updatedAt media images image ean gtin partNumber"
       )
       .populate("categories", "name slug")
       .sort({ featured: -1, isDeal: -1, updatedAt: -1 })

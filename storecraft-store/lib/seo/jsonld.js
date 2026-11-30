@@ -75,37 +75,53 @@ function availabilityUrl({ stock, trackInventory, allowBackorder, hasComboStock,
 
 /** First positive price from serialized or raw product shapes (skip salePrice: 0). */
 function resolveOfferPrice(p) {
-  const candidates = [
+  const range = resolveOfferPriceRange(p);
+  return range?.low ?? null;
+}
+
+/** Min/max sellable price across simple pricing + variation combinations. */
+function resolveOfferPriceRange(p) {
+  const prices = [];
+  for (const c of [
     p?.price,
     p?.salePrice,
     p?.regularPrice,
     p?.compareAt,
     p?.pricing?.salePrice,
     p?.pricing?.regularPrice,
-  ];
-  for (const c of candidates) {
+  ]) {
     const n = Number(c);
-    if (Number.isFinite(n) && n > 0) return n;
+    if (Number.isFinite(n) && n > 0) prices.push(n);
   }
-  // Variation matrix / combo fallback (raw catalog docs).
   const combos = Array.isArray(p?.variationCombinations) ? p.variationCombinations : [];
-  let minCombo = null;
   for (const c of combos) {
     const n = Number(c?.price);
-    if (Number.isFinite(n) && n > 0 && (minCombo == null || n < minCombo)) minCombo = n;
+    if (Number.isFinite(n) && n > 0) prices.push(n);
   }
-  if (minCombo != null) return minCombo;
   const variants = Array.isArray(p?.variants) ? p.variants : [];
   for (const v of variants) {
     const n = Number(v?.price);
-    if (Number.isFinite(n) && n > 0) return n;
+    if (Number.isFinite(n) && n > 0) prices.push(n);
   }
-  return null;
+  if (!prices.length) return null;
+  const low = Math.min(...prices);
+  const high = Math.max(...prices);
+  const offerCount = Math.max(
+    1,
+    combos.filter((c) => Number.isFinite(Number(c?.price)) && Number(c.price) > 0).length ||
+      (high > low ? 2 : 1)
+  );
+  return { low, high, offerCount };
 }
 
 function productHasRichResultSignal(node) {
   if (!node || typeof node !== "object") return false;
-  if (node.offers && Number(node.offers.price) > 0) return true;
+  if (
+    node.offers &&
+    (Number(node.offers.price) > 0 || Number(node.offers.lowPrice) > 0)
+  ) {
+    return true;
+  }
   if (node.aggregateRating && Number(node.aggregateRating.reviewCount) > 0) return true;
   if (Array.isArray(node.review) && node.review.length > 0) return true;
   return false;
@@ -216,14 +232,33 @@ function buildMerchantOffer({
   };
   if (includeSeller) {
     offer.seller = {
-      "@type": "Organization",
+      "@type": "AutoPartsStore",
       "@id": `${SITE}/#org`,
       name: "CrazzyCars.pk", // BRAND_NAME — keep literal to avoid circular import in mjs callers
       url: SITE,
       telephone: "+92-328-4010007",
     };
+    offer.acceptedPaymentMethod = [
+      "https://schema.org/Cash",
+      "https://schema.org/PaymentByBankTransfer",
+    ];
     // S8 / C11: Google Offer expects merchant return policy on the PDP Offer.
     offer.hasMerchantReturnPolicy = buildOrganizationReturnPolicy(SITE);
+  }
+
+  // Multi-price variants → AggregateOffer (keep `price` = lowPrice for merchant/C9 parsers).
+  if (product) {
+    const range = resolveOfferPriceRange(product);
+    if (range && range.high > range.low) {
+      return {
+        ...offer,
+        "@type": "AggregateOffer",
+        lowPrice: Number(range.low).toFixed(2),
+        highPrice: Number(range.high).toFixed(2),
+        offerCount: range.offerCount,
+        price: Number(range.low).toFixed(2),
+      };
+    }
   }
   return offer;
 }
@@ -382,7 +417,7 @@ export function isCompleteProductJsonLd(ld) {
   if (!ld || ld["@type"] !== "Product") return false;
   const name = String(ld.name || "").trim();
   const images = Array.isArray(ld.image) ? ld.image.filter(Boolean) : ld.image ? [ld.image] : [];
-  const price = Number(ld.offers?.price);
+  const price = Number(ld.offers?.price ?? ld.offers?.lowPrice);
   return Boolean(name && images.length && Number.isFinite(price) && price > 0);
 }
 

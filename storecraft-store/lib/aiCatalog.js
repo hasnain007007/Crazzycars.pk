@@ -8,6 +8,10 @@ import { productIsBulkyForShipping } from "@/lib/bulkyShipping";
 import { STORE_CONTACT, STORE_POLICY } from "@/config/store-policy";
 import { STORE_NAP } from "@/config/store-nap";
 import { returnsRefundRules } from "@/lib/storePolicyCopy";
+import {
+  resolvePrimaryProductImageUrl,
+  resolveProductImageUrls,
+} from "@/lib/productImages";
 
 /** Known AI utm_source values that stamp first-touch attribution cookies. */
 export const AI_UTM_SOURCES = [
@@ -141,6 +145,31 @@ export function productToAiCatalogItem(p, opts = {}) {
   const availability = resolveAvailability(p);
   const fitment = fitmentSummary(p);
   const aiSource = opts.aiSource || "chatgpt";
+  const images = resolveProductImageUrls(p, { siteUrl: site }).slice(0, 8);
+  const image = resolvePrimaryProductImageUrl(p, { siteUrl: site }) || images[0] || null;
+  const gtin = String(p?.ean || p?.gtin || "").replace(/\D/g, "");
+  const mpn = String(p?.partNumber || p?.articleNo || "").trim();
+  const combos = Array.isArray(p?.variationCombinations) ? p.variationCombinations : [];
+  const variants = combos
+    .filter((c) => c && (c.sku || c.label || c.options || c.price))
+    .slice(0, 24)
+    .map((c, i) => {
+      const label =
+        String(c.label || "").trim() ||
+        (c.options && typeof c.options === "object"
+          ? Object.values(c.options).filter(Boolean).join(" / ")
+          : "") ||
+        `Variant ${i + 1}`;
+      const vPrice = Number(c.price);
+      const vStock = c.stock != null ? Number(c.stock) : null;
+      return {
+        id: String(c.sku || c._id || `${slug}-${i + 1}`),
+        label,
+        price: Number.isFinite(vPrice) && vPrice > 0 ? Math.round(vPrice) : price,
+        stock: Number.isFinite(vStock) ? vStock : undefined,
+        in_stock: Number.isFinite(vStock) ? vStock > 0 : availability === "in_stock",
+      };
+    });
 
   return {
     id: String(p?.articleNo || p?._id || slug),
@@ -167,6 +196,14 @@ export function productToAiCatalogItem(p, opts = {}) {
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 280),
+    image,
+    images: images.length ? images : undefined,
+    gtin: gtin.length >= 8 ? gtin : undefined,
+    mpn: mpn || undefined,
+    variants: variants.length ? variants : undefined,
+    updated_at: p?.updatedAt ? new Date(p.updatedAt).toISOString() : undefined,
+    return_policy_url: site ? `${site}/returns-policy` : undefined,
+    shipping_policy_url: site ? `${site}/shipping-policy` : undefined,
     fitment,
     is_bulky: productIsBulkyForShipping(p),
     shipping_fee_pkr_hint: productIsBulkyForShipping(p)
@@ -218,11 +255,21 @@ export function aiStoreManifest(siteUrl) {
     },
     endpoints: {
       llms_txt: `${site}/llms.txt`,
+      llms_full_txt: `${site}/llms-full.txt`,
+      ai_txt: `${site}/ai.txt`,
       ai_catalog_json: `${site}/feed/ai-catalog.json`,
       ai_catalog_search: `${site}/ai/catalog`,
       merchant_feed: `${site}/feed/products.xml`,
+      blog_rss: `${site}/feed`,
       sitemap: `${site}/sitemap.xml`,
+      sitemap_images: `${site}/sitemap-images.xml`,
       well_known: `${site}/.well-known/ai.json`,
+    },
+    language: "en-PK",
+    geo: {
+      country: "PK",
+      region: "Punjab",
+      city: "Gujranwala",
     },
   };
 }

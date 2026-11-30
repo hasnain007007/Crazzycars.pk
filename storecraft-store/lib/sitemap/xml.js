@@ -75,6 +75,38 @@ ${body}
 }
 
 /**
+ * Google image sitemap extension.
+ * @param {{ loc: string, lastmod?: Date|string|null, images?: { loc: string, title?: string, caption?: string }[] }[]} entries
+ */
+export function buildImageUrlSetXml(entries) {
+  const body = entries
+    .map((entry) => {
+      const parts = [`  <url>`, `    <loc>${escapeXml(entry.loc)}</loc>`];
+      const lastmod = formatLastMod(entry.lastmod);
+      if (lastmod) parts.push(`    <lastmod>${lastmod}</lastmod>`);
+      for (const img of Array.isArray(entry.images) ? entry.images : []) {
+        if (!img?.loc) continue;
+        parts.push(`    <image:image>`);
+        parts.push(`      <image:loc>${escapeXml(img.loc)}</image:loc>`);
+        if (img.title) parts.push(`      <image:title>${escapeXml(img.title)}</image:title>`);
+        if (img.caption) {
+          parts.push(`      <image:caption>${escapeXml(img.caption)}</image:caption>`);
+        }
+        parts.push(`    </image:image>`);
+      }
+      parts.push(`  </url>`);
+      return parts.join("\n");
+    })
+    .join("\n");
+
+  return `${XML_DECL}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+${body}
+</urlset>`;
+}
+
+/**
  * @param {{ loc: string, lastmod?: Date | string | null }[]} sitemaps
  */
 export function buildSitemapIndexXml(sitemaps) {

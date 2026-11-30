@@ -232,6 +232,12 @@ export function productToMerchantItem(product, opts = {}) {
       : `${Number(defaultFee).toFixed(2)} PKR`;
   const cod = productAllowsCod(product);
 
+  const hasVariants =
+    Array.isArray(product.variationCombinations) && product.variationCombinations.length > 1;
+  const itemGroupId = hasVariants
+    ? String(product.articleNo || product.slug || id).trim()
+    : "";
+
   return {
     id,
     title,
@@ -249,6 +255,7 @@ export function productToMerchantItem(product, opts = {}) {
     product_type: cats.join(" > "),
     google_product_category: "5613", // Vehicle Parts & Accessories (Google taxonomy)
     identifier_exists: identifierExists,
+    item_group_id: itemGroupId,
     shipping: {
       country: "PK",
       service: bulky ? "Bulky" : "Standard",
@@ -308,6 +315,11 @@ export function buildMerchantRssXml(items, { title, link, description } = {}) {
       </g:shipping>`);
       }
 
+      if (it.item_group_id) {
+        extras.unshift(
+          `      <g:item_group_id>${escapeXml(it.item_group_id)}</g:item_group_id>`
+        );
+      }
       return `    <item>
       <g:id>${escapeXml(it.id)}</g:id>
       <g:title>${escapeXml(it.title)}</g:title>

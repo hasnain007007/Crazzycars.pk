@@ -204,10 +204,13 @@ export async function GET() {
 
 - Product catalogue (JSON, fitment per product): ${site}/feed/ai-catalog.json
 - Product feed (XML): ${site}/feed/products.xml
+- Blog RSS: ${site}/feed
 - AI discovery: ${site}/.well-known/ai.json
 - Sitemap: ${site}/sitemap.xml
+- Image sitemap: ${site}/sitemap-images.xml
 - This file: ${site}/llms.txt
 - Full product list: ${site}/llms-full.txt
+- Language: en-PK · Market: Pakistan (PKR)
 
 `;
 

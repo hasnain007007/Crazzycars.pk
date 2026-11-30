@@ -209,13 +209,15 @@ export default async function BlogPostPage({ params }) {
       dateModified: modified,
       author: blogAuthorJsonLd(post.author, BASE_URL),
       publisher: {
-        "@type": "Organization",
+        "@type": "AutoPartsStore",
+        "@id": `${BASE_URL}/#org`,
         name: BRAND,
         logo: {
           "@type": "ImageObject",
           url: `${BASE_URL}/logo.png`,
         },
       },
+      inLanguage: "en-PK",
       mainEntityOfPage: {
         "@type": "WebPage",
         "@id": `${BASE_URL}/blogs/${post.slug}`,

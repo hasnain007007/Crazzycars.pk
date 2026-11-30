@@ -17,7 +17,9 @@ import { isRedirectSourcePath } from "@/lib/deletedUrlRedirects.mjs";
 import {
   productHasExternalCanonical,
   productHasRealImage,
+  resolvePrimaryProductImageUrl,
 } from "@/lib/productImages";
+import { displayProductName } from "@/lib/displayProductName";
 import { loadProductsForVehicle } from "@/lib/vehiclePageData";
 
 /** Active website products with a sellable price and no deleted-URL redirect. */
@@ -362,6 +364,29 @@ export async function getProductSitemapEntries(headers, _siteId, chunkIndex = 0)
   return paginateEntries(ctx.entries.products, chunkIndex);
 }
 
+/** Image sitemap rows — one primary photo per eligible PDP (Google Images). */
+export async function getImageSitemapEntries(headers, _siteId, chunkIndex = 0) {
+  const siteUrl = absoluteUrl("/", { headers }).replace(/\/+$/, "");
+  await dbConnect();
+  const products = await Product.find(SITEMAP_PRODUCT_FILTER)
+    .select("slug name updatedAt createdAt media images image seo")
+    .lean();
+  const rows = (products || [])
+    .filter(isSitemapEligibleProduct)
+    .map((p) => {
+      const img = resolvePrimaryProductImageUrl(p, { siteUrl });
+      if (!img) return null;
+      const title = displayProductName(p.name) || p.slug;
+      return {
+        loc: `${siteUrl}/${p.slug}`,
+        lastmod: safeLastModDate(p.updatedAt, p.createdAt),
+        images: [{ loc: img, title, caption: title }],
+      };
+    })
+    .filter(Boolean);
+  return paginateEntries(rows, chunkIndex);
+}
+
 export async function getCategorySitemapEntries(headers, _siteId, chunkIndex = 0) {
   const ctx = await fetchSitemapContext(headers);
   return paginateEntries(ctx.entries.categories, chunkIndex);
@@ -386,12 +411,14 @@ export async function getSitemapIndexEntries(headers) {
   const ctx = await fetchSitemapContext(headers);
   const { siteUrl, entries } = ctx;
 
+  const imageEntries = await getImageSitemapEntries(headers);
   const childSpecs = [
     { id: "products", entries: entries.products },
     { id: "categories", entries: entries.categories },
     { id: "cars", entries: entries.cars },
     { id: "pages", entries: entries.pages },
     { id: "blog", entries: entries.blog },
+    { id: "images", entries: imageEntries },
   ];
 
   return childSpecs

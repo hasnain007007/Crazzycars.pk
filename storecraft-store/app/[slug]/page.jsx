@@ -67,6 +67,7 @@ import { BRAND_NAME, withBrandTitleSuffix } from "@/lib/brand";
 import { unitsSoldRecently } from "@/lib/productSalesCount";
 import { toPlainText } from "@/lib/sanitizeHtml";
 import { productIsBulkyForShipping } from "@/lib/bulkyShipping.js";
+import { PK_OG_LOCALE, pakistanAlternates } from "@/lib/seo/pakistanAlternates";
 import {
   getPageSeoOverride,
   PRODUCT_CONTENT_OVERRIDES,
@@ -427,11 +428,25 @@ export const generateMetadata = withSafeMetadata(async function buildSlugMetadat
       p.seo?.excludeFromSitemap === true ||
       noPhoto ||
       externalCanon;
+    const offerPrice = Number(
+      p.pricing?.salePrice > 0 &&
+        (!p.pricing?.regularPrice || p.pricing.salePrice < p.pricing.regularPrice)
+        ? p.pricing.salePrice
+        : p.pricing?.regularPrice || p.salePrice || p.regularPrice || p.price || 0
+    );
+    const stockQty = Number(p.inventory?.quantity ?? p.stock ?? 0);
+    const trackInv = p.inventory?.trackInventory !== false;
+    const inStock =
+      p.inventory?.allowBackorder === true ||
+      !trackInv ||
+      stockQty > 0 ||
+      (Array.isArray(p.variationCombinations) &&
+        p.variationCombinations.some((c) => Number(c?.stock) > 0));
     return {
       title: { absolute: title },
       description,
       ...(keywords.length ? { keywords } : {}),
-      alternates: { canonical },
+      alternates: pakistanAlternates(canonical),
       ...(noindex ? { robots: { index: false, follow: true } } : {}),
       openGraph: {
         title: title,
@@ -439,6 +454,7 @@ export const generateMetadata = withSafeMetadata(async function buildSlugMetadat
         // Next.js metadata only allows website|article|profile|… — not OG "product".
         // Emit og:type=product via <meta> in the page body (see Product page JSX).
         type: "website",
+        locale: PK_OG_LOCALE,
         url: canonical,
         siteName: BRAND_NAME,
         images: ogCardUrl ? [{ url: ogCardUrl, width: 1200, height: 630, alt: ogAlt }] : [],
@@ -448,6 +464,20 @@ export const generateMetadata = withSafeMetadata(async function buildSlugMetadat
         title,
         description,
         images: ogCardUrl ? [ogCardUrl] : [],
+      },
+      other: {
+        "product:brand": BRAND_NAME,
+        ...(Number.isFinite(offerPrice) && offerPrice > 0
+          ? {
+              "product:price:amount": String(Math.round(offerPrice)),
+              "product:price:currency": "PKR",
+            }
+          : {}),
+        "product:availability": inStock
+          ? "https://schema.org/InStock"
+          : "https://schema.org/OutOfStock",
+        "geo.region": "PK-PB",
+        "geo.placename": "Gujranwala",
       },
     };
   }
@@ -682,6 +712,28 @@ export default async function ProductPage({ params, searchParams }) {
       <>
         {/* OG product type — Next.js rejects openGraph.type=product */}
         <meta property="og:type" content="product" />
+        <meta property="og:locale" content="en_PK" />
+        <meta property="product:brand" content={BRAND_NAME} />
+        {(() => {
+          const amount = Number(
+            content.data?.pricing?.salePrice > 0 &&
+              (!content.data?.pricing?.regularPrice ||
+                content.data.pricing.salePrice < content.data.pricing.regularPrice)
+              ? content.data.pricing.salePrice
+              : content.data?.pricing?.regularPrice ||
+                  content.data?.salePrice ||
+                  content.data?.regularPrice ||
+                  content.data?.price ||
+                  0
+          );
+          if (!Number.isFinite(amount) || amount <= 0) return null;
+          return (
+            <>
+              <meta property="product:price:amount" content={String(Math.round(amount))} />
+              <meta property="product:price:currency" content="PKR" />
+            </>
+          );
+        })()}
         {lcpHref1200 ? (
           <link
             rel="preload"

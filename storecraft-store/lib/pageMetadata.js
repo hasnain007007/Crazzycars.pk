@@ -2,6 +2,7 @@ import { absoluteUrl } from "@/lib/siteUrl";
 import { ROBOTS_INDEX_FOLLOW, ROBOTS_NOINDEX_FOLLOW, ROBOTS_NOINDEX_NOFOLLOW } from "@/lib/seo/robotsMeta";
 import { sanitizeMetadata } from "@/lib/safeMetadata";
 import { BRAND_NAME } from "@/lib/brand";
+import { PK_OG_LOCALE, pakistanAlternates } from "@/lib/seo/pakistanAlternates";
 
 /**
  * Default Open Graph / Twitter image (1200×630 JPEG): branded card with real product
@@ -51,7 +52,7 @@ export function buildPageMetadata({
     // and a stale storeName in settings would override the correct brand.
     title: absoluteTitle ? { absolute: title } : title,
     description,
-    alternates: { canonical: url },
+    alternates: pakistanAlternates(url),
     robots: noIndex
       ? noFollow
         ? ROBOTS_NOINDEX_NOFOLLOW
@@ -62,6 +63,7 @@ export function buildPageMetadata({
       description,
       url,
       type: "website",
+      locale: PK_OG_LOCALE,
       siteName: BRAND_NAME,
       images: ogList,
     },
@@ -70,6 +72,10 @@ export function buildPageMetadata({
       title,
       description,
       images: [ogImageUrl],
+    },
+    other: {
+      "geo.region": "PK-PB",
+      "geo.placename": "Gujranwala",
     },
   });
 }

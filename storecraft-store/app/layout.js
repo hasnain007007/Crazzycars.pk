@@ -157,7 +157,7 @@ export const generateMetadata = withSafeMetadata(async function rootMetadata() {
       openGraph: {
         title: ogTitle,
         description: ogDescription,
-        locale: "en_US",
+        locale: "en_PK",
         type: "website",
         siteName: BRAND_NAME,
         url: siteUrl,
@@ -270,7 +270,7 @@ export default async function RootLayout({ children }) {
   const bodyFont = appearance.fontFamily || undefined;
 
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${rajdhani.variable} h-full`}>
+    <html lang="en-PK" suppressHydrationWarning className={`${inter.variable} ${rajdhani.variable} h-full`}>
       <head>
         {/* CSS defer is injected at the very start of <head> by patch-html-css-defer.cjs
             (Next hoists stylesheets before any React <script>, so in-layout defer is too late). */}
