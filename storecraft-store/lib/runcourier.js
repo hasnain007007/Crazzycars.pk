@@ -24,15 +24,41 @@ const RUN_COURIER_CARRIER_HINTS = [
   "ahl",
 ];
 
+function looksLikeLeopardTrackingNumber(tn) {
+  const v = String(tn || "").trim().toUpperCase();
+  if (!v) return false;
+  return /^(DA|GW|LP|LEO)[A-Z0-9]/i.test(v) || /^L\d{8,}$/i.test(v);
+}
+
+function looksLikePostexTrackingNumber(tn) {
+  const v = String(tn || "").trim();
+  if (!v) return false;
+  return /^\d{10,}$/.test(v);
+}
+
+/**
+ * Keep in sync with storecraft-admin/lib/runcourier.js isRunCourierOrder —
+ * stale courier:"Postex" must not hide an active Leopards/RC booking.
+ */
 export function isRunCourierOrder(order) {
   if (!order) return false;
-  if (String(order.runCourierApi || "").trim()) return true;
-  if (String(order.runCourierLabel || "").trim()) return true;
   const carrier = String(order.courier || order.tracking?.carrier || "")
     .trim()
     .toLowerCase();
+  const rcApi = String(order.runCourierApi || "").trim();
+  const rcLabel = String(order.runCourierLabel || "").trim();
+  const tn = String(order.trackingNumber || order.tracking?.number || "").trim();
+  const hasRcBooking = Boolean(rcApi || rcLabel || order.runCourierBookedAt);
+
+  if (carrier.includes("postex") && !hasRcBooking) return false;
+  if (carrier.includes("postex") && hasRcBooking) {
+    if (looksLikePostexTrackingNumber(tn) && !looksLikeLeopardTrackingNumber(tn)) {
+      return false;
+    }
+    return true;
+  }
+  if (hasRcBooking) return true;
   if (!carrier) return false;
-  if (carrier.includes("postex")) return false;
   return RUN_COURIER_CARRIER_HINTS.some((h) => carrier.includes(h));
 }
 
@@ -42,8 +68,12 @@ export function isPostexOrder(order) {
   const carrier = String(order.courier || order.tracking?.carrier || "")
     .trim()
     .toLowerCase();
-  if (!carrier || carrier === "postex") return true;
-  return carrier.includes("postex");
+  if (carrier.includes("postex")) return true;
+  if (!carrier) {
+    const tn = String(order.trackingNumber || order.tracking?.number || "").trim();
+    return looksLikePostexTrackingNumber(tn);
+  }
+  return false;
 }
 
 function resolveApiKey(settingsCourier) {

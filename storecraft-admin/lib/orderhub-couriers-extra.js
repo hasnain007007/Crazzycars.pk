@@ -39,7 +39,11 @@ export const EXTRA_CARRIERS = [
     async book(req, input) {
       const body = {
         orderId: String(input.id || ""),
-        selectedApi: resolveBookingSelectApi(input.service, RUN_COURIER_DEFAULT_API),
+        selectedApi: resolveBookingSelectApi(input.service, RUN_COURIER_DEFAULT_API, {
+          softMigrateLeopard: false,
+        }),
+        allowCourierFallback: true,
+        lockCourier: false,
         weight: num(input.weightKg),
         pieces: num(input.pieces),
         remarks: input.remarks || undefined,

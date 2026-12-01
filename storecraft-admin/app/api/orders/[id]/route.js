@@ -16,6 +16,12 @@ import { roundRupees } from "@/lib/currency";
 import { ORDER_STATUS_TIMELINE_TITLES } from "@/lib/orderStatusTimeline";
 import { isCustomerWaCancelled } from "@/lib/orderUi";
 import { postexPublicTrackingUrl, storefrontTrackingUrl } from "@/lib/postex";
+import {
+  displayCourierName,
+  isRunCourierOrder,
+  looksLikeLeopardTrackingNumber,
+  looksLikePostexTrackingNumber,
+} from "@/lib/runcourier";
 import { dispatchOrderLifecycleEmails, summarizeLifecycleEmailResults } from "@/lib/customerLifecycleEmail";
 import {
   isBrokenCloudinaryUrl,
@@ -29,6 +35,17 @@ import { ensureInternalNotesArray, normalizeInternalNotes } from "@/lib/internal
 
 function requestIp(request) {
   return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "";
+}
+
+/** Live courier brand for admin UI — never prefer stale schema-default Postex over RC. */
+function resolveSerializedCourier(o) {
+  const carrier = String(o?.courier || o?.tracking?.carrier || "").trim();
+  const rcApi = String(o?.runCourierApi || "").trim();
+  if (isRunCourierOrder(o) && rcApi && (!carrier || /postex/i.test(carrier))) {
+    return displayCourierName(rcApi);
+  }
+  if (isRunCourierOrder(o) && carrier) return carrier;
+  return carrier || "Postex";
 }
 
 async function productImageMapForOrder(doc) {
@@ -147,7 +164,7 @@ function serializeOrder(doc, productImageById = null) {
     shippingAddress: o.shippingAddress || {},
     couponCode: o.couponCode || "",
     trackingNumber: o.trackingNumber || o.tracking?.number || "",
-    courier: o.courier || o.tracking?.carrier || "Postex",
+    courier: resolveSerializedCourier(o),
     trackingUrl: o.trackingUrl || o.tracking?.url || "",
     previousTrackings: serializePreviousTrackings(o),
     aiAttributedSource: o.aiAttributedSource || "",
@@ -156,18 +173,13 @@ function serializeOrder(doc, productImageById = null) {
     origin: orderOriginLabel(o) || "Direct",
     ...serializeCustomerNetwork(o),
     hasPostexLabel: Boolean(o.postexLabel),
-    // Hide stale Run Courier invoices once the live courier is PostEx.
-    hasRunCourierLabel:
-      Boolean(o.runCourierLabel) &&
-      !/postex/i.test(String(o.courier || o.tracking?.carrier || "")),
-    runCourierApi: /postex/i.test(String(o.courier || o.tracking?.carrier || ""))
-      ? ""
-      : o.runCourierApi || "",
+    hasRunCourierLabel: Boolean(o.runCourierLabel) && isRunCourierOrder(o),
+    runCourierApi: isRunCourierOrder(o) ? o.runCourierApi || "" : "",
     shippedAt: o.shippedAt || null,
     deliveredAt: o.deliveredAt || null,
     tracking: {
       number: o.trackingNumber || o.tracking?.number || "",
-      carrier: o.courier || o.tracking?.carrier || "",
+      carrier: resolveSerializedCourier(o),
       url: o.trackingUrl || o.tracking?.url || "",
       notifiedAt: o.tracking?.notifiedAt || null,
     },
@@ -865,6 +877,32 @@ export async function PUT(request, context) {
         url,
         notifiedAt: order.tracking?.notifiedAt || null,
       };
+      // Keep RC / PostEx fields consistent with the carrier + CN shape.
+      const carrierLow = String(carrier || "").toLowerCase();
+      if (carrierLow.includes("postex") || looksLikePostexTrackingNumber(number)) {
+        if (!looksLikeLeopardTrackingNumber(number)) {
+          order.runCourierApi = "";
+          order.runCourierLabel = undefined;
+          order.runCourierBookedAt = undefined;
+        }
+      } else if (
+        /leopard|trax|tcs|m&p|mnp|daewoo|run\s*courier|runcourier/i.test(carrier) ||
+        looksLikeLeopardTrackingNumber(number)
+      ) {
+        if (/leopard/i.test(carrier) || looksLikeLeopardTrackingNumber(number)) {
+          order.runCourierApi = order.runCourierApi || "Leopard2";
+        } else if (/trax/i.test(carrier)) {
+          order.runCourierApi = order.runCourierApi || "Trax";
+        } else if (/tcs/i.test(carrier)) {
+          order.runCourierApi = order.runCourierApi || "TCS";
+        } else if (/m&p|mnp/i.test(carrier)) {
+          order.runCourierApi = order.runCourierApi || "M&P";
+        } else {
+          order.runCourierApi = order.runCourierApi || "Leopard2";
+        }
+        order.postexLabel = undefined;
+        order.postexShipType = undefined;
+      }
 
       if (number) {
         const shipFrom = new Set(["pending", "confirmed", "processing", "packed"]);

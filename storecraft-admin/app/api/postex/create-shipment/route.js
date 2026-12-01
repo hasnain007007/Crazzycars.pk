@@ -41,6 +41,10 @@ function applyShipmentToOrder(order, { trackingNumber, label, adminName, rebook 
   order.trackingNumber = tn;
   order.courier = "Postex";
   order.trackingUrl = url;
+  // Clear opposing Run Courier fields so tracking never looks like Leopards + PostEx.
+  order.runCourierApi = "";
+  order.runCourierLabel = undefined;
+  order.runCourierBookedAt = undefined;
   order.tracking = {
     number: tn,
     carrier: "Postex",

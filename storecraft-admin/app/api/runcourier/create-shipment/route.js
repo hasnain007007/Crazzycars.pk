@@ -13,6 +13,7 @@ import {
   createRunCourierShipment,
   displayCourierName,
   fetchRunCourierLabel,
+  isExplicitRunCourierSelect,
   isRunCourierServiceRefusal,
   resolveBookingSelectApi,
   RUN_COURIER_DEFAULT_API,
@@ -54,6 +55,9 @@ function applyRunCourierShipmentToOrder(
   order.courier = carrierDisplay;
   order.trackingUrl = url;
   order.runCourierApi = String(selectedApi || RUN_COURIER_DEFAULT_API);
+  // Clear opposing PostEx fields so admin/store never show Postex + Leopard CN.
+  order.postexLabel = undefined;
+  order.postexShipType = undefined;
   order.tracking = {
     number: tn,
     carrier: carrierDisplay,
@@ -262,6 +266,7 @@ export async function POST(request) {
     // Auto-switch within Run Courier is ON by default (Leopard → M&P for Mir Pur A.k., etc.).
     // Only lock when the admin ticks "Lock to this courier". Never treat a pre-filled
     // Select API value as an explicit lock — that caused "does not cover" on every book.
+    // Never soft-remap an explicit Leopards pick to another default.
     const lockCourier = body.lockCourier === true;
     const allowCourierFallback =
       body.autoSwitchCourier === true ||
@@ -270,7 +275,7 @@ export async function POST(request) {
       selectedApi: resolveBookingSelectApi(
         rawSelectedApi,
         settings?.courier?.runCourierDefaultApi || RUN_COURIER_DEFAULT_API,
-        { softMigrateLeopard: !lockCourier }
+        { softMigrateLeopard: !isExplicitRunCourierSelect(rawSelectedApi) }
       ),
       rawSelectedApi: String(rawSelectedApi || "").trim(),
       lockCourier,

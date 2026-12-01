@@ -13,11 +13,10 @@ export { storefrontTrackingUrl };
 
 /**
  * Default Select API when Settings / booking form has no override.
- * Live probe (21 Nov 2026): Leopard2/M&P CreateOrder returns
- * "does not service the selected destination city or service type" for Karachi/Lahore
- * on this account; Trax and TCS succeed. Prefer Trax.
+ * Owner ops (Dec 2026): primary Run Courier carrier is Leopards (Leopard2).
+ * City auto-switch still moves to M&P/Trax/TCS when Leopards refuse a lane.
  */
-export const RUN_COURIER_DEFAULT_API = "Trax";
+export const RUN_COURIER_DEFAULT_API = "Leopard2";
 
 /** Account rule from live CreateOrder: Zero COD rejected; minimum collection is Rs. 500. */
 export const RUN_COURIER_MIN_COD = 500;
@@ -28,11 +27,11 @@ export const RUN_COURIER_SPECIAL_INSTRUCTION_MAX = 190;
 /** Friendly label for Select API options (UI only). */
 export function runCourierApiLabel(api) {
   const v = String(api || "").trim();
-  if (!v) return "Trax";
+  if (!v) return "Leopards";
   // Digi / RC aliases → clean brand label (avoid "RunCourier-Tcs" in the dropdown).
   const canon = canonicalizeRunCourierSelectTitle(v);
   if (/^leopard2$/i.test(canon) || /^leopards$/i.test(canon)) return "Leopards";
-  if (/^leopard$/i.test(canon)) return "Leopard";
+  if (/^leopard$/i.test(canon)) return "Leopards";
   if (canon !== v) return canon;
   return v;
 }
@@ -68,13 +67,13 @@ export function canonicalizeRunCourierSelectTitle(raw) {
   return v;
 }
 
-/** Default Select API carriers shown in the portal dropdown (Trax first after Auto). */
+/** Default Select API carriers shown in the portal dropdown (Leopards first after Auto). */
 export const RUN_COURIER_APIS = [
   "Auto",
+  "Leopard2",
+  "M&P",
   "Trax",
   "TCS",
-  "M&P",
-  "Leopard2",
   "Daewoo",
   "Dastaq Logistics",
   "AHL",
@@ -82,9 +81,9 @@ export const RUN_COURIER_APIS = [
 
 /**
  * Couriers to try when CreateOrder says the selected carrier does not service the lane.
- * Order is live-proven on this account (Trax/TCS book; Leopard/M&P often refuse).
+ * Prefer Leopards first, then M&P (AJK/Mirpur), then Trax/TCS.
  */
-export const RUN_COURIER_SERVICE_FALLBACK_APIS = ["Trax", "TCS", "M&P", "Leopard2"];
+export const RUN_COURIER_SERVICE_FALLBACK_APIS = ["Leopard2", "M&P", "Trax", "TCS"];
 
 /**
  * iCargos CreateOrder Select API field is `api_vendor` = "{id}|{gateway_id}".
@@ -213,8 +212,8 @@ export function isLeopardSelectApi(raw) {
 
 export function displayCourierName(selectedApi) {
   const api = normalizeRunCourierApi(selectedApi, RUN_COURIER_DEFAULT_API);
-  if (!api || api.toLowerCase() === "auto") return "Trax";
-  if (isLeopardSelectApi(api)) return "Leopard";
+  if (!api || api.toLowerCase() === "auto") return "Leopards";
+  if (isLeopardSelectApi(api)) return "Leopards";
   // Word-boundary checks — never treat "…tcs…" substring inside unrelated titles.
   if (/^tcs\b/i.test(api)) return "TCS";
   if (/^trax\b/i.test(api)) return "Trax";
@@ -226,13 +225,28 @@ export function displayCourierName(selectedApi) {
   return runCourierApiLabel(api);
 }
 
+/** Leopard consignment shapes (DA… / GW… common on Digi/Leopard airbills). */
+export function looksLikeLeopardTrackingNumber(tn) {
+  const v = String(tn || "").trim().toUpperCase();
+  if (!v) return false;
+  return /^(DA|GW|LP|LEO)[A-Z0-9]/i.test(v) || /^L\d{8,}$/i.test(v);
+}
+
+/** PostEx CNs are typically long numeric. */
+export function looksLikePostexTrackingNumber(tn) {
+  const v = String(tn || "").trim();
+  if (!v) return false;
+  return /^\d{10,}$/.test(v);
+}
+
 /**
  * Resolve the Select API for a booking.
  * Never leave "Auto" — without api_vendor the portal picks an account default.
- * Prefers Trax when empty / Auto.
+ * Prefers Leopards when empty / Auto.
  *
- * Explicit courier picks (Trax / TCS / Daewoo / Leopard2 / Digi titles) are kept as-is.
- * Soft-remap Leopard→Trax only when opts.softMigrateLeopard is true (legacy Auto path).
+ * Explicit courier picks (Leopard2 / Trax / TCS / …) are kept as-is.
+ * Soft-remap Digi Leopard aliases only when opts.softMigrateLeopard is true AND
+ * the pick was Auto/empty (never rewrite an explicit Leopards selection).
  */
 export function resolveBookingSelectApi(raw, settingsDefault = "", opts = {}) {
   const softMigrateLeopard = opts.softMigrateLeopard === true;
@@ -377,23 +391,37 @@ export function isRunCourierOrder(order) {
   const carrier = String(order.courier || order.tracking?.carrier || "")
     .trim()
     .toLowerCase();
-  // Current shipment wins — a stale runCourierLabel from an earlier attempt must not
-  // keep a PostEx-booked order classified as Run Courier (wrong Via / label / track).
-  if (carrier.includes("postex")) return false;
-  if (String(order.runCourierApi || "").trim()) return true;
-  if (String(order.runCourierLabel || "").trim()) return true;
+  const rcApi = String(order.runCourierApi || "").trim();
+  const rcLabel = String(order.runCourierLabel || "").trim();
+  const tn = String(order.trackingNumber || order.tracking?.number || "").trim();
+  const hasRcBooking = Boolean(rcApi || rcLabel || order.runCourierBookedAt);
+
+  // Genuine PostEx shipment: PostEx carrier + PostEx-shaped CN, no active RC booking.
+  if (carrier.includes("postex") && !hasRcBooking) return false;
+  // Stale PostEx label on a Leopard/RC booking — trust RC fields + CN shape.
+  if (carrier.includes("postex") && hasRcBooking) {
+    if (looksLikePostexTrackingNumber(tn) && !looksLikeLeopardTrackingNumber(tn)) {
+      return false;
+    }
+    return true;
+  }
+  if (hasRcBooking) return true;
   if (!carrier) return false;
   return RUN_COURIER_CARRIER_HINTS.some((h) => carrier.includes(h));
 }
 
 export function isPostexOrder(order) {
   if (!order) return false;
+  if (isRunCourierOrder(order)) return false;
   const carrier = String(order.courier || order.tracking?.carrier || "")
     .trim()
     .toLowerCase();
   if (carrier.includes("postex")) return true;
-  if (isRunCourierOrder(order)) return false;
-  if (!carrier || carrier === "postex") return true;
+  // Do not treat blank courier as PostEx when a CN exists (schema default trap).
+  if (!carrier) {
+    const tn = String(order.trackingNumber || order.tracking?.number || "").trim();
+    return looksLikePostexTrackingNumber(tn);
+  }
   return false;
 }
 
@@ -623,10 +651,10 @@ const RUN_COURIER_CITY_ALIASES = {
 };
 
 /** Prefer these when auto-falling back off a courier that does not cover the town. */
-const RUN_COURIER_FALLBACK_PREF = ["Trax", "TCS", "M&P", "Leopard2", "Daewoo", "AHL", "Dastaq Logistics"];
+const RUN_COURIER_FALLBACK_PREF = ["Leopard2", "M&P", "Trax", "TCS", "Daewoo", "AHL", "Dastaq Logistics"];
 
 /**
- * Pick the best covering courier for a town (M&P → TCS → Trax…).
+ * Pick the best covering courier for a town (Leopards → M&P → Trax…).
  * @param {{ vendor: string, title: string, city: string }[]} covered
  */
 export function pickPreferredCoveringCourier(covered = []) {

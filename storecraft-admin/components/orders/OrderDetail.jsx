@@ -968,7 +968,7 @@ export function OrderDetail({ orderId }) {
   const [neighbors, setNeighbors] = useState({ prev: null, next: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [trackingCarrier, setTrackingCarrier] = useState("Postex");
+  const [trackingCarrier, setTrackingCarrier] = useState("Leopards");
   const [trackingNumber, setTrackingNumber] = useState("");
   const [trackingUrl, setTrackingUrl] = useState("");
   const [trackingSaving, setTrackingSaving] = useState(false);
@@ -1024,7 +1024,11 @@ export function OrderDetail({ orderId }) {
         prev: json.neighbors?.prev || null,
         next: json.neighbors?.next || null,
       });
-      setTrackingCarrier(json.order?.courier || json.order?.tracking?.carrier || "Postex");
+      setTrackingCarrier(
+        json.order?.courier ||
+          json.order?.tracking?.carrier ||
+          (json.order?.runCourierApi ? "Leopards" : "Postex")
+      );
       setTrackingNumber(json.order?.trackingNumber || json.order?.tracking?.number || "");
       setTrackingUrl(json.order?.trackingUrl || json.order?.tracking?.url || "");
       setHasLabel(Boolean(json.order?.hasPostexLabel || json.order?.hasRunCourierLabel));
@@ -2325,7 +2329,7 @@ export function OrderDetail({ orderId }) {
                 <div className="mt-3 space-y-3 text-sm">
                   <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-emerald-900 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-100">
                     <p className="font-semibold">
-                      ✓ {order.courier || trackingCarrier || "Postex"} —{" "}
+                      ✓ {order.courier || trackingCarrier || (order.runCourierApi ? "Leopards" : "Postex")} —{" "}
                       {order.trackingNumber || order.tracking?.number || trackingNumber}
                     </p>
                     {Array.isArray(order.previousTrackings) && order.previousTrackings.length > 0 ? (

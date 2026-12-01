@@ -42,7 +42,7 @@ function prettyCarrierName(name) {
   if (!s) return "";
   const lower = s.toLowerCase().replace(/\s+/g, "");
   if (lower.includes("postex")) return "PostEx";
-  if (lower.includes("leopard")) return "Leopard";
+  if (lower.includes("leopard")) return "Leopards";
   if (lower.includes("trax")) return "Trax";
   if (lower === "tcs" || lower.startsWith("tcs")) return "TCS";
   if (lower.includes("m&p") || lower.includes("mnp") || lower === "mp") return "M&P";
@@ -75,10 +75,10 @@ export function normalizeCourierLabel(raw, hints = {}) {
 
   // Tracking shape is authoritative when it clearly identifies the last-mile carrier.
   // Stops PostEx CNs (14-digit) printing "Via Leopard" from a stale Select API / invoice.
-  if (/^DA\d+/i.test(tracking)) return "Leopard";
+  if (/^DA\d+/i.test(tracking)) return "Leopards";
   if (/^GW\d+/i.test(tracking)) {
     const fromApiGw = prettyCarrierName(api);
-    return fromApiGw || "Leopard";
+    return fromApiGw || "Leopards";
   }
   if (/^\d{10,}$/.test(tracking)) return "PostEx";
 
