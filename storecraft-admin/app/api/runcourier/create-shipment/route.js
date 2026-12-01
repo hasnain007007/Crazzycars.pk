@@ -84,7 +84,7 @@ function applyRunCourierShipmentToOrder(
       status: "shipped",
       changedBy: adminName,
       changedAt: new Date(),
-      note: `Shipment booked with Run Courier (${carrierDisplay}) — ${tn}`,
+      note: `Shipment booked with ${carrierDisplay} — ${tn}`,
     });
     const statusInfo = ORDER_STATUS_TIMELINE_TITLES.shipped || {
       title: "Order Shipped",
@@ -107,8 +107,8 @@ function applyRunCourierShipmentToOrder(
   order.timeline.push({
     status: rebook || archived ? "runcourier_rebooked" : "runcourier_booked",
     title: rebook || archived
-      ? `Run Courier rebooked (${carrierDisplay})`
-      : `Shipment booked with Run Courier (${carrierDisplay})`,
+      ? `Rebooked with ${carrierDisplay}`
+      : `Shipment booked with ${carrierDisplay}`,
     description: `Tracking number assigned: ${tn}.${prevBit}`,
     timestamp: new Date(),
     by: "admin",
@@ -603,13 +603,15 @@ export async function POST(request) {
     const fallbackNote = result.autoFallback?.from
       ? ` Auto-switched from ${result.autoFallback.from} → ${result.autoFallback.to} (${result.autoFallback.city}) because the first courier does not cover that city.`
       : "";
+    const carrierDisplay = displayCourierName(result.selectedApi || RUN_COURIER_DEFAULT_API);
     return NextResponse.json({
       success: true,
       bookedVia: "runcourier",
-      message: `Shipment booked via Run Courier (${result.selectedApi}).${fallbackNote}`,
+      message: `Shipment booked with ${carrierDisplay}.${fallbackNote}`,
       trackingNumber: result.trackingNumber,
       orderReference: result.orderReference || "",
       selectedApi: result.selectedApi,
+      courier: carrierDisplay,
       requestedApi: result.requestedApi || result.selectedApi,
       autoFallback: result.autoFallback || null,
       trackingUrl: order.trackingUrl,

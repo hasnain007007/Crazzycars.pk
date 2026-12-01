@@ -268,9 +268,13 @@ export default function RunCourierBookingPanel({
           `Courier auto-switched ${data.autoFallback.from} → ${data.autoFallback.to} for ${data.autoFallback.city || dest}`
         );
       }
-      const via = data.postexFallback ? "PostEx" : data.selectedApi || "Run Courier";
-      setSuccess(`Booked! Tracking: ${data.trackingNumber} (${via})`);
-      toast.success(`${via} booked: ${data.trackingNumber}`);
+      const via = data.postexFallback
+        ? "Postex"
+        : data.courier ||
+          runCourierApiLabel(data.selectedApi) ||
+          "Leopards";
+      setSuccess(`Booked with ${via}! Tracking: ${data.trackingNumber}`);
+      toast.success(`Booked with ${via}: ${data.trackingNumber}`);
       if (data.trackingEmail === "sent") {
         toast.success("Tracking email sent to customer");
       } else if (data.trackingEmail === "failed") {
@@ -689,7 +693,11 @@ export default function RunCourierBookingPanel({
                     : "pointer",
             }}
           >
-            {booking ? "Booking…" : rebook ? "Re-book with Run Courier" : "Book with Run Courier"}
+            {booking
+              ? "Booking…"
+              : rebook
+                ? `Re-book with ${runCourierApiLabel(selectedApi) || "Leopards"}`
+                : `Book with ${runCourierApiLabel(selectedApi) || "Leopards"}`}
           </button>
           {onCancelForm ? (
             <button

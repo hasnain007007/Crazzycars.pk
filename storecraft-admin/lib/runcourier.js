@@ -1683,7 +1683,7 @@ export async function fetchRunCourierTracking(trackingNumber, { settingsCourier 
         )
           .slice(0, 2)
           .toUpperCase(),
-        courier: ahead.courier || richest.courier || "Run Courier",
+        courier: ahead.courier || richest.courier || displayCourierName(RUN_COURIER_DEFAULT_API),
         origin: richest.origin || ahead.origin || "",
         destination: richest.destination || ahead.destination || "",
         currentLocation:
@@ -1784,7 +1784,9 @@ function parseTrackResponse(json, trackingNumber) {
       trackingNumber: pick(rows[0], "tracking_no", "trackingNumber") || trackingNumber,
       status,
       statusCode: status.slice(0, 2).toUpperCase(),
-      courier: "Run Courier",
+      courier: displayCourierName(
+        pick(rows[0], "thirdparty_name", "courier", "api_name") || RUN_COURIER_DEFAULT_API
+      ),
       events: clean,
       estimatedDelivery: "",
       origin: "",
@@ -1805,7 +1807,9 @@ function parseTrackResponse(json, trackingNumber) {
       trackingNumber: pick(json, "tracking_no", "trackingNumber") || trackingNumber,
       status,
       statusCode: status.slice(0, 2).toUpperCase(),
-      courier: pick(json, "thirdparty_name", "courier") || "Run Courier",
+      courier: displayCourierName(
+        pick(json, "thirdparty_name", "courier") || RUN_COURIER_DEFAULT_API
+      ),
       events: [
         {
           date: "",
@@ -1847,7 +1851,7 @@ async function scrapeRunCourierPortal(tn) {
       trackingNumber: tn,
       status,
       statusCode: status.slice(0, 2).toUpperCase(),
-      courier: "Run Courier",
+      courier: displayCourierName(RUN_COURIER_DEFAULT_API),
       events: [{ date: "", time: "", status, location: "", description: status }],
       estimatedDelivery: "",
       origin: "",

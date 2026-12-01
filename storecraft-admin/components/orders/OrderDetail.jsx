@@ -1363,14 +1363,14 @@ export function OrderDetail({ orderId }) {
         data = await res.json();
       }
       if (data.success) {
-        setPostexSuccess(`✅ Booked! Tracking: ${data.trackingNumber}`);
+        setPostexSuccess(`✅ Booked with Postex! Tracking: ${data.trackingNumber}`);
         setShowPostexForm(false);
         setPostexRebook(false);
         setTrackingNumber(data.trackingNumber || "");
         setTrackingCarrier("Postex");
         setTrackingUrl(data.trackingUrl || postexPublicTrackingUrl(data.trackingNumber));
         setHasLabel(Boolean(data.hasLabel));
-        toast.success(`Shipment booked: ${data.trackingNumber}`);
+        toast.success(`Booked with Postex: ${data.trackingNumber}`);
         if (data.trackingEmail === "sent") {
           toast.success("Tracking email sent to customer");
         } else if (data.trackingEmail === "failed") {
@@ -2272,11 +2272,11 @@ export function OrderDetail({ orderId }) {
                     style={{ background: "#F0FDF4" }}
                   >
                     <p className="text-sm font-bold text-emerald-900 dark:text-emerald-100">
-                      🚚 Book with Run Courier
+                      🚚 Book with Leopards
                     </p>
                     <p className="mt-1 text-xs text-emerald-800/80 dark:text-emerald-200/80">
-                      Run Courier only by default. Will not book PostEx unless you tick that option
-                      inside the form.
+                      Books Leopards by default (via Run Courier). Will not book PostEx unless you
+                      tick that option inside the form.
                     </p>
                     {!showRunCourierForm ? (
                       <button
@@ -2301,7 +2301,7 @@ export function OrderDetail({ orderId }) {
                           gap: 8,
                         }}
                       >
-                        🚚 Book with Run Courier
+                        🚚 Book with Leopards
                       </button>
                     ) : (
                       <RunCourierBookingPanel
@@ -2315,7 +2315,12 @@ export function OrderDetail({ orderId }) {
                         }}
                         onBooked={(data) => {
                           setTrackingNumber(data.trackingNumber || "");
-                          setTrackingCarrier(data.order?.courier || data.selectedApi || "Run Courier");
+                          setTrackingCarrier(
+                            data.courier ||
+                              data.order?.courier ||
+                              data.order?.tracking?.carrier ||
+                              "Leopards"
+                          );
                           setTrackingUrl(data.trackingUrl || "");
                           setHasLabel(Boolean(data.hasLabel));
                           setShowRunCourierForm(false);
@@ -2505,7 +2510,7 @@ export function OrderDetail({ orderId }) {
                       onClick={() => {
                         if (
                           window.confirm(
-                            "Re-book will create a NEW Run Courier shipment and replace the tracking number. Continue?"
+                            "Re-book will create a NEW Leopards shipment and replace the tracking number. Continue?"
                           )
                         ) {
                           setRunCourierRebook(true);
@@ -2515,7 +2520,7 @@ export function OrderDetail({ orderId }) {
                       }}
                       className="rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
                     >
-                      Re-book Run Courier
+                      Re-book Leopards
                     </button>
                   </div>
 
@@ -2532,7 +2537,12 @@ export function OrderDetail({ orderId }) {
                       }}
                       onBooked={(data) => {
                         setTrackingNumber(data.trackingNumber || "");
-                        setTrackingCarrier(data.order?.courier || data.selectedApi || "Run Courier");
+                        setTrackingCarrier(
+                          data.courier ||
+                            data.order?.courier ||
+                            data.order?.tracking?.carrier ||
+                            "Leopards"
+                        );
                         setTrackingUrl(data.trackingUrl || "");
                         setHasLabel(Boolean(data.hasLabel));
                         setShowRunCourierForm(false);

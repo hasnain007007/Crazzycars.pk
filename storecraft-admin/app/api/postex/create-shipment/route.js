@@ -307,8 +307,8 @@ export async function POST(request) {
     return NextResponse.json({
       success: true,
       message: matchedCity && result.cityResolvedFrom && matchedCity !== result.cityResolvedFrom
-        ? `Shipment booked (city mapped: ${result.cityResolvedFrom} → ${matchedCity}).`
-        : `Shipment booked successfully.`,
+        ? `Booked with Postex (city mapped: ${result.cityResolvedFrom} → ${matchedCity}).`
+        : `Booked with Postex.`,
       trackingNumber: result.trackingNumber,
       orderReference: result.orderReference || "",
       trackingUrl: order.trackingUrl,

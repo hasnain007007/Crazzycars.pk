@@ -24,6 +24,20 @@ const RUN_COURIER_CARRIER_HINTS = [
   "ahl",
 ];
 
+/** Pretty last-mile name for track UI (never vague "Run Courier"). */
+function displayTrackCourier(raw) {
+  const v = String(raw || "").trim();
+  if (!v) return "Leopards";
+  const lower = v.toLowerCase();
+  if (/leopard/.test(lower)) return "Leopards";
+  if (/^trax\b/.test(lower)) return "Trax";
+  if (/^tcs\b/.test(lower)) return "TCS";
+  if (/^(m&p|mnp)\b/.test(lower)) return "M&P";
+  if (/^daewoo\b/.test(lower)) return "Daewoo";
+  if (/run\s*courier|runcourier/.test(lower)) return "Leopards";
+  return v;
+}
+
 function looksLikeLeopardTrackingNumber(tn) {
   const v = String(tn || "").trim().toUpperCase();
   if (!v) return false;
@@ -310,7 +324,7 @@ export function parseRunCourierPortalHtml(html, trackingNumber) {
     trackingNumber: tn,
     status,
     statusCode: status.slice(0, 2).toUpperCase(),
-    courier: "Run Courier",
+    courier: displayTrackCourier(""),
     events: cleanEvents.length
       ? cleanEvents
       : [{ date: "", time: "", status, location: "", description: status }],
@@ -365,7 +379,9 @@ function parseRunCourierArrayTrack(rows, trackingNumber) {
       String(trackingNumber || "").trim(),
     status,
     statusCode: status.slice(0, 2).toUpperCase(),
-    courier: "Run Courier",
+    courier: displayTrackCourier(
+      pick(rows[0], "thirdparty_name", "courier", "api_name")
+    ),
     events: clean,
     estimatedDelivery: "",
     origin: "",
@@ -394,7 +410,9 @@ function parseRunCourierTrackingJson(json, trackingNumber) {
           String(trackingNumber || "").trim(),
         status,
         statusCode: status.slice(0, 2).toUpperCase(),
-        courier: pick(json, "thirdparty_name", "courier", "carrier", "api_name") || "Run Courier",
+        courier: displayTrackCourier(
+          pick(json, "thirdparty_name", "courier", "carrier", "api_name")
+        ),
         events: [
           {
             date: "",
@@ -433,7 +451,7 @@ function parseRunCourierTrackingJson(json, trackingNumber) {
     trackingNumber: tn,
     status,
     statusCode: status.slice(0, 2).toUpperCase(),
-    courier: pick(dist, "courier", "carrier", "api_name") || "Run Courier",
+    courier: displayTrackCourier(pick(dist, "courier", "carrier", "api_name", "thirdparty_name")),
     events,
     estimatedDelivery: pick(dist, "expectedDeliveryDate", "edd", "deliveryDate"),
     origin: pick(dist, "originCity", "pickupCity"),
@@ -467,7 +485,7 @@ function mergeRunCourierTrackResults(trackParsed, statusParsed) {
     )
       .slice(0, 2)
       .toUpperCase(),
-    courier: ahead.courier || richest.courier || "Run Courier",
+    courier: ahead.courier || richest.courier || displayTrackCourier(""),
     origin: richest.origin || ahead.origin || "",
     destination: richest.destination || ahead.destination || "",
     currentLocation:
