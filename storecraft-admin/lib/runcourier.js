@@ -87,7 +87,11 @@ export const RUN_COURIER_SERVICE_FALLBACK_APIS = ["Leopard2", "M&P", "Trax", "TC
 
 /**
  * iCargos CreateOrder Select API field is `api_vendor` = "{id}|{gateway_id}".
- * Confirmed live: Leopard2 → "5|0", Trax → "6|0", M&P → "10|0".
+ * Confirmed live (Dec 2026):
+ *   Trax → "6|0", M&P → "10|0", TCS → "13|0"
+ *   Leopards → "38|11" (RC-leopard) — returns GW… CNs
+ *   Leopard2 "5|0" and Digi "28|1" are present in the portal list but CreateOrder
+ *   refuses lanes with "does not service" — do NOT prefer them.
  * Without this field, account api_default_vendor wins (Trax first on this account).
  */
 export const RUN_COURIER_VENDOR_FALLBACK = {
@@ -95,15 +99,17 @@ export const RUN_COURIER_VENDOR_FALLBACK = {
   "M&P": "10|0",
   MNP: "10|0",
   TCS: "13|0",
-  Leopard2: "5|0",
-  Leopards: "5|0",
-  Leopard: "5|0",
+  Leopard2: "38|11",
+  Leopards: "38|11",
+  Leopard: "38|11",
   Daewoo: "8|0",
   "Dastaq Logistics": "35|0",
   Dastaq: "35|0",
   AHL: "19|0",
-  // Digi aggregator gateways (title casing from getThirdpartyApiAndGateways)
-  leopard: "28|1",
+  // Digi / RC aggregator gateways (title casing from getThirdpartyApiAndGateways)
+  leopard: "38|11",
+  "rc-leopard": "38|11",
+  "runcourier-leopard": "28|1",
   trax: "28|2",
   bluex: "28|4",
   Tcs: "28|6",
@@ -310,6 +316,29 @@ export function pickRunCourierSelectApi(preferred, carriers = []) {
   return want;
 }
 
+function vendorKeyFromCarrierRow(row) {
+  if (row?.id == null || String(row.id).toLowerCase() === "auto") return "";
+  const gw = row.gateway_id != null ? row.gateway_id : 0;
+  return `${row.id}|${gw}`;
+}
+
+/**
+ * Rank Leopard portal rows. Live CreateOrder (Dec 2026) only succeeds on RC-leopard
+ * (38|11 → GW… CNs). Leopard2 (5|0) and Digi RunCourier-leopard (28|1) refuse lanes.
+ */
+function rankLeopardCarrierRow(row) {
+  const t = String(row?.title || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "");
+  const vendor = vendorKeyFromCarrierRow(row);
+  if (vendor === "38|11" || /^rc[-_]?leopard/.test(t)) return 0;
+  if (/^runcourier[-_]?leopard/.test(t) || vendor === "28|1") return 2;
+  if (vendor === "5|0" || /^leopard2$/.test(t)) return 9;
+  if (/leopard/.test(t)) return 5;
+  return 8;
+}
+
 /**
  * Build CreateOrder `api_vendor` ("{id}|{gateway_id}") for a Select API choice.
  * Returns "" for Auto / unknown — portal then uses account default vendor order.
@@ -323,14 +352,6 @@ export function resolveRunCourierApiVendor(selectedApi, carrierRows = []) {
   const api = normalizeRunCourierApi(raw, "Auto");
   if (!api || api.toLowerCase() === "auto") return "";
 
-  const vendorOf = (row) => {
-    if (row?.id == null || String(row.id).toLowerCase() === "auto") return "";
-    const gw = row.gateway_id != null ? row.gateway_id : 0;
-    return `${row.id}|${gw}`;
-  };
-
-  // Prefer direct (non-Digi) gateway when both Digi + direct rows match the brand.
-  // Digi gateway_id is typically > 0; direct Trax/TCS/M&P use gateway_id 0.
   const matches = rows.filter((r) => {
     const title = String(r.title || "").trim();
     if (!title) return false;
@@ -338,8 +359,14 @@ export function resolveRunCourierApiVendor(selectedApi, carrierRows = []) {
     return canonicalizeRunCourierSelectTitle(title).toLowerCase() === api.toLowerCase();
   });
   if (matches.length) {
-    const direct = matches.find((r) => Number(r.gateway_id) === 0) || matches[0];
-    const v = vendorOf(direct);
+    let pick = matches[0];
+    if (isLeopardSelectApi(api) || isLeopardSelectApi(raw)) {
+      pick = [...matches].sort((a, b) => rankLeopardCarrierRow(a) - rankLeopardCarrierRow(b))[0];
+    } else {
+      // Prefer direct (non-Digi) gateway for Trax/TCS/M&P (gateway_id 0).
+      pick = matches.find((r) => Number(r.gateway_id) === 0) || matches[0];
+    }
+    const v = vendorKeyFromCarrierRow(pick);
     if (v) return v;
   }
 
@@ -348,6 +375,22 @@ export function resolveRunCourierApiVendor(selectedApi, carrierRows = []) {
     (k) => k.toLowerCase() === api.toLowerCase() || k.toLowerCase() === rawLower
   );
   return fbKey ? RUN_COURIER_VENDOR_FALLBACK[fbKey] : "";
+}
+
+/** Sibling Leopard api_vendor keys to try before leaving the Leopards brand. */
+export function leopardVendorCandidates(carrierRows = []) {
+  const rows = Array.isArray(carrierRows) ? carrierRows : [];
+  const leopardRows = rows.filter((r) => /leopard/i.test(String(r.title || "")));
+  const ranked = [...leopardRows].sort((a, b) => rankLeopardCarrierRow(a) - rankLeopardCarrierRow(b));
+  const out = [];
+  for (const row of ranked) {
+    const v = vendorKeyFromCarrierRow(row);
+    if (v && !out.includes(v)) out.push(v);
+  }
+  for (const v of ["38|11", "28|1", "5|0"]) {
+    if (!out.includes(v)) out.push(v);
+  }
+  return out;
 }
 
 /**
@@ -575,7 +618,7 @@ function icargosErrorMessage(json) {
 
 function isRetryableRunCourierFailure(res) {
   const status = Number(res?.status) || 0;
-  if ([429, 502, 503, 504].includes(status)) return true;
+  if ([403, 429, 502, 503, 504].includes(status)) return true;
   const err = String(res?.error || "");
   const raw =
     (typeof res?.json === "string" ? res.json : "") ||
@@ -1007,17 +1050,17 @@ async function runCourierFetch(path, { method = "GET", body, settingsCourier, qu
       };
     }
     if (!res.ok) {
-      return {
-        ok: false,
-        status: res.status,
-        json,
-        error:
-          icargosErrorMessage(json) ||
-          (res.status === 404
-            ? `Run Courier booking URL not found (HTTP 404). Path tried: ${url}`
-            : `Run Courier HTTP ${res.status}`),
-        url,
-      };
+      let error =
+        icargosErrorMessage(json) ||
+        (res.status === 404
+          ? `Run Courier booking URL not found (HTTP 404). Path tried: ${url}`
+          : `Run Courier HTTP ${res.status}`);
+      // Cloudflare / portal HTML 403 pages are useless in the admin toast.
+      if (res.status === 403 || /^403\b/i.test(error) || /Access to this resource on the server is denied/i.test(error)) {
+        error =
+          "Run Courier temporarily blocked CreateOrder (HTTP 403). Wait a few seconds and retry — do not switch courier.";
+      }
+      return { ok: false, status: res.status, json, error, url };
     }
     return { ok: true, status: res.status, json, error: "", url };
   } catch (e) {
@@ -1482,6 +1525,61 @@ export async function createRunCourierShipment({ order, settings }, { bookingOpt
         settingsCourier,
       });
       if (res.ok) apiBody.origin = retryBody.origin;
+    }
+  }
+
+  // Same-brand Leopard vendor retry (even when lockCourier is on).
+  // Leopard2 5|0 / Digi 28|1 often refuse; RC-leopard 38|11 books GW… CNs successfully.
+  if (
+    !res.ok &&
+    isRunCourierServiceRefusal(res.error) &&
+    (isLeopardSelectApi(requestedApi) || isLeopardSelectApi(selectedApi))
+  ) {
+    const triedVendors = new Set([String(apiBody.api_vendor || apiVendor || "")]);
+    for (const retryVendor of leopardVendorCandidates(carrierRows)) {
+      if (res.ok) break;
+      if (!retryVendor || triedVendors.has(retryVendor)) continue;
+      triedVendors.add(retryVendor);
+      let dest = apiBody.destination;
+      const vendorCities = await fetchRunCourierCitiesForVendor(retryVendor, settingsCourier).catch(
+        () => []
+      );
+      if (vendorCities.length) {
+        const matched =
+          matchVendorCity(wantedDest || dest, vendorCities) ||
+          matchVendorCity(dest, vendorCities);
+        if (!matched) continue;
+        dest = matched;
+      }
+      const retryBody = {
+        ...apiBody,
+        api_vendor: retryVendor,
+        destination: dest,
+      };
+      const retryRes = await runCourierFetch(path, {
+        method: "POST",
+        body: retryBody,
+        settingsCourier,
+      });
+      if (retryRes.ok) {
+        res = retryRes;
+        Object.assign(apiBody, retryBody);
+        selectedApi = "Leopard2";
+        apiVendor = retryVendor;
+        autoFallback = {
+          from: requestedApi,
+          to: "Leopard2",
+          city: dest,
+          vendor: retryVendor,
+        };
+        notOnCourierList = null;
+        break;
+      }
+      if (!isRunCourierServiceRefusal(retryRes.error) && !isRetryableRunCourierFailure(retryRes)) {
+        res = retryRes;
+        break;
+      }
+      res = retryRes;
     }
   }
 
