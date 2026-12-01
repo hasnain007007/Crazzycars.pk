@@ -65,6 +65,9 @@ function prettyCarrierName(name) {
 /**
  * Short courier label for the airbill (not a second logo — just who carries the parcel).
  * Prefer Select API (Leopard2 / TCS / Trax) over the Run Courier portal name.
+ *
+ * IMPORTANT: Trax / Digi CNs are also long numeric — never treat digits alone as PostEx
+ * when runCourierApi / last-mile carrier is already known (that printed "Via PostEx" on Trax).
  * @param {string} raw
  * @param {{ tracking?: string, runCourierApi?: string }} [hints]
  */
@@ -73,30 +76,30 @@ export function normalizeCourierLabel(raw, hints = {}) {
   const tracking = String(hints.tracking || "").trim().toUpperCase();
   const rawStr = String(raw || "").trim();
 
-  // Tracking shape is authoritative when it clearly identifies the last-mile carrier.
-  // Stops PostEx CNs (14-digit) printing "Via Leopard" from a stale Select API / invoice.
-  if (/^DA\d+/i.test(tracking)) return "Leopards";
-  if (/^GW\d+/i.test(tracking)) {
-    const fromApiGw = prettyCarrierName(api);
-    return fromApiGw || "Leopards";
-  }
-  if (/^\d{10,}$/.test(tracking)) return "PostEx";
-
   // Explicit PostEx on the order / opts beats a leftover Leopard2 Select API.
   const fromRawEarly = prettyCarrierName(rawStr);
   if (fromRawEarly === "PostEx") return "PostEx";
 
-  // Select API from booking (Leopard2, TCS, Trax, M&P, …)
+  // Select API / last-mile from booking (Leopard2, TCS, Trax, M&P, …) wins over CN shape.
+  // Trax CNs look numeric like PostEx — trusting digits first wrongly printed "Via PostEx".
   const fromApi = prettyCarrierName(api);
-  if (fromApi) return fromApi;
+  if (fromApi && fromApi !== "PostEx") return fromApi;
+  if (fromRawEarly && fromRawEarly !== "PostEx") return fromRawEarly;
 
-  // "Run Courier (Leopard2)" → Leopard
+  // "Run Courier (Leopard2)" → Leopards
   const paren = rawStr.match(/run\s*courier\s*\(([^)]+)\)/i);
   if (paren) {
     const fromParen = prettyCarrierName(paren[1]);
     if (fromParen) return fromParen;
   }
 
+  // Tracking shape only when we have no last-mile signal.
+  if (/^DA\d+/i.test(tracking)) return "Leopards";
+  if (/^GW\d+/i.test(tracking)) return "Leopards";
+  // Digits alone → PostEx only with zero RC context (no Trax/TCS Select API).
+  if (/^\d{10,}$/.test(tracking) && !fromApi && !fromRawEarly) return "PostEx";
+
+  if (fromApi) return fromApi;
   if (fromRawEarly) return fromRawEarly;
 
   return "Courier";
@@ -1025,11 +1028,16 @@ export function airbillFieldsFromOrder(order, opts = {}) {
     DEFAULT_POSTEX_REMARKS;
   const orderCarrier = String(order?.courier || order?.tracking?.carrier || "").trim();
   const optsCourier = String(opts.courier || "").trim();
-  const isPostexShipment = /postex/i.test(optsCourier || orderCarrier) || /^\d{10,}$/.test(tracking);
-  const courier = normalizeCourierLabel(optsCourier || orderCarrier || order?.runCourierApi || "", {
+  const rcApi = String(opts.runCourierApi || order?.runCourierApi || "").trim();
+  const explicitPostex =
+    /postex/i.test(optsCourier) || (/postex/i.test(orderCarrier) && !rcApi);
+  // Trax/Digi CNs are also 10+ digits — never classify as PostEx when Select API is set.
+  const isPostexShipment =
+    explicitPostex || (/^\d{10,}$/.test(tracking) && !rcApi && !/trax|tcs|m&p|mnp|leopard|daewoo|ahl/i.test(orderCarrier));
+  const courier = normalizeCourierLabel(optsCourier || orderCarrier || rcApi || "", {
     tracking,
     // PostEx shipments must not inherit a leftover Leopard2 Select API.
-    runCourierApi: isPostexShipment ? "" : order?.runCourierApi || opts.runCourierApi || "",
+    runCourierApi: isPostexShipment ? "" : rcApi,
   });
 
   return {

@@ -395,10 +395,16 @@ export function isRunCourierOrder(order) {
   const rcLabel = String(order.runCourierLabel || "").trim();
   const tn = String(order.trackingNumber || order.tracking?.number || "").trim();
   const hasRcBooking = Boolean(rcApi || rcLabel || order.runCourierBookedAt);
+  const rcApiIsLastMile =
+    Boolean(rcApi) && !/postex/i.test(rcApi) && String(rcApi).toLowerCase() !== "auto";
+
+  // Active Trax / TCS / Leopard2 / … Select API always wins — Trax CNs are also numeric
+  // and must not be treated as PostEx just because digits match looksLikePostexTrackingNumber.
+  if (rcApiIsLastMile) return true;
 
   // Genuine PostEx shipment: PostEx carrier + PostEx-shaped CN, no active RC booking.
   if (carrier.includes("postex") && !hasRcBooking) return false;
-  // Stale PostEx label on a Leopard/RC booking — trust RC fields + CN shape.
+  // Stale PostEx carrier string with a leftover RC label but no Select API — trust CN shape.
   if (carrier.includes("postex") && hasRcBooking) {
     if (looksLikePostexTrackingNumber(tn) && !looksLikeLeopardTrackingNumber(tn)) {
       return false;

@@ -63,6 +63,11 @@ export function isRunCourierOrder(order) {
   const rcLabel = String(order.runCourierLabel || "").trim();
   const tn = String(order.trackingNumber || order.tracking?.number || "").trim();
   const hasRcBooking = Boolean(rcApi || rcLabel || order.runCourierBookedAt);
+  const rcApiIsLastMile =
+    Boolean(rcApi) && !/postex/i.test(rcApi) && String(rcApi).toLowerCase() !== "auto";
+
+  // Trax / TCS / Leopard2 Select API always wins — Trax CNs are numeric like PostEx.
+  if (rcApiIsLastMile) return true;
 
   if (carrier.includes("postex") && !hasRcBooking) return false;
   if (carrier.includes("postex") && hasRcBooking) {

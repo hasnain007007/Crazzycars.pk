@@ -177,6 +177,32 @@ export async function GET(request) {
           }
         }
       }
+      // Rebuild branded airbill from the order (correct Via Trax / Leopards — not PostEx digits).
+      const fallbackOrders = orderIds.length
+        ? await Order.find({ _id: { $in: orderIds } }).lean()
+        : await Order.find({
+            $or: [
+              { trackingNumber: { $in: trackingNumbers } },
+              { "tracking.number": { $in: trackingNumbers } },
+            ],
+          }).lean();
+      const rcOrders = (fallbackOrders || []).filter((o) => !isPostexOrder(o));
+      if (rcOrders.length) {
+        const items = rcOrders.map((order) => {
+          const fields = airbillFieldsFromOrder(order, {
+            trackingNumber: String(order.trackingNumber || order.tracking?.number || "").trim(),
+            courier: String(order.courier || order.tracking?.carrier || "").trim(),
+            runCourierApi: String(order.runCourierApi || "").trim(),
+            orderType: String(order.runCourierProductType || order.runCourierServiceType || "Overnight"),
+            settingsCourier: settings.courier || {},
+          });
+          return { fields, orderNumber: order.orderNumber || fields.orderId };
+        });
+        const built = await buildStoreAirbillsPdf(items);
+        if (built.success && built.pdf?.length) {
+          return pdfResponse(built.pdf, built.trackingNumber || tn, { download });
+        }
+      }
       return NextResponse.json(
         {
           success: false,

@@ -263,9 +263,8 @@ export async function POST(request) {
     }
     const rawSelectedApi =
       body.selectedApi || body.api || body.courierApi || settings?.courier?.runCourierDefaultApi || "";
-    // Auto-switch within Run Courier is ON by default (Leopard → M&P for Mir Pur A.k., etc.).
-    // Only lock when the admin ticks "Lock to this courier". Never treat a pre-filled
-    // Select API value as an explicit lock — that caused "does not cover" on every book.
+    // Panel defaults lockCourier=true so "Book with Leopards" stays Leopards.
+    // Untick / lockCourier:false allows auto-switch (Leopard → M&P / Trax) for hard cities.
     // Never soft-remap an explicit Leopards pick to another default.
     const lockCourier = body.lockCourier === true;
     const allowCourierFallback =
@@ -584,17 +583,36 @@ export async function POST(request) {
     const invoiceUrl = invoiceLink || (String(label).startsWith("http") ? label : "");
     // Prefer our PostEx-style full-A4 PDF (not a short custom page) for immediate download.
     let labelPdf = "";
+    const bookedApi = result.selectedApi || order.runCourierApi || RUN_COURIER_DEFAULT_API;
     if (invoiceUrl && String(invoiceUrl).startsWith("http")) {
       try {
         const built = await buildRunCourierAirbillPdf(invoiceUrl, {
           orderNumber: order.orderNumber,
-          runCourierApi: result.selectedApi || order.runCourierApi || RUN_COURIER_DEFAULT_API,
+          runCourierApi: bookedApi,
         });
         if (built.success && built.pdf?.length) {
           labelPdf = Buffer.from(built.pdf).toString("base64");
         }
       } catch (e) {
         console.error("[runcourier] airbill pdf build:", e?.message || e);
+      }
+    }
+    // Always stamp the booked last-mile (Trax / Leopards / …) — never digit→PostEx.
+    if (!labelPdf) {
+      try {
+        const fields = airbillFieldsFromOrder(order.toObject(), {
+          trackingNumber: result.trackingNumber,
+          courier: displayCourierName(bookedApi),
+          runCourierApi: bookedApi,
+          orderType: String(order.runCourierProductType || order.runCourierServiceType || "Overnight"),
+          settingsCourier: settings?.courier || {},
+        });
+        const built = await buildStoreAirbillsPdf([{ fields, orderNumber: order.orderNumber }]);
+        if (built.success && built.pdf?.length) {
+          labelPdf = Buffer.from(built.pdf).toString("base64");
+        }
+      } catch (e) {
+        console.error("[runcourier] store airbill fallback:", e?.message || e);
       }
     }
     if (!labelPdf && label && !String(label).startsWith("http")) {

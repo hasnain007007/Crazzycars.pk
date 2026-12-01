@@ -43,7 +43,7 @@ export default function RunCourierBookingPanel({
   const [citiesLoading, setCitiesLoading] = useState(false);
   const [selectedApi, setSelectedApi] = useState(() =>
     pickRunCourierSelectApi(
-      courierSettings.runCourierDefaultApi || order?.runCourierApi || RUN_COURIER_DEFAULT_API,
+      courierSettings.runCourierDefaultApi || RUN_COURIER_DEFAULT_API || order?.runCourierApi,
       RUN_COURIER_APIS
     )
   );
@@ -66,10 +66,10 @@ export default function RunCourierBookingPanel({
   const [success, setSuccess] = useState("");
   const [allowWithoutAdvance, setAllowWithoutAdvance] = useState(false);
   /**
-   * When off (default), Run Courier may auto-switch to another RC courier that covers
-   * the city (e.g. Leopard → M&P for Mir Pur A.k.). Tick to force the selected courier only.
+   * When on (default), keep the selected courier (Leopards) — fail clearly if it cannot
+   * cover the city. Untick only when you want auto-switch to M&P / Trax / TCS.
    */
-  const [lockCourier, setLockCourier] = useState(false);
+  const [lockCourier, setLockCourier] = useState(true);
   /** When off (default), never book PostEx from this Run Courier form — keep the two flows separate. */
   const [allowPostexFallback, setAllowPostexFallback] = useState(false);
   const [coverageNote, setCoverageNote] = useState("");
@@ -134,12 +134,15 @@ export default function RunCourierBookingPanel({
     const grams = Number(order.pricing?.totalWeightGrams) || 0;
     const weightKg = grams > 0 ? Math.round((grams / 1000) * 100) / 100 : 0.5;
     setWeight(Math.max(0.5, weightKg));
+    // Prefer Settings / Leopards default — never re-open a prior Trax booking as the Select API
+    // when the admin clicked "Book / Re-book with Leopards".
     setSelectedApi(
       pickRunCourierSelectApi(
-        courierSettings.runCourierDefaultApi || order?.runCourierApi || RUN_COURIER_DEFAULT_API,
+        courierSettings.runCourierDefaultApi || RUN_COURIER_DEFAULT_API || order?.runCourierApi,
         carriers
       )
     );
+    setLockCourier(true);
     setCityName(String(order?.shippingAddress?.city || "").trim());
   }, [order, orderTotal, courierSettings.runCourierDefaultApi, order?.runCourierApi, carriers]);
 
@@ -538,8 +541,8 @@ export default function RunCourierBookingPanel({
                 style={{ marginTop: 2 }}
               />
               <span>
-                Lock to this courier only — do not auto-switch if it does not cover the city
-                (otherwise Run Courier will pick M&amp;P / Trax / TCS when needed).
+                Lock to this courier only (on by default) — keep Leopards / your Select API.
+                Untick only if you want auto-switch to M&amp;P / Trax / TCS when the city is missing.
               </span>
             </label>
             <label
