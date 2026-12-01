@@ -217,6 +217,9 @@ export function isLeopardSelectApi(raw) {
 }
 
 export function displayCourierName(selectedApi) {
+  const raw = String(selectedApi || "").trim();
+  // Portal RC-leopard bookings often stamp thirdparty_name "RC".
+  if (/^rc$/i.test(raw)) return "Leopards";
   const api = normalizeRunCourierApi(selectedApi, RUN_COURIER_DEFAULT_API);
   if (!api || api.toLowerCase() === "auto") return "Leopards";
   if (isLeopardSelectApi(api)) return "Leopards";
@@ -228,6 +231,7 @@ export function displayCourierName(selectedApi) {
   if (/^dastaq\b/i.test(api)) return "Dastaq";
   if (/^ahl\b/i.test(api)) return "AHL";
   if (/^dex\b/i.test(api)) return "DEX";
+  if (/^rc$/i.test(api)) return "Leopards";
   return runCourierApiLabel(api);
 }
 
@@ -1717,8 +1721,21 @@ export async function createRunCourierShipment({ order, settings }, { bookingOpt
   }
 
   const thirdParty = pick(res.json, "thirdparty_name", "thirdpartyName", "carrier");
-  // Prefer the carrier actually booked; fall back to what the admin selected.
-  const bookedApi = thirdParty || selectedApi;
+  // Portal RC-leopard often returns thirdparty_name "RC" — that is NOT a last-mile brand.
+  // Keep Leopard2 / Trax Select API when the portal name is empty or generic.
+  let bookedApi = selectedApi;
+  if (thirdParty) {
+    const tp = String(thirdParty).trim();
+    const canon = canonicalizeRunCourierSelectTitle(tp);
+    const generic = /^(rc|run\s*courier|runcourier|auto)$/i.test(tp);
+    if (!generic && canon && String(canon).toLowerCase() !== "auto") {
+      bookedApi = canon;
+    }
+  }
+  // GW… / DA… consignments are always Leopards last-mile.
+  if (looksLikeLeopardTrackingNumber(trackingNumber)) {
+    bookedApi = "Leopard2";
+  }
   const invoiceLink = pick(res.json, "invoice_link", "invoiceLink", "label_url", "labelUrl");
 
   return {

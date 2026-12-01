@@ -51,10 +51,12 @@ function prettyCarrierName(name) {
   if (lower.includes("ahl")) return "AHL";
   if (lower.includes("bluex")) return "BlueEx";
   // Booking portal only — not a last-mile name.
+  // "RC" is what Run Courier returns for RC-leopard bookings (GW… CNs).
   if (
     lower.includes("runcourier") ||
     lower.includes("run-courier") ||
     lower === "run" ||
+    lower === "rc" ||
     lower === "auto"
   ) {
     return "";
