@@ -48,24 +48,36 @@ test("existing exact / alias / Cantt behaviour unchanged", () => {
   assert.equal(matchRunCourierCity("Kallar Syedan", combined), "Kallar Saidan"); // alias → M&P spelling
 });
 
-test("auto-fallback prefers Trax then TCS for uncovered towns", () => {
-  const pick = pickPreferredCoveringCourier([
+test("auto-fallback prefers Leopards then M&P then Trax for uncovered towns", () => {
+  const withLeopard = pickPreferredCoveringCourier([
+    { vendor: "13|0", title: "TCS", city: "Kallar saydian" },
+    { vendor: "10|0", title: "M&P", city: "Kallar Saidan" },
+    { vendor: "5|0", title: "Leopard2", city: "Lahore" },
+    { vendor: "6|0", title: "Trax", city: "Kallar Syedan" },
+  ]);
+  assert.equal(withLeopard.title, "Leopard2");
+  const withoutLeopard = pickPreferredCoveringCourier([
     { vendor: "13|0", title: "TCS", city: "Kallar saydian" },
     { vendor: "10|0", title: "M&P", city: "Kallar Saidan" },
     { vendor: "6|0", title: "Trax", city: "Kallar Syedan" },
   ]);
-  assert.equal(pick.title, "Trax");
-  assert.equal(pick.city, "Kallar Syedan");
+  assert.equal(withoutLeopard.title, "M&P");
+  assert.equal(withoutLeopard.city, "Kallar Saidan");
   assert.equal(pickPreferredCoveringCourier([]), null);
 });
 
-test("default Select API is Trax; Leopard2 / Digi leopard soft-migrate to Trax", () => {
-  assert.equal(RUN_COURIER_DEFAULT_API, "Trax");
-  assert.equal(resolveBookingSelectApi("", "Leopard2"), "Trax");
-  assert.equal(resolveBookingSelectApi("Auto", "Leopard2"), "Trax");
-  assert.equal(resolveBookingSelectApi("Leopard2", "Leopard2"), "Trax");
-  assert.equal(resolveBookingSelectApi("RunCourier-leopard", ""), "Trax");
+test("default Select API is Leopard2; explicit Leopards picks are kept", () => {
+  assert.equal(RUN_COURIER_DEFAULT_API, "Leopard2");
+  assert.equal(resolveBookingSelectApi("", "Leopard2"), "Leopard2");
+  assert.equal(resolveBookingSelectApi("Auto", "Leopard2"), "Leopard2");
+  assert.equal(resolveBookingSelectApi("Leopard2", "Leopard2"), "Leopard2");
+  assert.equal(resolveBookingSelectApi("RunCourier-leopard", ""), "Leopard2");
   assert.equal(isLeopardSelectApi("RunCourier-leopard"), true);
+  // Soft-migrate only remaps Leopard when opted in — and default is already Leopard2.
+  assert.equal(
+    resolveBookingSelectApi("Leopard2", "Trax", { softMigrateLeopard: true }),
+    "Leopard2"
+  );
   assert.equal(resolveBookingSelectApi("TCS", "Leopard2"), "TCS");
   assert.equal(resolveBookingSelectApi("Trax", ""), "Trax");
 });
