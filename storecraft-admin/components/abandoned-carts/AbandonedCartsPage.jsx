@@ -8,6 +8,7 @@ import { openWhatsApp } from "@/components/orders/OrderWhatsAppButton";
 import { getAdminSettings } from "@/lib/adminSettingsCache";
 import { AbandonedCartDetailModal } from "@/components/abandoned-carts/AbandonedCartDetailModal";
 import { AbandonedCartContactModal } from "@/components/abandoned-carts/AbandonedCartContactModal";
+import { BulkWhatsAppButton } from "@/components/abandoned-carts/BulkWhatsAppButton";
 import { normalizeWhatsAppPhone } from "@/lib/pkPhone";
 import { getStorefrontBaseUrl } from "@/lib/storefrontUrl";
 
@@ -451,14 +452,17 @@ export function AbandonedCartsPage() {
             Shoppers who added items but didn’t finish. Phone numbers are saved as they type them (cart & checkout).
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowSettings((v) => !v)}
-          aria-expanded={showSettings}
-          className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-slate-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
-        >
-          <span aria-hidden="true">⚙</span> Recovery settings {showSettings ? "▴" : "▾"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <BulkWhatsAppButton onSent={() => load({ silent: true })} />
+          <button
+            type="button"
+            onClick={() => setShowSettings((v) => !v)}
+            aria-expanded={showSettings}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-slate-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <span aria-hidden="true">⚙</span> Recovery settings {showSettings ? "▴" : "▾"}
+          </button>
+        </div>
       </div>
 
       {showSettings ? (
