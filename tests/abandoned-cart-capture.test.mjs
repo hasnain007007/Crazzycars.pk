@@ -47,3 +47,33 @@ test("admin abandoned carts: settings behind a button, responsive cards, friendl
   assert.match(modal, /Technical details \(session, recover link, device\)/);
   assert.match(read("storecraft-admin/components/layout/Sidebar.jsx"), /h-\[100dvh\]/);
 });
+
+test("follow-up queue: hot-first buckets, to-follow-up filter, sidebar badge, messaged state", () => {
+  const api = read("storecraft-admin/app/api/abandoned-carts/route.js");
+  // phone & not messaged → phone & messaged → no phone
+  assert.match(api, /\$cond: \[\{ \$eq: \["\$_hasPhone", 1\] \}, \{ \$cond: \[\{ \$eq: \["\$_messaged", 1\] \}, 1, 0\] \}, 2\]/);
+  assert.match(api, /\{ \$sort: \{ _bucket: 1, _stage: -1, lastActivityAt: -1 \} \}/);
+  assert.match(api, /contact === "to_follow_up"\) andParts\.push\(phonePresent, notMessaged\)/);
+  const count = read("storecraft-admin/app/api/abandoned-carts/count/route.js");
+  assert.match(count, /"reminders\.channel": \{ \$ne: "whatsapp" \}/);
+  assert.match(count, /hasCapability\(user, "canManageOrders"\)/);
+  assert.match(read("storecraft-admin/components/layout/Sidebar.jsx"), /item\.href === "\/abandoned-carts" && cartFollowUps > 0/);
+  const page = read("storecraft-admin/components/abandoned-carts/AbandonedCartsPage.jsx");
+  assert.match(page, /✓ Messaged \{timeAgo\(lastWa\)\}/);
+  assert.match(page, /lastWa \? "Message again" : "WhatsApp"/);
+  assert.match(page, /key: "to_follow_up"/);
+});
+
+test("reviews: WhatsApp request adds the Google link; on-site thank-you offers Google to everyone", async () => {
+  const { buildReviewRequestWhatsAppMessage } = await import("../storecraft-admin/lib/reviewRequestToken.js");
+  const msg = buildReviewRequestWhatsAppMessage({ orderNumber: "ORD-1", customer: { name: "Ali" } }, "https://crazzycars.pk/review/x?t=y");
+  assert.match(msg, /https:\/\/crazzycars\.pk\/review\/x\?t=y/);
+  assert.match(msg, /A review on Google helps other car owners find us:\n🌟 https:\/\/crazzycars\.pk\/review\n/);
+  assert.match(msg, /honest/);
+  assert.doesNotMatch(msg, /discount|coupon|free|reward|5[- ]star|if you (loved|liked)/i);
+  const form = read("storecraft-store/components/store/OrderReviewForm.jsx");
+  const done = form.slice(form.indexOf("if (done) {"), form.indexOf("return (\n    <form"));
+  // Unconditional (not tied to the rating) — no review gating.
+  assert.match(done, /<GoogleReviewCard variant="delivered" compact/);
+  assert.doesNotMatch(done, /rating\s*[><=]/);
+});

@@ -69,6 +69,8 @@ export function AbandonedCartsPage() {
   const [q, setQ] = useState("");
   /** all | with_phone | missing — reachability filter for recovery work. */
   const [contactFilter, setContactFilter] = useState("all");
+  /** priority = hot first (not messaged → has phone → reached checkout → recent) | recent */
+  const [sort, setSort] = useState("priority");
   const [rows, setRows] = useState([]);
   const [stats, setStats] = useState({
     active: 0,
@@ -78,6 +80,7 @@ export function AbandonedCartsPage() {
     abandonedValue: 0,
     withPhone: 0,
     missingContact: 0,
+    toFollowUp: 0,
   });
   const [contactModal, setContactModal] = useState(null); // { mode, cart }
   const [settings, setSettings] = useState({
@@ -104,6 +107,7 @@ export function AbandonedCartsPage() {
         status,
         page: String(page),
         limit: "20",
+        sort,
       });
       if (q.trim()) params.set("q", q.trim());
       if (contactFilter && contactFilter !== "all") params.set("contact", contactFilter);
@@ -127,7 +131,7 @@ export function AbandonedCartsPage() {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [status, page, q, contactFilter]);
+  }, [status, page, q, contactFilter, sort]);
 
   useEffect(() => {
     load();
@@ -564,6 +568,10 @@ export function AbandonedCartsPage() {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-1.5">
             {[
+              {
+                key: "to_follow_up",
+                label: `🔥 To follow up${stats.toFollowUp != null ? ` · ${stats.toFollowUp}` : ""}`,
+              },
               { key: "all", label: "All contacts" },
               { key: "with_phone", label: `Has phone${stats.withPhone != null ? ` · ${stats.withPhone}` : ""}` },
               { key: "missing", label: `No contact${stats.missingContact != null ? ` · ${stats.missingContact}` : ""}` },
@@ -582,6 +590,29 @@ export function AbandonedCartsPage() {
                 }`}
               >
                 {t.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <div className="inline-flex shrink-0 self-start overflow-hidden rounded-lg border border-slate-200 text-[11px] font-semibold dark:border-slate-600" role="group" aria-label="Sort">
+            {[
+              { key: "priority", label: "Hot first" },
+              { key: "recent", label: "Newest" },
+            ].map((o) => (
+              <button
+                key={o.key}
+                type="button"
+                onClick={() => {
+                  setPage(1);
+                  setSort(o.key);
+                }}
+                className={`px-2.5 py-1.5 ${
+                  sort === o.key
+                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+                    : "bg-white text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                }`}
+              >
+                {o.label}
               </button>
             ))}
           </div>
@@ -606,6 +637,7 @@ export function AbandonedCartsPage() {
               Search
             </button>
           </form>
+          </div>
         </div>
       </div>
 
@@ -628,7 +660,9 @@ export function AbandonedCartsPage() {
             const phoneOk = normalizeWhatsAppPhone(phone).ok;
             const stage = STAGE_LABEL[cart.checkoutStage] || null;
             const items = cart.items || [];
-            const waCount = (cart.reminders || []).filter((r) => r.channel === "whatsapp").length;
+            const waLog = (cart.reminders || []).filter((r) => r.channel === "whatsapp");
+            const waCount = waLog.length;
+            const lastWa = waCount ? waLog[waLog.length - 1]?.sentAt : null;
             return (
               <li
                 key={cart.id}
@@ -648,6 +682,14 @@ export function AbandonedCartsPage() {
                       {stage ? (
                         <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${stage.tone}`}>
                           {stage.label}
+                        </span>
+                      ) : null}
+                      {lastWa ? (
+                        <span
+                          className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          title={formatWhen(lastWa)}
+                        >
+                          ✓ Messaged {timeAgo(lastWa)}
                         </span>
                       ) : null}
                       {status === "all" ? (
@@ -730,10 +772,14 @@ export function AbandonedCartsPage() {
                     <button
                       type="button"
                       onClick={(e) => sendWhatsApp(cart, e)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#25D366] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1fbe5b]"
+                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                        lastWa
+                          ? "border border-[#25D366] text-[#128C4A] hover:bg-emerald-50"
+                          : "bg-[#25D366] text-white hover:bg-[#1fbe5b]"
+                      }`}
                       title={phone ? "Open WhatsApp recovery message" : "Enter a phone number, then open WhatsApp"}
                     >
-                      {phone ? "WhatsApp" : "+ Phone & WhatsApp"}
+                      {!phone ? "+ Phone & WhatsApp" : lastWa ? "Message again" : "WhatsApp"}
                     </button>
                     {cart.convertedOrderNumber ? (
                       <a

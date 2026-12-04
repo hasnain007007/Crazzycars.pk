@@ -8472,3 +8472,6 @@ html[data-lite] .pj-step--now .pj-step__dot {
 /* Star strip layout: logo + text on row 1, stars on row 2 (left-aligned, clear of the WhatsApp float) */
 .grc-strip { display: grid; grid-template-columns: 22px 1fr; column-gap: 10px; row-gap: 2px; align-items: center; }
 .grc-strip .grc-rate { grid-column: 2; margin-left: -4px; justify-content: flex-end; }
+
+/* Google strip inside the on-site review thank-you box */
+.grc--after-review { margin-top: 14px; color: #374151; }

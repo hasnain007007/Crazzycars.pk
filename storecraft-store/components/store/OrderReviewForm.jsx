@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import GoogleReviewCard from "@/components/store/GoogleReviewCard";
 
 export function OrderReviewForm({
   orderId,
@@ -74,6 +75,8 @@ export function OrderReviewForm({
       >
         <strong>Thank you!</strong> Your review is pending approval and will appear on the product
         page once moderated.
+        {/* Shown to EVERY reviewer, whatever rating they gave — no review gating (Google policy). */}
+        <GoogleReviewCard variant="delivered" compact className="grc--after-review" />
       </div>
     );
   }

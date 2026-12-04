@@ -280,6 +280,8 @@ export function Sidebar({ mobileOpen, onClose }) {
   const [displayName, setDisplayName] = useState("");
   const [displayRole, setDisplayRole] = useState("");
   const [stockAlertTotal, setStockAlertTotal] = useState(0);
+  /** Abandoned carts with a phone that nobody has messaged yet (sidebar badge). */
+  const [cartFollowUps, setCartFollowUps] = useState(0);
   const [storeSettings, setStoreSettings] = useState(null);
   const [settingsLoading, setSettingsLoading] = useState(true);
 
@@ -330,8 +332,21 @@ export function Sidebar({ mobileOpen, onClose }) {
         /* ignore */
       }
     }
+    async function pollCarts() {
+      try {
+        const res = await fetch("/api/abandoned-carts/count", { credentials: "include" });
+        const json = await res.json();
+        if (!cancelled && json.success) setCartFollowUps(Number(json.toFollowUp) || 0);
+      } catch {
+        /* ignore */
+      }
+    }
     poll();
-    const t = setInterval(poll, 5 * 60 * 1000);
+    pollCarts();
+    const t = setInterval(() => {
+      poll();
+      pollCarts();
+    }, 5 * 60 * 1000);
     return () => {
       cancelled = true;
       clearInterval(t);
@@ -409,6 +424,14 @@ export function Sidebar({ mobileOpen, onClose }) {
                           title="Low or out of stock items"
                           aria-hidden
                         />
+                      ) : null}
+                      {item.href === "/abandoned-carts" && cartFollowUps > 0 ? (
+                        <span
+                          className="ml-auto inline-flex min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#25D366] px-1.5 text-[10px] font-bold leading-5 text-white"
+                          title={`${cartFollowUps} abandoned cart${cartFollowUps === 1 ? "" : "s"} with a phone to follow up on WhatsApp`}
+                        >
+                          {cartFollowUps > 99 ? "99+" : cartFollowUps}
+                        </span>
                       ) : null}
                     </Link>
                   </li>

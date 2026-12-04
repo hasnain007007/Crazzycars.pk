@@ -38,6 +38,12 @@ export function buildReviewRequestWhatsAppMessage(order, reviewUrl) {
     order?.customer?.name ||
     "there";
   const orderNum = order?.orderNumber || order?.id || order?._id || "";
+  // Same neutral ask for every customer (no review gating). /review 301s to the Google
+  // Business Profile review form — Google reviews are what lift local "near me" ranking.
+  const storeBase = String(
+    process.env.STOREFRONT_URL || process.env.NEXT_PUBLIC_STORE_URL || "https://crazzycars.pk"
+  ).replace(/\/$/, "");
+  const googleUrl = /localhost/i.test(storeBase) ? "https://crazzycars.pk/review" : `${storeBase}/review`;
   return `Assalam o Alaikum ${name}!
 
 Shukriya for your Crazzycars.pk order #${orderNum} 🚗
@@ -45,6 +51,9 @@ Shukriya for your Crazzycars.pk order #${orderNum} 🚗
 How was the product & delivery? Tap below to leave a quick star rating (takes 30 seconds):
 
 ⭐ ${reviewUrl}
+
+Have one more minute? A review on Google helps other car owners find us:
+🌟 ${googleUrl}
 
 Your honest review helps other Pakistani car owners — and helps us improve.
 

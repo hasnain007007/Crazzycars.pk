@@ -22,7 +22,8 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const status = String(searchParams.get("status") || "abandoned").trim();
     const q = String(searchParams.get("q") || "").trim();
-    const contact = String(searchParams.get("contact") || "all").trim(); // all | with_phone | missing
+    const contact = String(searchParams.get("contact") || "all").trim(); // all | with_phone | missing | to_follow_up
+    const sort = String(searchParams.get("sort") || "priority").trim(); // priority | recent
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
     const limit = Math.min(50, Math.max(1, parseInt(searchParams.get("limit") || "20", 10) || 20));
     const skip = (page - 1) * limit;
@@ -60,9 +61,12 @@ export async function GET(request) {
         },
       ],
     };
+    // Not yet messaged on WhatsApp from admin (reminders log).
+    const notMessaged = { "reminders.channel": { $ne: "whatsapp" } };
     const andParts = [];
     if (contact === "with_phone") andParts.push(phonePresent);
     else if (contact === "missing") andParts.push(phoneMissing);
+    else if (contact === "to_follow_up") andParts.push(phonePresent, notMessaged);
     if (q) {
       const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
       andParts.push({
@@ -83,8 +87,55 @@ export async function GET(request) {
     if (andParts.length) filter.$and = andParts;
 
     const abandonedBase = { status: "abandoned", itemCount: { $gt: 0 } };
-    const [rows, total, statsAgg, withPhone, missingContact] = await Promise.all([
-      CartSession.find(filter).sort({ lastActivityAt: -1 }).skip(skip).limit(limit).lean(),
+    // "Hot first": phone & not messaged → phone & messaged → no phone; then furthest stage, newest.
+    const listQuery =
+      sort === "recent"
+        ? CartSession.find(filter).sort({ lastActivityAt: -1 }).skip(skip).limit(limit).lean()
+        : CartSession.aggregate([
+            { $match: filter },
+            {
+              $addFields: {
+                _phoneLen: {
+                  $strLenCP: {
+                    $toString: {
+                      $ifNull: [
+                        { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ["$customer.phone", ""] } }, 0] }, "$customer.phone", "$shippingAddress.phone"] },
+                        "",
+                      ],
+                    },
+                  },
+                },
+                _messaged: { $cond: [{ $in: ["whatsapp", { $ifNull: ["$reminders.channel", []] }] }, 1, 0] },
+                _stage: {
+                  $switch: {
+                    branches: [
+                      { case: { $eq: ["$checkoutStage", "checkout_confirm"] }, then: 5 },
+                      { case: { $eq: ["$checkoutStage", "checkout_payment"] }, then: 4 },
+                      { case: { $eq: ["$checkoutStage", "checkout_details"] }, then: 3 },
+                      { case: { $eq: ["$checkoutStage", "cart"] }, then: 2 },
+                    ],
+                    default: 1,
+                  },
+                },
+              },
+            },
+            { $addFields: { _hasPhone: { $cond: [{ $gte: ["$_phoneLen", 10] }, 1, 0] } } },
+            // 0 = phone, not messaged yet · 1 = phone, already messaged · 2 = no phone (can't act)
+            {
+              $addFields: {
+                _bucket: {
+                  $cond: [{ $eq: ["$_hasPhone", 1] }, { $cond: [{ $eq: ["$_messaged", 1] }, 1, 0] }, 2],
+                },
+              },
+            },
+            { $sort: { _bucket: 1, _stage: -1, lastActivityAt: -1 } },
+            { $skip: skip },
+            { $limit: limit },
+            { $project: { _phoneLen: 0, _messaged: 0, _stage: 0, _hasPhone: 0, _bucket: 0 } },
+          ]);
+
+    const [rows, total, statsAgg, withPhone, missingContact, toFollowUp] = await Promise.all([
+      listQuery,
       CartSession.countDocuments(filter),
       CartSession.aggregate([
         {
@@ -107,6 +158,7 @@ export async function GET(request) {
       ]),
       CartSession.countDocuments({ ...abandonedBase, ...phonePresent }),
       CartSession.countDocuments({ ...abandonedBase, ...phoneMissing }),
+      CartSession.countDocuments({ ...abandonedBase, $and: [phonePresent, notMessaged] }),
     ]);
 
     const stats = {
@@ -117,6 +169,7 @@ export async function GET(request) {
       abandonedValue: 0,
       withPhone,
       missingContact,
+      toFollowUp,
     };
     for (const row of statsAgg) {
       const key = row._id;
