@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import mongoose from "mongoose";
 import { dbConnect } from "@/lib/db";
 import Order from "@/lib/models/Order.model";
+import Product from "@/lib/models/Product.model";
 import { verifyReviewRequestToken } from "@/lib/reviewRequestToken";
 import { OrderReviewForm } from "@/components/store/OrderReviewForm";
 import { withSafeMetadata } from "@/lib/safeMetadata";
@@ -66,14 +67,40 @@ export default async function OrderReviewPage({ params, searchParams }) {
     );
   }
 
-  const products = (order.items || [])
-    .map((it) => ({
-      productId: it.product ? String(it.product) : "",
-      slug: String(it.slug || it.productSlug || "").trim(),
-      name: String(it.name || it.title || "Product").trim(),
-      image: String(it.image || "").trim(),
-    }))
-    .filter((p) => p.productId || p.slug);
+  // Order lines store the product as `productId` (older orders: `product`). Fill slug/image from
+  // the catalogue, and for manual orders without a link, match the product by its exact name.
+  const lines = (order.items || []).map((it) => ({
+    productId: String(it.productId || it.product || "").trim(),
+    slug: String(it.slug || it.productSlug || "").trim(),
+    name: String(it.name || it.title || "Product").trim(),
+    image: String(it.image || "").trim(),
+  }));
+  const ids = lines.map((l) => l.productId).filter((v) => mongoose.Types.ObjectId.isValid(v));
+  const unlinkedNames = lines.filter((l) => !l.productId && !l.slug && l.name).map((l) => l.name);
+  const catalogue = ids.length || unlinkedNames.length
+    ? await Product.find({
+        $or: [
+          ...(ids.length ? [{ _id: { $in: ids } }] : []),
+          ...(unlinkedNames.length ? [{ name: { $in: unlinkedNames } }] : []),
+        ],
+      })
+        .select("_id name slug")
+        .lean()
+    : [];
+  const byId = new Map(catalogue.map((p) => [String(p._id), p]));
+  const byName = new Map(catalogue.map((p) => [String(p.name || "").trim().toLowerCase(), p]));
+  const seen = new Set();
+  const products = [];
+  for (const l of lines) {
+    const hit = byId.get(l.productId) || (!l.productId && !l.slug ? byName.get(l.name.toLowerCase()) : null);
+    const productId = hit ? String(hit._id) : l.productId;
+    const slug = l.slug || String(hit?.slug || "").trim();
+    if (!productId && !slug) continue;
+    const key = productId || slug;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    products.push({ productId, slug, name: l.name || String(hit?.name || "Product"), image: l.image });
+  }
 
   const customerName =
     [order.customer?.firstName, order.customer?.lastName].filter(Boolean).join(" ").trim() ||

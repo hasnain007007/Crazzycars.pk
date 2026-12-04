@@ -135,12 +135,16 @@ export async function POST(req) {
           { status: 400 }
         );
       }
+      // Order lines store `productId` (older orders: `product`); manual orders may only have the name.
+      const productName = String(product.name || "").trim().toLowerCase();
       const lineHit = (order.items || []).some((it) => {
-        const pid = it.product ? String(it.product) : "";
+        const pid = String(it.productId || it.product || "").trim();
         const slug = String(it.slug || it.productSlug || "").trim();
+        const lineName = String(it.name || "").trim().toLowerCase();
         return (
           (pid && pid === String(product._id)) ||
-          (slug && slug === String(product.slug || ""))
+          (slug && slug === String(product.slug || "")) ||
+          (!pid && !slug && productName && lineName === productName)
         );
       });
       if (!lineHit) {

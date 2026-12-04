@@ -81,6 +81,19 @@ export function OrderReviewForm({
     );
   }
 
+  if (!products.length) {
+    // Never show an empty product dropdown ("No Options") — explain and offer Google instead.
+    return (
+      <div style={{ marginTop: 28, padding: 18, borderRadius: 10, border: "1px solid #e5e7eb", background: "#f9fafb" }}>
+        <p style={{ margin: 0, color: "#374151", lineHeight: 1.6 }}>
+          We couldn’t load the products for this order. Please message us on WhatsApp and we’ll send a fresh
+          review link — or share your experience on Google below.
+        </p>
+        <GoogleReviewCard variant="delivered" compact className="grc--after-review" />
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={onSubmit} style={{ marginTop: 28, display: "grid", gap: 14 }}>
       <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 600 }}>
