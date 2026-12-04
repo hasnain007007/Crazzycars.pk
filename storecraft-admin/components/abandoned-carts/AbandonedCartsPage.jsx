@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { formatAdminPrice } from "@/lib/currency";
-import { abandonedCartDisplayName, getAbandonedCartWhatsAppMessage } from "@/lib/abandonedCart";
+import { getAbandonedCartWhatsAppMessage } from "@/lib/abandonedCart";
 import { openWhatsApp } from "@/components/orders/OrderWhatsAppButton";
 import { getAdminSettings } from "@/lib/adminSettingsCache";
 import { AbandonedCartDetailModal } from "@/components/abandoned-carts/AbandonedCartDetailModal";
 import { AbandonedCartContactModal } from "@/components/abandoned-carts/AbandonedCartContactModal";
 import { normalizeWhatsAppPhone } from "@/lib/pkPhone";
+import { getStorefrontBaseUrl } from "@/lib/storefrontUrl";
 
 function formatWhen(d) {
   if (!d) return "—";
@@ -22,6 +23,37 @@ function formatWhen(d) {
   } catch {
     return "—";
   }
+}
+
+function timeAgo(d) {
+  if (!d) return "—";
+  const ms = Date.now() - new Date(d).getTime();
+  if (!Number.isFinite(ms)) return "—";
+  const m = Math.round(ms / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const days = Math.round(h / 24);
+  if (days < 30) return `${days}d ago`;
+  return formatWhen(d);
+}
+
+/** How far the shopper got — tells staff who is hottest to follow up. */
+const STAGE_LABEL = {
+  browsing: { label: "Browsing", tone: "bg-slate-100 text-slate-600" },
+  cart: { label: "In cart", tone: "bg-sky-50 text-sky-700" },
+  checkout_details: { label: "At checkout", tone: "bg-amber-50 text-amber-800" },
+  checkout_payment: { label: "Payment step", tone: "bg-orange-50 text-orange-800" },
+  checkout_confirm: { label: "Placing order", tone: "bg-rose-50 text-rose-700" },
+};
+
+function itemImageUrl(src) {
+  const s = String(src || "").trim();
+  if (!s) return "";
+  if (/^https?:\/\//i.test(s)) return s;
+  const base = (getStorefrontBaseUrl() || "https://crazzycars.pk").replace(/\/$/, "");
+  return `${base}${s.startsWith("/") ? "" : "/"}${s}`;
 }
 
 const STATUS_TABS = [
@@ -60,6 +92,7 @@ export function AbandonedCartsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [waSettings, setWaSettings] = useState(null);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [viewCart, setViewCart] = useState(null);
   const [convertingId, setConvertingId] = useState(null);
 
@@ -397,96 +430,110 @@ export function AbandonedCartsPage() {
     }
   }
 
+  const tabCount = {
+    abandoned: stats.abandoned,
+    active: stats.active,
+    recovered: stats.recovered,
+    dismissed: stats.dismissed,
+  };
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Abandoned carts</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Recover shoppers who added items but did not finish checkout. Idle carts are marked abandoned
-          when you open this page (and via hourly cron). WhatsApp opens a ready message for you to send.
-        </p>
+    <div className="space-y-4 sm:space-y-5">
+      {/* Header — settings live behind a button so they never crowd the list */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white">Abandoned carts</h1>
+          <p className="mt-0.5 text-xs text-slate-600 sm:text-sm dark:text-slate-400">
+            Shoppers who added items but didn’t finish. Phone numbers are saved as they type them (cart & checkout).
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowSettings((v) => !v)}
+          aria-expanded={showSettings}
+          className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-slate-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+        >
+          <span aria-hidden="true">⚙</span> Recovery settings {showSettings ? "▴" : "▾"}
+        </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+      {showSettings ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+              <input
+                type="checkbox"
+                checked={settings.enabled !== false}
+                onChange={(e) => setSettings((s) => ({ ...s, enabled: e.target.checked }))}
+              />
+              System enabled
+            </label>
+            <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+              <input
+                type="checkbox"
+                checked={settings.emailAbandonedCart !== false}
+                onChange={(e) => setSettings((s) => ({ ...s, emailAbandonedCart: e.target.checked }))}
+              />
+              Auto email reminders
+            </label>
+            <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              Mark abandoned after (minutes)
+              <input
+                type="number"
+                min={15}
+                value={settings.abandonAfterMinutes ?? 60}
+                onChange={(e) => setSettings((s) => ({ ...s, abandonAfterMinutes: Number(e.target.value) || 60 }))}
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800"
+              />
+            </label>
+            <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              Max email reminders
+              <input
+                type="number"
+                min={0}
+                max={5}
+                value={settings.maxEmailReminders ?? 2}
+                onChange={(e) => setSettings((s) => ({ ...s, maxEmailReminders: Number(e.target.value) || 0 }))}
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800"
+              />
+            </label>
+          </div>
+          <button
+            type="button"
+            disabled={savingSettings}
+            onClick={saveSettings}
+            className="mt-3 rounded-lg bg-[#1d6fb8] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#185f9e] disabled:opacity-60"
+          >
+            {savingSettings ? "Saving…" : "Save settings"}
+          </button>
+        </div>
+      ) : null}
+
+      {/* Stats */}
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-6">
         {[
           { label: "Abandoned", value: stats.abandoned, tone: "text-amber-700" },
-          {
-            label: "Abandoned value",
-            value: formatAdminPrice(stats.abandonedValue || 0),
-            tone: "text-slate-900",
-          },
+          { label: "Value", value: formatAdminPrice(stats.abandonedValue || 0), tone: "text-slate-900" },
           { label: "With phone", value: stats.withPhone ?? "—", tone: "text-emerald-700" },
           { label: "No contact", value: stats.missingContact ?? "—", tone: "text-rose-700" },
-          { label: "Active carts", value: stats.active, tone: "text-sky-700" },
+          { label: "Active now", value: stats.active, tone: "text-sky-700" },
           { label: "Recovered", value: stats.recovered, tone: "text-emerald-700" },
         ].map((c) => (
           <div
             key={c.label}
-            className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"
+            className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900"
           >
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{c.label}</p>
-            <p className={`mt-1 text-xl font-bold ${c.tone} dark:text-white`}>{c.value}</p>
+            <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-500 sm:text-[11px]">
+              {c.label}
+            </p>
+            <p className={`mt-0.5 truncate text-base font-bold sm:text-lg ${c.tone} dark:text-white`}>{c.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-        <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Recovery settings</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
-            <input
-              type="checkbox"
-              checked={settings.enabled !== false}
-              onChange={(e) => setSettings((s) => ({ ...s, enabled: e.target.checked }))}
-            />
-            System enabled
-          </label>
-          <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
-            <input
-              type="checkbox"
-              checked={settings.emailAbandonedCart !== false}
-              onChange={(e) => setSettings((s) => ({ ...s, emailAbandonedCart: e.target.checked }))}
-            />
-            Auto email reminders
-          </label>
-          <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            Mark abandoned after (minutes)
-            <input
-              type="number"
-              min={15}
-              value={settings.abandonAfterMinutes ?? 60}
-              onChange={(e) =>
-                setSettings((s) => ({ ...s, abandonAfterMinutes: Number(e.target.value) || 60 }))
-              }
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800"
-            />
-          </label>
-          <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            Max email reminders
-            <input
-              type="number"
-              min={0}
-              max={5}
-              value={settings.maxEmailReminders ?? 2}
-              onChange={(e) =>
-                setSettings((s) => ({ ...s, maxEmailReminders: Number(e.target.value) || 0 }))
-              }
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800"
-            />
-          </label>
-        </div>
-        <button
-          type="button"
-          disabled={savingSettings}
-          onClick={saveSettings}
-          className="mt-3 rounded-lg bg-[#1d6fb8] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#185f9e] disabled:opacity-60"
-        >
-          {savingSettings ? "Saving…" : "Save settings"}
-        </button>
-      </div>
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5">
+      {/* Toolbar: status → contact filter → search (stacks cleanly on phones) */}
+      <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-2.5 sm:p-3 dark:border-slate-700 dark:bg-slate-900">
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
           {STATUS_TABS.map((t) => (
             <button
               key={t.key}
@@ -495,22 +542,31 @@ export function AbandonedCartsPage() {
                 setPage(1);
                 setStatus(t.key);
               }}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
                 status === t.key
                   ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
                   : "border border-slate-200 bg-white text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
               }`}
             >
               {t.label}
+              {tabCount[t.key] != null ? (
+                <span
+                  className={`rounded-full px-1.5 text-[10px] ${
+                    status === t.key ? "bg-white/20" : "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300"
+                  }`}
+                >
+                  {tabCount[t.key]}
+                </span>
+              ) : null}
             </button>
           ))}
         </div>
-        <div className="flex flex-col gap-2 sm:items-end">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-1.5">
             {[
               { key: "all", label: "All contacts" },
-              { key: "with_phone", label: "Has phone" },
-              { key: "missing", label: "Missing contact" },
+              { key: "with_phone", label: `Has phone${stats.withPhone != null ? ` · ${stats.withPhone}` : ""}` },
+              { key: "missing", label: `No contact${stats.missingContact != null ? ` · ${stats.missingContact}` : ""}` },
             ].map((t) => (
               <button
                 key={t.key}
@@ -530,7 +586,7 @@ export function AbandonedCartsPage() {
             ))}
           </div>
           <form
-            className="flex gap-2"
+            className="flex w-full gap-2 sm:w-auto"
             onSubmit={(e) => {
               e.preventDefault();
               setPage(1);
@@ -540,12 +596,12 @@ export function AbandonedCartsPage() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search name, phone, email…"
-              className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800"
+              placeholder="Search name, phone, city…"
+              className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-sm sm:w-64 dark:border-slate-600 dark:bg-slate-800"
             />
             <button
               type="submit"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold dark:border-slate-600 dark:bg-slate-800"
+              className="shrink-0 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white dark:bg-white dark:text-slate-900"
             >
               Search
             </button>
@@ -553,137 +609,183 @@ export function AbandonedCartsPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:bg-slate-800/80">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Customer</th>
-                <th className="px-4 py-3 font-semibold">Items</th>
-                <th className="px-4 py-3 font-semibold">Total</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold">Last activity</th>
-                <th className="px-4 py-3 font-semibold">Reminders</th>
-                <th className="px-4 py-3 font-semibold">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {loading ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
-                    Loading…
-                  </td>
-                </tr>
-              ) : rows.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
-                    No carts in this view yet. Carts appear after shoppers add products (and ideally enter
-                    phone/email on checkout).
-                  </td>
-                </tr>
-              ) : (
-                rows.map((cart) => (
-                  <tr key={cart.id} className="align-top">
-                    <td className="px-4 py-3">
+      {/* Cart list — cards (phone + desktop), one row of actions each */}
+      {loading ? (
+        <div className="rounded-xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
+          Loading…
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="rounded-xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
+          No carts in this view yet.
+        </div>
+      ) : (
+        <ul className="space-y-2.5">
+          {rows.map((cart) => {
+            const name = String(cart.customer?.name || cart.shippingAddress?.name || "").trim();
+            const phone = String(cart.customer?.phone || cart.shippingAddress?.phone || "").trim();
+            const email = String(cart.customer?.email || "").trim();
+            const city = String(cart.shippingAddress?.city || "").trim();
+            const phoneOk = normalizeWhatsAppPhone(phone).ok;
+            const stage = STAGE_LABEL[cart.checkoutStage] || null;
+            const items = cart.items || [];
+            const waCount = (cart.reminders || []).filter((r) => r.channel === "whatsapp").length;
+            return (
+              <li
+                key={cart.id}
+                className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-900"
+              >
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-5">
+                  {/* Who */}
+                  <div className="min-w-0 lg:w-64 lg:shrink-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setViewCart(cart)}
-                        className="text-left font-semibold text-slate-900 hover:text-[#1d6fb8] hover:underline dark:text-white"
+                        className="max-w-full truncate text-left text-sm font-bold text-slate-900 hover:text-[#1d6fb8] hover:underline dark:text-white"
                       >
-                        {abandonedCartDisplayName(cart)}
+                        {name || (phone ? "Customer" : "Guest")}
                       </button>
-                      <div className="text-xs text-slate-500">{cart.customer?.phone || "—"}</div>
-                      <div className="text-xs text-slate-500">{cart.customer?.email || "—"}</div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="text-xs text-slate-700 dark:text-slate-300">
-                        {(cart.items || []).slice(0, 3).map((i) => (
-                          <div key={`${i.productId}-${i.variantId}-${i.name}`}>
-                            {i.name} × {i.quantity}
-                          </div>
-                        ))}
-                        {(cart.items || []).length > 3 ? (
-                          <div className="text-slate-400">+{cart.items.length - 3} more</div>
-                        ) : null}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 font-semibold">{formatAdminPrice(cart.subtotal || 0)}</td>
-                    <td className="px-4 py-3">
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold capitalize dark:bg-slate-800">
-                        {cart.status}
-                      </span>
-                      {cart.convertedOrderNumber ? (
-                        <div className="mt-1 text-xs text-emerald-600">→ {cart.convertedOrderNumber}</div>
+                      {stage ? (
+                        <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${stage.tone}`}>
+                          {stage.label}
+                        </span>
                       ) : null}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
-                      <div>{formatWhen(cart.lastActivityAt)}</div>
-                      {cart.abandonedAt ? <div>Abandoned {formatWhen(cart.abandonedAt)}</div> : null}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
-                      Email: {cart.emailReminderCount || 0}
-                      <div>{(cart.reminders || []).length} log entries</div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-col gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setViewCart(cart)}
-                          className="rounded-md bg-slate-900 px-2 py-1 text-[11px] font-semibold text-white dark:bg-white dark:text-slate-900"
+                      {status === "all" ? (
+                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold capitalize text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          {cart.status}
+                        </span>
+                      ) : null}
+                    </div>
+                    {phone ? (
+                      <div className="mt-0.5 flex items-center gap-1.5 text-xs">
+                        <a href={`tel:${phone}`} className="font-semibold text-slate-700 hover:underline dark:text-slate-200">
+                          {phone}
+                        </a>
+                        {phoneOk ? (
+                          <span className="text-emerald-600" title="Valid mobile">
+                            ✓
+                          </span>
+                        ) : (
+                          <span className="rounded bg-amber-50 px-1 text-[10px] font-semibold text-amber-800" title="Incomplete / unusual number">
+                            check number
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="mt-0.5 text-xs text-rose-700">No phone yet — left before entering it</p>
+                    )}
+                    {email || city ? (
+                      <p className="mt-0.5 truncate text-xs text-slate-500">{[city, email].filter(Boolean).join(" · ")}</p>
+                    ) : null}
+                  </div>
+
+                  {/* What */}
+                  <button
+                    type="button"
+                    onClick={() => setViewCart(cart)}
+                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                  >
+                    <span className="flex shrink-0 -space-x-2">
+                      {items.slice(0, 3).map((i, idx) => (
+                        <span
+                          key={`${i.productId}-${idx}`}
+                          className="inline-block h-10 w-10 overflow-hidden rounded-lg border-2 border-white bg-slate-100 dark:border-slate-900"
                         >
-                          View
-                        </button>
-                        {cart.convertedOrderNumber ? (
-                          <a
-                            href={`/orders?q=${encodeURIComponent(cart.convertedOrderNumber)}`}
-                            className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-center text-[11px] font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-                          >
-                            View order
-                          </a>
-                        ) : (cart.items || []).length > 0 ? (
-                          <button
-                            type="button"
-                            disabled={convertingId === cart.id}
-                            onClick={() => convertToOrder(cart)}
-                            className="rounded-md bg-emerald-600 px-2 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
-                            title={
-                              cart.customer?.phone
-                                ? "Create COD order from this cart"
-                                : "Enter phone/name/address, then create order"
-                            }
-                          >
-                            {convertingId === cart.id ? "Converting…" : "Convert to order"}
-                          </button>
-                        ) : null}
-                        <button
-                          type="button"
-                          onClick={(e) => sendWhatsApp(cart, e)}
-                          className="rounded-md bg-[#25D366] px-2 py-1 text-[11px] font-semibold text-white"
-                          title={
-                            cart.customer?.phone
-                              ? "Open WhatsApp recovery message"
-                              : "Enter a phone number, then open WhatsApp"
-                          }
-                        >
-                          WhatsApp
-                        </button>
+                          {i.image ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={itemImageUrl(i.image)} alt="" className="h-full w-full object-cover" loading="lazy" />
+                          ) : null}
+                        </span>
+                      ))}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="line-clamp-2 text-xs text-slate-700 dark:text-slate-300">
+                        {items[0]?.name || "—"}
+                        {items[0] ? ` × ${items[0].quantity}` : ""}
+                      </span>
+                      {items.length > 1 ? (
+                        <span className="text-[11px] text-slate-400">+{items.length - 1} more</span>
+                      ) : null}
+                    </span>
+                  </button>
+
+                  {/* How much / when */}
+                  <div className="flex items-center justify-between gap-3 lg:w-32 lg:shrink-0 lg:flex-col lg:items-end lg:gap-0.5">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white">{formatAdminPrice(cart.subtotal || 0)}</span>
+                    <span className="text-[11px] text-slate-500" title={formatWhen(cart.lastActivityAt)}>
+                      {timeAgo(cart.lastActivityAt)}
+                      {waCount || cart.emailReminderCount
+                        ? ` · ${waCount ? `WA ${waCount}` : ""}${waCount && cart.emailReminderCount ? " · " : ""}${
+                            cart.emailReminderCount ? `Email ${cart.emailReminderCount}` : ""
+                          }`
+                        : ""}
+                    </span>
+                    {cart.convertedOrderNumber ? (
+                      <span className="text-[11px] font-semibold text-emerald-600">→ {cart.convertedOrderNumber}</span>
+                    ) : null}
+                  </div>
+
+                  {/* Actions — one row */}
+                  <div className="flex flex-wrap items-center gap-1.5 lg:w-[310px] lg:shrink-0 lg:flex-nowrap lg:justify-end">
+                    <button
+                      type="button"
+                      onClick={(e) => sendWhatsApp(cart, e)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#25D366] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1fbe5b]"
+                      title={phone ? "Open WhatsApp recovery message" : "Enter a phone number, then open WhatsApp"}
+                    >
+                      {phone ? "WhatsApp" : "+ Phone & WhatsApp"}
+                    </button>
+                    {cart.convertedOrderNumber ? (
+                      <a
+                        href={`/orders?q=${encodeURIComponent(cart.convertedOrderNumber)}`}
+                        className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800"
+                      >
+                        View order
+                      </a>
+                    ) : items.length > 0 ? (
+                      <button
+                        type="button"
+                        disabled={convertingId === cart.id}
+                        onClick={() => convertToOrder(cart)}
+                        className="rounded-lg border border-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50 dark:text-emerald-400"
+                      >
+                        {convertingId === cart.id ? "Converting…" : "Convert"}
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => setViewCart(cart)}
+                      className="rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white dark:bg-white dark:text-slate-900"
+                    >
+                      View
+                    </button>
+                    <details className="relative">
+                      <summary
+                        className="list-none cursor-pointer rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-600 dark:border-slate-600 dark:text-slate-300 [&::-webkit-details-marker]:hidden"
+                        aria-label="More actions"
+                      >
+                        ⋯
+                      </summary>
+                      <div className="absolute right-0 z-20 mt-1 w-44 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900">
                         <button
                           type="button"
                           onClick={() => sendEmail(cart)}
-                          className="rounded-md bg-[#1d6fb8] px-2 py-1 text-[11px] font-semibold text-white"
-                          title={
-                            cart.customer?.email
-                              ? "Send recovery email"
-                              : "Enter an email, then send recovery message"
-                          }
+                          className="block w-full px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800"
                         >
                           Send email
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setContactModal({ mode: "contact", cart })}
+                          className="block w-full px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800"
+                        >
+                          Edit contact
                         </button>
                         <a
                           href={cart.recoverUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="rounded-md border border-slate-200 px-2 py-1 text-center text-[11px] font-semibold text-slate-700 dark:border-slate-600 dark:text-slate-200"
+                          className="block px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800"
                         >
                           Open recover link
                         </a>
@@ -691,7 +793,7 @@ export function AbandonedCartsPage() {
                           <button
                             type="button"
                             onClick={() => patchAction(cart.id, "dismiss")}
-                            className="rounded-md border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 dark:border-slate-600"
+                            className="block w-full px-3 py-2 text-left text-rose-700 hover:bg-rose-50 dark:hover:bg-slate-800"
                           >
                             Dismiss
                           </button>
@@ -699,43 +801,44 @@ export function AbandonedCartsPage() {
                           <button
                             type="button"
                             onClick={() => patchAction(cart.id, "reopen")}
-                            className="rounded-md border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 dark:border-slate-600"
+                            className="block w-full px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800"
                           >
                             Reopen
                           </button>
                         )}
                       </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                    </details>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {totalPages > 1 ? (
+        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs dark:border-slate-700 dark:bg-slate-900">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="rounded border border-slate-200 px-2 py-1 disabled:opacity-40 dark:border-slate-600"
+          >
+            Prev
+          </button>
+          <span>
+            Page {page} / {totalPages}
+          </span>
+          <button
+            type="button"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => p + 1)}
+            className="rounded border border-slate-200 px-2 py-1 disabled:opacity-40 dark:border-slate-600"
+          >
+            Next
+          </button>
         </div>
-        {totalPages > 1 ? (
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs dark:border-slate-700">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded border border-slate-200 px-2 py-1 disabled:opacity-40 dark:border-slate-600"
-            >
-              Prev
-            </button>
-            <span>
-              Page {page} / {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-              className="rounded border border-slate-200 px-2 py-1 disabled:opacity-40 dark:border-slate-600"
-            >
-              Next
-            </button>
-          </div>
-        ) : null}
-      </div>
+      ) : null}
 
       {viewCart ? (
         <AbandonedCartDetailModal

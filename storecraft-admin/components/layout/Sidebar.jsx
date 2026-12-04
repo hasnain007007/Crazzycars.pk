@@ -349,7 +349,7 @@ export function Sidebar({ mobileOpen, onClose }) {
     <aside
       style={{ width: 220 }}
       className={[
-        "fixed left-0 top-0 z-40 flex h-screen w-[220px] flex-col border-r border-[#e5e7eb] bg-[#ffffff] transition-transform print:hidden dark:border-slate-800 dark:bg-slate-900",
+        "fixed left-0 top-0 z-40 flex h-screen h-[100dvh] w-[220px] flex-col border-r border-[#e5e7eb] bg-[#ffffff] transition-transform print:hidden dark:border-slate-800 dark:bg-slate-900",
         mobileOpen ? "translate-x-0" : "-translate-x-full",
         "md:translate-x-0",
       ].join(" ")}

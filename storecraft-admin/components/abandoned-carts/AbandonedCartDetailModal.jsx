@@ -55,6 +55,14 @@ function Row({ label, children }) {
   );
 }
 
+const STAGE_TEXT = {
+  browsing: "Browsing",
+  cart: "Cart (didn’t open checkout)",
+  checkout_details: "Checkout — filling details",
+  checkout_payment: "Checkout — payment step",
+  checkout_confirm: "Checkout — placing order",
+};
+
 export function AbandonedCartDetailModal({
   cart,
   converting = false,
@@ -183,7 +191,7 @@ export function AbandonedCartDetailModal({
                 ) : null}
               </Row>
               <Row label="Email">{email || "—"}</Row>
-              <Row label="Stage">{cart.checkoutStage || "—"}</Row>
+              <Row label="Reached">{STAGE_TEXT[cart.checkoutStage] || cart.checkoutStage || "—"}</Row>
               <Row label="Address">
                 {[
                   cart.shippingAddress?.street,
@@ -194,59 +202,6 @@ export function AbandonedCartDetailModal({
                   .filter(Boolean)
                   .join(", ") || "—"}
               </Row>
-            </dl>
-          </section>
-
-          <section>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-              Session timeline
-            </h3>
-            <dl className="rounded-xl border border-slate-200 px-3 dark:border-slate-700">
-              <Row label="Status">
-                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold capitalize dark:bg-slate-800">
-                  {cart.status}
-                </span>
-              </Row>
-              <Row label="Created">{formatWhen(cart.createdAt)}</Row>
-              <Row label="Last activity">{formatWhen(cart.lastActivityAt)}</Row>
-              <Row label="Abandoned">{formatWhen(cart.abandonedAt)}</Row>
-              <Row label="Recovered">{formatWhen(cart.recoveredAt)}</Row>
-              <Row label="Last path">
-                <span className="font-mono text-xs">{cart.lastPath || "—"}</span>
-              </Row>
-              <Row label="Session ID">
-                <span className="font-mono text-xs">{cart.sessionId || "—"}</span>
-              </Row>
-              <Row label="Recovery token">
-                <span className="font-mono text-xs">{cart.recoveryToken || "—"}</span>
-              </Row>
-              <Row label="Recover URL">
-                {cart.recoverUrl ? (
-                  <a
-                    href={cart.recoverUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[#1d6fb8] underline"
-                  >
-                    {cart.recoverUrl}
-                  </a>
-                ) : (
-                  "—"
-                )}
-              </Row>
-              <Row label="Device / UA">
-                <span className="text-xs leading-snug">{cart.userAgent || "—"}</span>
-              </Row>
-              {cart.convertedOrderNumber ? (
-                <Row label="Converted order">
-                  <a
-                    href={`/orders?q=${encodeURIComponent(cart.convertedOrderNumber)}`}
-                    className="font-semibold text-emerald-700 underline dark:text-emerald-400"
-                  >
-                    {cart.convertedOrderNumber}
-                  </a>
-                </Row>
-              ) : null}
             </dl>
           </section>
 
@@ -264,10 +219,10 @@ export function AbandonedCartDetailModal({
                 <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500 dark:bg-slate-800/80">
                   <tr>
                     <th className="px-3 py-2">Product</th>
-                    <th className="px-3 py-2">Options</th>
-                    <th className="px-3 py-2">SKU</th>
+                    <th className="hidden px-3 py-2 sm:table-cell">Options</th>
+                    <th className="hidden px-3 py-2 sm:table-cell">SKU</th>
                     <th className="px-3 py-2 text-right">Qty</th>
-                    <th className="px-3 py-2 text-right">Unit</th>
+                    <th className="hidden px-3 py-2 text-right sm:table-cell">Unit</th>
                     <th className="px-3 py-2 text-right">Line</th>
                   </tr>
                 </thead>
@@ -301,7 +256,7 @@ export function AbandonedCartDetailModal({
                                   {item.name || "Product"}
                                 </div>
                                 {item.slug ? (
-                                  <div className="font-mono text-[10px] text-slate-400">{item.slug}</div>
+                                  <div className="hidden font-mono text-[10px] text-slate-400 sm:block">{item.slug}</div>
                                 ) : null}
                                 {item.articleNo ? (
                                   <div className="text-[10px] text-slate-400">
@@ -311,14 +266,14 @@ export function AbandonedCartDetailModal({
                               </div>
                             </div>
                           </td>
-                          <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-300">
+                          <td className="hidden px-3 py-2 text-xs text-slate-600 sm:table-cell dark:text-slate-300">
                             {opts || "—"}
                           </td>
-                          <td className="px-3 py-2 font-mono text-xs text-slate-500">
+                          <td className="hidden px-3 py-2 font-mono text-xs text-slate-500 sm:table-cell">
                             {item.sku || "—"}
                           </td>
                           <td className="px-3 py-2 text-right tabular-nums">{qty}</td>
-                          <td className="px-3 py-2 text-right tabular-nums">
+                          <td className="hidden px-3 py-2 text-right tabular-nums sm:table-cell">
                             {formatAdminPrice(unit)}
                           </td>
                           <td className="px-3 py-2 text-right font-semibold tabular-nums">
@@ -331,6 +286,66 @@ export function AbandonedCartDetailModal({
                 </tbody>
               </table>
             </div>
+          </section>
+
+          <section>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+              Session timeline
+            </h3>
+            <dl className="rounded-xl border border-slate-200 px-3 dark:border-slate-700">
+              <Row label="Status">
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold capitalize dark:bg-slate-800">
+                  {cart.status}
+                </span>
+              </Row>
+              <Row label="Created">{formatWhen(cart.createdAt)}</Row>
+              <Row label="Last activity">{formatWhen(cart.lastActivityAt)}</Row>
+              <Row label="Abandoned">{formatWhen(cart.abandonedAt)}</Row>
+              <Row label="Recovered">{formatWhen(cart.recoveredAt)}</Row>
+              {cart.convertedOrderNumber ? (
+                <Row label="Converted order">
+                  <a
+                    href={`/orders?q=${encodeURIComponent(cart.convertedOrderNumber)}`}
+                    className="font-semibold text-emerald-700 underline dark:text-emerald-400"
+                  >
+                    {cart.convertedOrderNumber}
+                  </a>
+                </Row>
+              ) : null}
+            </dl>
+            <details className="mt-2 rounded-xl border border-slate-200 px-3 py-2 text-xs dark:border-slate-700">
+              <summary className="cursor-pointer font-semibold text-slate-600 dark:text-slate-300">
+                Technical details (session, recover link, device)
+              </summary>
+              <dl className="mt-1">
+              <Row label="Last path">
+                <span className="font-mono text-xs">{cart.lastPath || "—"}</span>
+              </Row>
+              <Row label="Session ID">
+                <span className="font-mono text-xs">{cart.sessionId || "—"}</span>
+              </Row>
+              <Row label="Recovery token">
+                <span className="font-mono text-xs">{cart.recoveryToken || "—"}</span>
+              </Row>
+              <Row label="Recover URL">
+                {cart.recoverUrl ? (
+                  <a
+                    href={cart.recoverUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[#1d6fb8] underline"
+                  >
+                    {cart.recoverUrl}
+                  </a>
+                ) : (
+                  "—"
+                )}
+              </Row>
+              <Row label="Device / UA">
+                <span className="text-xs leading-snug">{cart.userAgent || "—"}</span>
+              </Row>
+              </dl>
+            </details>
           </section>
 
           <section>

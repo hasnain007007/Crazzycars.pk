@@ -3,8 +3,19 @@
  * PK locals stay 03XXXXXXXXX; overseas numbers keep E.164 for WhatsApp/recover.
  */
 
+/**
+ * Urdu / Arabic keyboards type ٠١٢… (U+0660–0669) or ۰۱۲… (U+06F0–06F9). Convert them to
+ * 0–9 first — otherwise the whole number was silently dropped from cart sync / checkout.
+ */
+export function toAsciiDigits(raw) {
+  return String(raw || "").replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (ch) => {
+    const c = ch.charCodeAt(0);
+    return String(c >= 0x06f0 ? c - 0x06f0 : c - 0x0660);
+  });
+}
+
 export function digitsOnly(raw) {
-  return String(raw || "").replace(/\D/g, "");
+  return toAsciiDigits(raw).replace(/\D/g, "");
 }
 
 export function normalizePkMobile(raw) {
@@ -32,7 +43,7 @@ export function normalizePkMobile(raw) {
  * Handles trunk-zero mistakes like +9660547… → 966547…
  */
 export function normalizeWhatsAppPhone(raw) {
-  const trimmed = String(raw || "").trim();
+  const trimmed = toAsciiDigits(raw).trim();
   if (!trimmed) {
     return { ok: false, normalized: "", waDigits: "", phoneValid: false, region: "" };
   }
@@ -88,15 +99,16 @@ export function normalizeWhatsAppPhone(raw) {
 }
 
 export function phoneForStorage(raw) {
-  const intl = normalizeWhatsAppPhone(raw);
+  const ascii = toAsciiDigits(raw);
+  const intl = normalizeWhatsAppPhone(ascii);
   if (intl.ok) {
     return {
       phone: intl.normalized,
       phoneValid: true,
-      phoneRaw: String(raw || "").trim().slice(0, 40),
+      phoneRaw: ascii.trim().slice(0, 40),
     };
   }
-  const cleaned = String(raw || "").replace(/[^\d+]/g, "").trim().slice(0, 40);
+  const cleaned = ascii.replace(/[^\d+]/g, "").trim().slice(0, 40);
   const digits = digitsOnly(cleaned);
   if (digits.length >= 10) {
     return { phone: cleaned || digits, phoneValid: false, phoneRaw: cleaned };

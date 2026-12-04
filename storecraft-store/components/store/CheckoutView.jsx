@@ -1315,6 +1315,31 @@ export function CheckoutView() {
           <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div>
               <label style={CHECKOUT_LABEL}>
+                WhatsApp number <span style={{ color: "#dc2626" }}>*</span>
+              </label>
+              <input
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={customer.phone || ""}
+                onChange={(e) => {
+                  setCustomer((f) => ({ ...f, phone: e.target.value }));
+                  if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: "" }));
+                }}
+                placeholder={phonePlaceholder}
+                style={checkoutInputStyle(Boolean(fieldErrors.phone))}
+              />
+              <p style={{ fontSize: 11, color: "#6b7280", margin: "4px 0 0" }}>
+                For order confirmation &amp; delivery updates
+              </p>
+              {fieldErrors.phone ? (
+                <p className="field-error" style={{ fontSize: 11, color: "#dc2626", margin: "4px 0 0" }}>
+                  ⚠ {fieldErrors.phone}
+                </p>
+              ) : null}
+            </div>
+            <div>
+              <label style={CHECKOUT_LABEL}>
                 Name <span style={{ color: "#dc2626" }}>*</span>
               </label>
               <input
@@ -1341,6 +1366,9 @@ export function CheckoutView() {
                 </p>
               ) : null}
             </div>
+          </div>
+
+          <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div>
               <label style={CHECKOUT_LABEL}>Email (optional)</label>
               <input
@@ -1358,30 +1386,6 @@ export function CheckoutView() {
               {fieldErrors.email ? (
                 <p className="field-error" style={{ fontSize: 11, color: "#dc2626", margin: "4px 0 0" }}>
                   ⚠ {fieldErrors.email}
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <div>
-              <label style={CHECKOUT_LABEL}>
-                Phone <span style={{ color: "#dc2626" }}>*</span>
-              </label>
-              <input
-                type="tel"
-                autoComplete="tel"
-                value={customer.phone || ""}
-                onChange={(e) => {
-                  setCustomer((f) => ({ ...f, phone: e.target.value }));
-                  if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: "" }));
-                }}
-                placeholder={phonePlaceholder}
-                style={checkoutInputStyle(Boolean(fieldErrors.phone))}
-              />
-              {fieldErrors.phone ? (
-                <p className="field-error" style={{ fontSize: 11, color: "#dc2626", margin: "4px 0 0" }}>
-                  ⚠ {fieldErrors.phone}
                 </p>
               ) : null}
             </div>

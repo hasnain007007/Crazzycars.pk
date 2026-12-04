@@ -153,7 +153,14 @@ export async function POST(request) {
     doc.expiresAt = new Date(now.getTime() + 45 * 24 * 60 * 60 * 1000);
     if (path) doc.lastPath = path;
     if (ua) doc.userAgent = ua;
-    if (checkoutStage) doc.checkoutStage = checkoutStage;
+    // Stage only moves forward while the cart is open: a background cart sync ("cart") must not
+    // hide that this shopper already reached checkout (admin uses it to prioritise follow-ups).
+    if (checkoutStage) {
+      const RANK = ["", "browsing", "cart", "checkout_details", "checkout_payment", "checkout_confirm"];
+      const prev = RANK.indexOf(String(doc.checkoutStage || ""));
+      const next = RANK.indexOf(checkoutStage);
+      if (items.length === 0 || next >= prev) doc.checkoutStage = checkoutStage;
+    }
     if (customerId) doc.customerId = customerId;
 
     doc.customer = doc.customer || {};
