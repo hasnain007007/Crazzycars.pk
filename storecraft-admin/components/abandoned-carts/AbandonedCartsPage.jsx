@@ -9,6 +9,7 @@ import { getAdminSettings } from "@/lib/adminSettingsCache";
 import { AbandonedCartDetailModal } from "@/components/abandoned-carts/AbandonedCartDetailModal";
 import { AbandonedCartContactModal } from "@/components/abandoned-carts/AbandonedCartContactModal";
 import { BulkWhatsAppButton } from "@/components/abandoned-carts/BulkWhatsAppButton";
+import { WhatsAppQueueButton } from "@/components/abandoned-carts/WhatsAppQueue";
 import { normalizeWhatsAppPhone } from "@/lib/pkPhone";
 import { getStorefrontBaseUrl } from "@/lib/storefrontUrl";
 
@@ -453,6 +454,15 @@ export function AbandonedCartsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start">
+          <WhatsAppQueueButton
+            count={stats.toFollowUp}
+            waSettings={waSettings}
+            onLogged={(cart) => {
+              mergeCartIntoUi(cart);
+              setStats((s) => ({ ...s, toFollowUp: Math.max(0, (s.toFollowUp || 0) - 1) }));
+            }}
+          />
+          {/* Paid WhatsApp API sender — only appears if API keys are ever added on the server. */}
           <BulkWhatsAppButton onSent={() => load({ silent: true })} />
           <button
             type="button"

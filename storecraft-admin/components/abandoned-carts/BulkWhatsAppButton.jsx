@@ -101,6 +101,9 @@ export function BulkWhatsAppButton({ onSent }) {
     }
   }
 
+  // Owner chose the free WhatsApp queue — hide the paid-API button unless keys are configured.
+  if (!info?.configured) return null;
+
   const eligible = info?.eligible ?? 0;
   const label = !info
     ? "WhatsApp all"

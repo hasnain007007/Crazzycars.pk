@@ -77,3 +77,14 @@ test("reviews: WhatsApp request adds the Google link; on-site thank-you offers G
   assert.match(done, /<GoogleReviewCard variant="delivered" compact/);
   assert.doesNotMatch(done, /rating\s*[><=]/);
 });
+
+test("free WhatsApp queue: one tap opens + logs + next; paid-API button hidden unless configured", () => {
+  const q = read("storecraft-admin/components/abandoned-carts/WhatsAppQueue.jsx");
+  assert.match(q, /contact: "to_follow_up", sort: "priority"/);
+  assert.match(q, /const ok = openWhatsApp\(wa\.waDigits \|\| wa\.normalized, message\);/);
+  assert.match(q, /action: "log-whatsapp"/);
+  assert.match(q, /setIdx\(\(i\) => i \+ 1\)/);
+  const page = read("storecraft-admin/components/abandoned-carts/AbandonedCartsPage.jsx");
+  assert.match(page, /<WhatsAppQueueButton/);
+  assert.match(read("storecraft-admin/components/abandoned-carts/BulkWhatsAppButton.jsx"), /if \(!info\?\.configured\) return null;/);
+});
