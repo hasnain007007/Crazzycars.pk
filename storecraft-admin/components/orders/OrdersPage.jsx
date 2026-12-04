@@ -55,7 +55,8 @@ export function OrdersPage() {
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [status, setStatus] = useState("all");
+  // Deep links from the dashboard to-do list: /orders?status=shipped, /orders?view=reviewDue
+  const [status, setStatus] = useState(() => (searchParams.get("status") || "all").trim() || "all");
   const [paymentStatus, setPaymentStatus] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -63,7 +64,10 @@ export function OrdersPage() {
   const [debouncedTag, setDebouncedTag] = useState("");
   const [customerConfirm, setCustomerConfirm] = useState("all");
   const [origin, setOrigin] = useState("all");
-  const [view, setView] = useState("all");
+  const [view, setView] = useState(() => {
+    const v = (searchParams.get("view") || "").trim();
+    return SAVED_VIEWS.some((x) => x.key === v) ? v : "all";
+  });
   const [productId, setProductId] = useState(productIdFromUrl);
   const [productFilter, setProductFilter] = useState(null);
   const [page, setPage] = useState(1);

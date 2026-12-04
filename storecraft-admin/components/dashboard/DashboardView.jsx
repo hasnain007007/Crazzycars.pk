@@ -21,6 +21,7 @@ import { TopCitiesCard } from "./TopCitiesCard";
 import { TopProductsCard } from "./TopProductsCard";
 import { StockAlertBanner } from "@/components/stock-alerts/StockAlertBanner";
 import { CloudinaryAlertBanner } from "./CloudinaryAlertBanner";
+import { ActionCenterCard, OrderHeatmapCard, PakistanOrdersMap, SalesFunnelCard } from "./SmartCards";
 
 const emptyData = {
   todaySales: 0,
@@ -103,6 +104,9 @@ export function DashboardView() {
   const [data, setData] = useState(emptyData);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  /** Smart half (map, funnel, to-do, heatmap) — separate request so KPIs never wait on it. */
+  const [smart, setSmart] = useState(null);
+  const [smartLoading, setSmartLoading] = useState(true);
 
   const queryString = useMemo(() => {
     const params = new URLSearchParams();
@@ -137,6 +141,25 @@ export function DashboardView() {
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setSmartLoading(true);
+    fetch(`/api/dashboard/smart?${queryString}`, { credentials: "include" })
+      .then((r) => r.json())
+      .then((json) => {
+        if (!cancelled) setSmart(json.success ? json.data : null);
+      })
+      .catch(() => {
+        if (!cancelled) setSmart(null);
+      })
+      .finally(() => {
+        if (!cancelled) setSmartLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [queryString]);
 
   const onRangeChange = ({ rangeId: nextId, from, to }) => {
     setRangeId(nextId);
@@ -187,6 +210,10 @@ export function DashboardView() {
         </div>
       ) : null}
 
+      {smart?.actions?.length || smartLoading ? (
+        <ActionCenterCard actions={smart?.actions} carts={smart?.carts} loading={smartLoading} />
+      ) : null}
+
       <div className={loading ? "pointer-events-none opacity-60 transition" : "transition"}>
         <KpiCards data={data} />
 
@@ -200,6 +227,20 @@ export function DashboardView() {
           </div>
           <BusinessInsightsCard insights={data.insights} />
         </div>
+
+        {smart ? (
+          <>
+            <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-3">
+              <div className="lg:col-span-2">
+                <PakistanOrdersMap map={smart.map} rangeLabel={rangeLabel} loading={smartLoading} />
+              </div>
+              <SalesFunnelCard funnel={smart.funnel} repeat={smart.repeat} rangeLabel={rangeLabel} />
+            </div>
+            <div className="mt-5">
+              <OrderHeatmapCard heatmap={smart.heatmap} rangeLabel={rangeLabel} />
+            </div>
+          </>
+        ) : null}
 
         <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           <TopProductsCard products={data.topProducts} rangeLabel={rangeLabel} />
