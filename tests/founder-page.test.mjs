@@ -28,7 +28,9 @@ test("founder profiles are real URLs and feed the Person sameAs", () => {
 });
 
 test("site links the REAL Facebook page, not the old duplicate with a personal number", () => {
-  assert.equal(STORE_NAP.facebookUrl, "https://www.facebook.com/profile.php?id=61587132488377");
+  // The real page is ID 61587132488377 — either Facebook URL format is fine
+  // (profile.php?id=… or /people/Crazzycarspk/…/).
+  assert.match(STORE_NAP.facebookUrl, /facebook\.com\/(profile\.php\?id=61587132488377|people\/[^/]+\/61587132488377\/?)$/);
   assert.ok(!STORE_NAP.sameAs.includes("https://www.facebook.com/crazzycars.pk"));
   // ContactPageView reads [1] Instagram and [2] TikTok by index.
   assert.match(STORE_NAP.sameAs[1], /instagram\.com\/crazzycars\.pk/);

@@ -60,7 +60,11 @@ describe("product JSON-LD", () => {
     assert.equal(ld.offers.shippingDetails["@type"], "OfferShippingDetails");
     // Trunk / floor mats are bulky → Rs 500 floor
     assert.equal(ld.offers.shippingDetails.shippingRate.value, "500.00");
-    assert.equal(ld.offers.acceptedPaymentMethod, undefined);
+    // PK checkout is COD + bank transfer (added deliberately in the 30 Nov SEO update).
+    assert.deepEqual(ld.offers.acceptedPaymentMethod, [
+      "https://schema.org/Cash",
+      "https://schema.org/PaymentByBankTransfer",
+    ]);
     // S8 / C11: PDP Offer must carry MerchantReturnPolicy (FreeReturn for defective/wrong).
     const policy = ld.offers.hasMerchantReturnPolicy;
     assert.equal(policy["@type"], "MerchantReturnPolicy");
