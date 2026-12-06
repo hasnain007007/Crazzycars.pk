@@ -124,10 +124,11 @@ export const generateMetadata = withSafeMetadata(async function blogPostMetadata
     [...String(metaDescriptionRaw || "")].length > 160
       ? `${[...String(metaDescriptionRaw)].slice(0, 157).join("")}…`
       : String(metaDescriptionRaw || "");
-  const rawImg = post.featuredImage?.url || `${BASE_URL}/og/site/home.jpg`;
+  const rawImg = post.featuredImage?.url || `${BASE_URL}/crazzycars-og-banner.png`;
   const ogImage = /^https?:\/\//i.test(rawImg)
     ? rawImg
     : `${BASE_URL}${rawImg.startsWith("/") ? "" : "/"}${rawImg}`;
+  const usingDefaultOg = !post.featuredImage?.url;
   return {
     // Absolute so the root layout does not append the store name a second time.
     title: { absolute: metaTitle },
@@ -145,7 +146,15 @@ export const generateMetadata = withSafeMetadata(async function blogPostMetadata
       publishedTime: post.publishedAt || post.createdAt,
       modifiedTime: modified,
       authors: [resolveBlogAuthor(post.author).name],
-      images: [{ url: ogImage, width: 1200, height: 630, alt: metaTitle }],
+      images: [
+        {
+          url: ogImage,
+          width: usingDefaultOg ? 1648 : 1200,
+          height: usingDefaultOg ? 928 : 630,
+          ...(usingDefaultOg ? { type: "image/png" } : {}),
+          alt: metaTitle,
+        },
+      ],
       url: `${BASE_URL}/blogs/${slug}`,
     },
     twitter: {

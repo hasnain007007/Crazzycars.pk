@@ -5,11 +5,13 @@ import { BRAND_NAME } from "@/lib/brand";
 import { PK_OG_LOCALE, pakistanAlternates } from "@/lib/seo/pakistanAlternates";
 
 /**
- * Default Open Graph / Twitter image (1200×630 JPEG): branded card with real product
- * photos, rendered by app/og/[kind]/[slug]/route.js. WhatsApp center-crops previews,
- * so the old text-on-gradient card showed an empty dark square.
+ * Default Open Graph / Twitter image: static premium brand banner in /public.
+ * Product / blog / category pages that pass their own `images` keep those.
  */
-export const DEFAULT_OG_IMAGE_PATH = "/og/site/home.jpg";
+export const DEFAULT_OG_IMAGE_PATH = "/crazzycars-og-banner.png";
+export const DEFAULT_OG_IMAGE_WIDTH = 1648;
+export const DEFAULT_OG_IMAGE_HEIGHT = 928;
+export const DEFAULT_OG_IMAGE_TYPE = "image/png";
 /** Static emergency image if a card cannot render (never point the route here in a loop). */
 export const FALLBACK_OG_IMAGE_PATH = "/og/default-1200x630.jpg";
 
@@ -34,14 +36,16 @@ export function buildPageMetadata({
                   : absoluteUrl(img.url || DEFAULT_OG_IMAGE_PATH),
                 width: img.width || 1200,
                 height: img.height || 630,
+                ...(img.type ? { type: img.type } : {}),
                 alt: img.alt || title || BRAND_NAME,
               }
         )
       : [
           {
             url: absoluteUrl(DEFAULT_OG_IMAGE_PATH),
-            width: 1200,
-            height: 630,
+            width: DEFAULT_OG_IMAGE_WIDTH,
+            height: DEFAULT_OG_IMAGE_HEIGHT,
+            type: DEFAULT_OG_IMAGE_TYPE,
             alt: title || BRAND_NAME,
           },
         ];

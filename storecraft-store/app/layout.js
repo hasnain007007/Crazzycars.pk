@@ -126,7 +126,7 @@ export const generateMetadata = withSafeMetadata(async function rootMetadata() {
         ogSafe = "";
       }
     }
-    const ogImageUrl = ogSafe || absoluteUrl("/og/site/home.jpg");
+    const ogImageUrl = ogSafe || absoluteUrl("/crazzycars-og-banner.png");
 
     const gsc = seo.googleSearchConsoleId?.trim();
     const verification = gsc ? { google: gsc } : {};
@@ -161,7 +161,15 @@ export const generateMetadata = withSafeMetadata(async function rootMetadata() {
         type: "website",
         siteName: BRAND_NAME,
         url: siteUrl,
-        images: [{ url: ogImageUrl, width: 1200, height: 630, alt: storeName }],
+        images: [
+          {
+            url: ogImageUrl,
+            width: 1648,
+            height: 928,
+            type: "image/png",
+            alt: storeName,
+          },
+        ],
       },
       twitter: {
         card: "summary_large_image",
@@ -188,12 +196,21 @@ export const generateMetadata = withSafeMetadata(async function rootMetadata() {
       icons: buildFaviconMetadata(),
       robots: isIndexableEnvironment() ? undefined : { index: false, follow: false },
       openGraph: {
+        type: "website",
         siteName: BRAND_NAME,
-        images: [{ url: absoluteUrl("/og/site/home.jpg"), width: 1200, height: 630, alt: BRAND_NAME }],
+        images: [
+          {
+            url: absoluteUrl("/crazzycars-og-banner.png"),
+            width: 1648,
+            height: 928,
+            type: "image/png",
+            alt: BRAND_NAME,
+          },
+        ],
       },
       twitter: {
         card: "summary_large_image",
-        images: [absoluteUrl("/og/site/home.jpg")],
+        images: [absoluteUrl("/crazzycars-og-banner.png")],
       },
     });
   }
@@ -248,7 +265,7 @@ export default async function RootLayout({ children }) {
     `${baseUrl}/logo.png`;
   const orgImage =
     seo.ogImage?.trim() ||
-    `${baseUrl}/og/default-1200x630.jpg`;
+    `${baseUrl}/crazzycars-og-banner.png`;
 
   // NAP (address/geo/hours/shop phone/sameAs) is forced from STORE_NAP inside buildOrgLd.
   const organizationJsonLd = buildOrgLd({

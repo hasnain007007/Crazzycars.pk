@@ -97,7 +97,14 @@ export const generateMetadata = withSafeMetadata(async function cityMeta({ param
       title: city.metaTitle,
       description: city.metaDescription,
       url: canonical,
-      images: [{ url: "/og/site/home.jpg", width: 1200, height: 630 }],
+      images: [
+        {
+          url: "/crazzycars-og-banner.png",
+          width: 1648,
+          height: 928,
+          type: "image/png",
+        },
+      ],
     },
   };
 });

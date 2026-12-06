@@ -34,13 +34,21 @@ export const metadata = sanitizeMetadata({
     description: META_DESCRIPTION,
     url: absoluteUrl("/cash-on-delivery"),
     type: "website",
-    images: [{ url: absoluteUrl("/og/site/home.jpg"), width: 1200, height: 630, alt: BRAND }],
+    images: [
+      {
+        url: absoluteUrl("/crazzycars-og-banner.png"),
+        width: 1648,
+        height: 928,
+        type: "image/png",
+        alt: BRAND,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: titleMeta.absolute,
     description: META_DESCRIPTION,
-    images: [absoluteUrl("/og/site/home.jpg")],
+    images: [absoluteUrl("/crazzycars-og-banner.png")],
   },
 });
 

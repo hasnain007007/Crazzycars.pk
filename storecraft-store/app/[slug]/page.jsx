@@ -493,8 +493,9 @@ export const generateMetadata = withSafeMetadata(async function buildSlugMetadat
     page.seo?.ogImage ||
     page.featuredImage?.url ||
     page.image?.url ||
-    `${BASE_URL}/og/site/home.jpg`;
+    `${BASE_URL}/crazzycars-og-banner.png`;
   const pageOgAbs = /^https?:\/\//i.test(pageOg) ? pageOg : `${BASE_URL}${pageOg.startsWith("/") ? "" : "/"}${pageOg}`;
+  const usingDefaultOg = pageOgAbs === `${BASE_URL}/crazzycars-og-banner.png`;
   return {
     title: pageTitleMeta,
     description: pageDesc,
@@ -507,7 +508,15 @@ export const generateMetadata = withSafeMetadata(async function buildSlugMetadat
       type: "website",
       url: `${BASE_URL}/${slugStr}`,
       siteName: BRAND,
-      images: [{ url: pageOgAbs, width: 1200, height: 630, alt: pageTitle }],
+      images: [
+        {
+          url: pageOgAbs,
+          width: usingDefaultOg ? 1648 : 1200,
+          height: usingDefaultOg ? 928 : 630,
+          ...(usingDefaultOg ? { type: "image/png" } : {}),
+          alt: pageTitle,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
