@@ -3,7 +3,8 @@
  *   1. what the owner stored on the product (seo.metaTitle / seo.metaDescription),
  *   2. the code keyword-map override (PAGE_SEO_OVERRIDES),
  *   3. the template (name / short description).
- * Admin edits must always show on the live page.
+ * Admin edits must always show on the live page — except clearly stale titles that
+ * drop the car make (Toyota/Honda/…) or still use "| Price in PKR".
  */
 import { stripTrailingBrandSuffix, withBrandTitleSuffix } from "@/lib/brand";
 import { fitMetaDescription } from "@/lib/seo/metaDescription";
@@ -11,13 +12,38 @@ import { productFirstTitle, withVariantLabel } from "@/lib/seo/productTitleFit";
 
 const MAX_TITLE = 60;
 
+/** Old SERP suffix from a prior SEO pass — replace with | CrazzyCars.pk via fitProductTitle. */
+const LEGACY_PRICE_SUFFIX_RE = /\s*[|\u2013\u2014–—-]\s*(?:Price\s+in\s+)?PKR\s*$/i;
+
+const LEADING_MAKE_RE =
+  /^(Toyota|Honda|Suzuki|Hyundai|KIA|Kia|Changan|Haval|MG|Deepal|Proton|Nissan|Mitsubishi|BMW|Audi|Mercedes(?:-Benz)?)\b/i;
+
+function stripLegacyPriceSuffix(raw) {
+  return String(raw || "")
+    .replace(LEGACY_PRICE_SUFFIX_RE, "")
+    .replace(/[\s|\u2013\u2014–—-]+$/g, "")
+    .trim();
+}
+
+/** True when product name starts with a make the stored title dropped (e.g. "Corolla …" vs "Toyota Corolla …"). */
+export function storedProductTitleDropsMake(stored, name) {
+  const n = String(name || "").trim();
+  const s = stripLegacyPriceSuffix(stored);
+  if (!n || !s) return false;
+  const makeMatch = n.match(LEADING_MAKE_RE);
+  if (!makeMatch) return false;
+  const make = makeMatch[1];
+  const makeRx = new RegExp(`\\b${make.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+  return makeRx.test(n) && !makeRx.test(s);
+}
+
 /**
  * Brand-suffix a product title. Over-long "Vehicle · … Product" names are rewritten
  * product-first so the cut never drops the product type, and a colour variant from the
  * product name is kept so sibling colour pages don't share one title.
  */
 function fitProductTitle(text, name) {
-  const base = withVariantLabel(stripTrailingBrandSuffix(text), name);
+  const base = withVariantLabel(stripTrailingBrandSuffix(stripLegacyPriceSuffix(text)), name);
   if (base.length > MAX_TITLE) {
     const productFirst = productFirstTitle(base, MAX_TITLE);
     if (productFirst) return withBrandTitleSuffix(productFirst, { maxLen: MAX_TITLE });
@@ -31,7 +57,9 @@ export function productSeoTitle({ name, metaTitle, override }) {
     return fitProductTitle(String(override.title).trim(), name);
   }
   const stored = String(metaTitle || "").trim();
-  if (stored) return fitProductTitle(stored, name);
+  if (stored && !storedProductTitleDropsMake(stored, name)) {
+    return fitProductTitle(stored, name);
+  }
   if (override?.title) return String(override.title).trim();
   return fitProductTitle(String(name || "").trim(), name);
 }

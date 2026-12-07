@@ -10,9 +10,12 @@ export function OrderConfirmationView() {
   useEffect(() => {
     queueMicrotask(() => {
       try {
-        const raw = sessionStorage.getItem("sialkot_last_order");
+        const raw =
+          sessionStorage.getItem("crazzycars_last_order") ||
+          sessionStorage.getItem("sialkot_last_order");
         if (raw) {
           setData(JSON.parse(raw));
+          sessionStorage.removeItem("crazzycars_last_order");
           sessionStorage.removeItem("sialkot_last_order");
         }
       } catch {

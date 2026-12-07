@@ -6,27 +6,24 @@ import toast from "react-hot-toast";
 import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/currency";
 
-const COMPARE_KEY = "sialkot_compare";
+import {
+  COMPARE_CHANGE_EVENT,
+  COMPARE_KEY,
+  LEGACY_COMPARE_CHANGE_EVENT,
+  LEGACY_COMPARE_KEY,
+  dispatchDualEvent,
+  readJsonStorage,
+  writeJsonStorage,
+} from "@/lib/clientStorageKeys";
 
 function loadCompare() {
-  try {
-    const raw = localStorage.getItem(COMPARE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  const parsed = readJsonStorage(COMPARE_KEY, LEGACY_COMPARE_KEY);
+  return Array.isArray(parsed) ? parsed : [];
 }
 
 function persistCompare(items) {
-  try {
-    localStorage.setItem(COMPARE_KEY, JSON.stringify(items));
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("sialkot-compare-change"));
-    }
-  } catch {
-    /* ignore */
-  }
+  writeJsonStorage(COMPARE_KEY, LEGACY_COMPARE_KEY, items);
+  dispatchDualEvent(COMPARE_CHANGE_EVENT, LEGACY_COMPARE_CHANGE_EVENT);
 }
 
 function specValue(specs, labelNorm) {

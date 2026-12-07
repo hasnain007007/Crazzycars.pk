@@ -3,7 +3,7 @@
  * A find-replace of "Crazzycars" → "Homefy.pk" produced "Homefy.pk.pk" in copy.
  */
 
-export const CANONICAL_STORE_NAME = "Crazzycars.pk";
+export const CANONICAL_STORE_NAME = "CrazzyCars.pk";
 export const CANONICAL_EMAIL = "info@crazzycars.pk";
 export const CANONICAL_WEBSITE = "https://crazzycars.pk";
 export const CANONICAL_PHONE = "03284010007";

@@ -78,8 +78,8 @@ export default function RootLayout({ children }) {
       className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-white text-[#111827]">
-        <Script id="sialkot-theme-init" strategy="beforeInteractive">
-          {`(function(){try{var r=document.documentElement;var k='sialkot-theme';var s=localStorage.getItem(k);if(s==='dark'){r.classList.add('dark');}else{r.classList.remove('dark');if(s===null){localStorage.setItem(k,'light');}}}catch(e){try{document.documentElement.classList.remove('dark');}catch(_){}}})();`}
+        <Script id="crazzycars-theme-init" strategy="beforeInteractive">
+          {`(function(){try{var r=document.documentElement;var k='crazzycars-theme';var legacy='sialkot-theme';var s=localStorage.getItem(k);if(s==null){s=localStorage.getItem(legacy);if(s!=null){localStorage.setItem(k,s);localStorage.removeItem(legacy);}}if(s==='dark'){r.classList.add('dark');}else{r.classList.remove('dark');if(s==null){localStorage.setItem(k,'light');}}}catch(e){try{document.documentElement.classList.remove('dark');}catch(_){}}})();`}
         </Script>
         {children}
         <Toaster

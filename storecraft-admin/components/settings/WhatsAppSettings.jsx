@@ -145,7 +145,7 @@ export default function WhatsAppSettings() {
             <h3 style={{ fontSize: 14, fontWeight: 700, color: "#111827", margin: "0 0 16px", paddingBottom: 12, borderBottom: "1px solid #f3f4f6" }}>Contact Details</h3>
             <div style={{ marginBottom: 16 }}>
               <label style={labelStyle}>WhatsApp Number *</label>
-              <input style={inputStyle} placeholder="923244220007" value={form.number} onChange={(e) => setForm((f) => ({ ...f, number: e.target.value }))} />
+              <input style={inputStyle} placeholder="923284010007" value={form.number} onChange={(e) => setForm((f) => ({ ...f, number: e.target.value }))} />
               <p style={{ fontSize: 11, color: "#9ca3af", margin: "4px 0 0" }}>Include country code e.g. 92 for Pakistan (no + in wa.me links)</p>
             </div>
             <div>

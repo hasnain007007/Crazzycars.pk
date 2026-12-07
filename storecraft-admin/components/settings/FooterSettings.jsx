@@ -714,7 +714,7 @@ export function FooterSettings({ settings, setSettings, onSave }) {
                 const next = { ...social, [key]: key === "whatsapp" && /^\d+$/.test(v.trim()) ? `https://wa.me/${v.trim()}` : v };
                 setFooter({ social: next });
               }}
-              placeholder={key === "whatsapp" ? "923244220007 or https://wa.me/..." : "https://facebook.com/crazzycars"}
+              placeholder={key === "whatsapp" ? "923284010007 or https://wa.me/..." : "https://facebook.com/crazzycars"}
             />
           ))}
         </div>

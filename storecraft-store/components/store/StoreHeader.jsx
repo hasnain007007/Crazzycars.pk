@@ -13,8 +13,13 @@ import { rewriteStorePath } from "@/lib/categoryHandleAliases";
 import { useCustomer } from "@/lib/customerAuth";
 import { CategoryMegaSsrLinks } from "@/components/store/CategoryMegaSsrLinks";
 import { LazySearchSuggest } from "@/components/store/LazySearchSuggest";
-
-const WISHLIST_KEY = "sialkot_wishlist";
+import {
+  LEGACY_WISHLIST_CHANGE_EVENT,
+  LEGACY_WISHLIST_KEY,
+  WISHLIST_CHANGE_EVENT,
+  listenDualEvent,
+  readJsonStorage,
+} from "@/lib/clientStorageKeys";
 
 /** Read query string after mount — avoids useSearchParams() CSR bailout on every page. */
 function useDocumentSearchParams() {
@@ -212,18 +217,12 @@ function splitStoreName(name) {
 function useWishlistCount() {
   const [n, setN] = useState(0);
   const read = useCallback(() => {
-    try {
-      const raw = localStorage.getItem(WISHLIST_KEY);
-      const list = raw ? JSON.parse(raw) : [];
-      setN(Array.isArray(list) ? list.length : 0);
-    } catch {
-      setN(0);
-    }
+    const list = readJsonStorage(WISHLIST_KEY, LEGACY_WISHLIST_KEY);
+    setN(Array.isArray(list) ? list.length : 0);
   }, []);
   useEffect(() => {
     read();
-    window.addEventListener("sialkot-wishlist-change", read);
-    return () => window.removeEventListener("sialkot-wishlist-change", read);
+    return listenDualEvent(WISHLIST_CHANGE_EVENT, LEGACY_WISHLIST_CHANGE_EVENT, read);
   }, [read]);
   return n;
 }

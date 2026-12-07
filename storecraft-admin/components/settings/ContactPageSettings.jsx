@@ -15,7 +15,7 @@ export default function ContactPageSettings() {
     },
     email: "info@crazzycars.pk",
     phone: "+92 324 422 0007",
-    whatsapp: "923244220007",
+    whatsapp: "923284010007",
     address: {
       line1: "",
       line2: "",
@@ -260,7 +260,7 @@ export default function ContactPageSettings() {
             <label style={label}>WhatsApp Number</label>
             <input
               style={input}
-              placeholder="923244220007"
+              placeholder="923284010007"
               value={form.whatsapp || ""}
               onChange={(e) => setForm((f) => ({
                 ...f,

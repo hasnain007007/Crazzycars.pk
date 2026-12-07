@@ -11,8 +11,15 @@ import { formatPrice } from "@/lib/currency";
 import { productPath } from "@/lib/productPath";
 import { imageBelongsToProduct } from "@/lib/productCardShape";
 import { productAllowsCod } from "@/lib/codEligibility";
-
-const WISHLIST_KEY = "sialkot_wishlist";
+import {
+  LEGACY_WISHLIST_CHANGE_EVENT,
+  LEGACY_WISHLIST_KEY,
+  WISHLIST_CHANGE_EVENT,
+  WISHLIST_KEY,
+  dispatchDualEvent,
+  readJsonStorage,
+  writeJsonStorage,
+} from "@/lib/clientStorageKeys";
 
 function getStock(product) {
   const q = Number(product?.inventory?.quantity ?? product?.stock ?? product?.quantity ?? 0);
@@ -92,21 +99,15 @@ export function ProductCard({ product }) {
   const showNew = !onSale && isNewProduct(product);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(WISHLIST_KEY);
-      const list = raw ? JSON.parse(raw) : [];
-      setWish(Array.isArray(list) && list.some((i) => i.slug === slug || i.id === product.id));
-    } catch {
-      setWish(false);
-    }
+    const list = readJsonStorage(WISHLIST_KEY, LEGACY_WISHLIST_KEY);
+    setWish(Array.isArray(list) && list.some((i) => i.slug === slug || i.id === product.id));
   }, [product.id, slug]);
 
   function toggleWish(e) {
     e.preventDefault();
     e.stopPropagation();
     try {
-      const raw = localStorage.getItem(WISHLIST_KEY);
-      let list = raw ? JSON.parse(raw) : [];
+      let list = readJsonStorage(WISHLIST_KEY, LEGACY_WISHLIST_KEY);
       if (!Array.isArray(list)) list = [];
       const exists = list.some((i) => i.slug === slug);
       if (exists) {
@@ -116,8 +117,8 @@ export function ProductCard({ product }) {
         list.push({ id: product.id, slug, name: product.name, image: imageUrl, price: sale });
         setWish(true);
       }
-      localStorage.setItem(WISHLIST_KEY, JSON.stringify(list));
-      window.dispatchEvent(new Event("sialkot-wishlist-change"));
+      writeJsonStorage(WISHLIST_KEY, LEGACY_WISHLIST_KEY, list);
+      dispatchDualEvent(WISHLIST_CHANGE_EVENT, LEGACY_WISHLIST_CHANGE_EVENT);
     } catch {
       /* ignore */
     }

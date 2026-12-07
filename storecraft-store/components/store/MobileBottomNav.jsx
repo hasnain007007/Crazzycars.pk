@@ -4,8 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useCart } from "@/context/CartContext";
-
-const WISHLIST_KEY = "sialkot_wishlist";
+import {
+  LEGACY_WISHLIST_CHANGE_EVENT,
+  LEGACY_WISHLIST_KEY,
+  WISHLIST_CHANGE_EVENT,
+  listenDualEvent,
+  readJsonStorage,
+} from "@/lib/clientStorageKeys";
 
 const NAV = [
   { href: "/", label: "Home", key: "home" },
@@ -73,17 +78,11 @@ export default function MobileBottomNav() {
 
   useEffect(() => {
     function read() {
-      try {
-        const raw = localStorage.getItem(WISHLIST_KEY);
-        const list = raw ? JSON.parse(raw) : [];
-        setWishCount(Array.isArray(list) ? list.length : 0);
-      } catch {
-        setWishCount(0);
-      }
+      const list = readJsonStorage(WISHLIST_KEY, LEGACY_WISHLIST_KEY);
+      setWishCount(Array.isArray(list) ? list.length : 0);
     }
     read();
-    window.addEventListener("sialkot-wishlist-change", read);
-    return () => window.removeEventListener("sialkot-wishlist-change", read);
+    return listenDualEvent(WISHLIST_CHANGE_EVENT, LEGACY_WISHLIST_CHANGE_EVENT, read);
   }, []);
 
   return (

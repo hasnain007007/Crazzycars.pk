@@ -113,12 +113,15 @@ async function vehicleIdsWithProducts() {
 }
 
 function toEntry(headers, path, lastmod, changefreq, priority) {
-  // Final crawl URL only: strip trailing slashes except site root (Next 308s /sale/ → /sale).
+  // Final crawl URL only: strip trailing slashes. Homepage matches the live canonical
+  // (https://crazzycars.pk with no trailing slash) — absoluteUrl("/") keeps a slash.
   const raw = String(path || "/");
   const normalized =
     raw === "/" ? "/" : raw.replace(/\/+$/, "") || "/";
+  let loc = absoluteUrl(normalized, { headers });
+  if (normalized === "/") loc = String(loc || "").replace(/\/+$/, "");
   return {
-    loc: absoluteUrl(normalized, { headers }),
+    loc,
     lastmod: lastmod || undefined,
     changefreq,
     priority,

@@ -4,8 +4,15 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatPrice } from "@/lib/currency";
 import { EmptyArt } from "@/components/store/EmptyArt";
-
-const WISHLIST_KEY = "sialkot_wishlist";
+import {
+  LEGACY_WISHLIST_CHANGE_EVENT,
+  LEGACY_WISHLIST_KEY,
+  WISHLIST_CHANGE_EVENT,
+  WISHLIST_KEY,
+  dispatchDualEvent,
+  readJsonStorage,
+  writeJsonStorage,
+} from "@/lib/clientStorageKeys";
 
 export default function WishlistPage() {
   const [items, setItems] = useState([]);
@@ -13,24 +20,15 @@ export default function WishlistPage() {
 
   useEffect(() => {
     setMounted(true);
-    try {
-      const stored = localStorage.getItem(WISHLIST_KEY);
-      const parsed = stored ? JSON.parse(stored) : [];
-      setItems(Array.isArray(parsed) ? parsed : []);
-    } catch {
-      setItems([]);
-    }
+    const parsed = readJsonStorage(WISHLIST_KEY, LEGACY_WISHLIST_KEY);
+    setItems(Array.isArray(parsed) ? parsed : []);
   }, []);
 
   const removeItem = (id) => {
     const updated = items.filter((item) => String(item.id) !== String(id));
     setItems(updated);
-    try {
-      localStorage.setItem(WISHLIST_KEY, JSON.stringify(updated));
-      window.dispatchEvent(new Event("sialkot-wishlist-change"));
-    } catch {
-      /* ignore */
-    }
+    writeJsonStorage(WISHLIST_KEY, LEGACY_WISHLIST_KEY, updated);
+    dispatchDualEvent(WISHLIST_CHANGE_EVENT, LEGACY_WISHLIST_CHANGE_EVENT);
   };
 
   if (!mounted) return null;

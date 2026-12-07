@@ -39,6 +39,19 @@ import {
    keep gscAudit2026-10.mjs out of the client bundle. */
 import { stripEmbeddedFaqHtml } from "@/lib/seo/stripEmbeddedFaqHtml";
 import { scrubStaleProductBoilerplate } from "@/lib/scrubPolicyConflictCopy";
+import {
+  COMPARE_CHANGE_EVENT,
+  COMPARE_KEY,
+  LEGACY_COMPARE_CHANGE_EVENT,
+  LEGACY_COMPARE_KEY,
+  LEGACY_WISHLIST_CHANGE_EVENT,
+  LEGACY_WISHLIST_KEY,
+  WISHLIST_CHANGE_EVENT,
+  WISHLIST_KEY,
+  dispatchDualEvent,
+  readJsonStorage,
+  writeJsonStorage,
+} from "@/lib/clientStorageKeys";
 
 // Below-the-fold PDP chunks — ssr:true keeps fitment/related/review shells in HTML.
 // Do not dynamic-import add-to-cart, variations, or pixel/tracking paths.
@@ -72,49 +85,25 @@ const TryOnButton = dynamic(
     })),
   { ssr: true }
 );
-const WISHLIST_KEY = "sialkot_wishlist";
-const COMPARE_KEY = "sialkot_compare";
 
 function getWishlist() {
-  try {
-    const stored = localStorage.getItem(WISHLIST_KEY);
-    const parsed = stored ? JSON.parse(stored) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  const parsed = readJsonStorage(WISHLIST_KEY, LEGACY_WISHLIST_KEY);
+  return Array.isArray(parsed) ? parsed : [];
 }
 
 function saveWishlist(items) {
-  try {
-    localStorage.setItem(WISHLIST_KEY, JSON.stringify(items));
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("sialkot-wishlist-change"));
-    }
-  } catch {
-    /* ignore */
-  }
+  writeJsonStorage(WISHLIST_KEY, LEGACY_WISHLIST_KEY, items);
+  dispatchDualEvent(WISHLIST_CHANGE_EVENT, LEGACY_WISHLIST_CHANGE_EVENT);
 }
 
 function getCompare() {
-  try {
-    const stored = localStorage.getItem(COMPARE_KEY);
-    const parsed = stored ? JSON.parse(stored) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  const parsed = readJsonStorage(COMPARE_KEY, LEGACY_COMPARE_KEY);
+  return Array.isArray(parsed) ? parsed : [];
 }
 
 function saveCompare(items) {
-  try {
-    localStorage.setItem(COMPARE_KEY, JSON.stringify(items));
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("sialkot-compare-change"));
-    }
-  } catch {
-    /* ignore */
-  }
+  writeJsonStorage(COMPARE_KEY, LEGACY_COMPARE_KEY, items);
+  dispatchDualEvent(COMPARE_CHANGE_EVENT, LEGACY_COMPARE_CHANGE_EVENT);
 }
 
 const RETURNS_BADGE = returnsTrustBadge();

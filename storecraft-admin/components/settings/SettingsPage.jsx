@@ -74,7 +74,7 @@ const GENERAL_REGIONAL_DEFAULTS = {
 const GENERAL_CONTENT_DEFAULTS = {
   storeName: "CrazzyCars.pk",
   email: "info@crazzycars.pk",
-  phone: "+92 324 422 0007",
+  phone: "+92 330 7767799",
 };
 
 /** Ensure regional fields exist in form state after load (Mongo may omit unset keys). */

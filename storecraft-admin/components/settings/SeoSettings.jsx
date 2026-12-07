@@ -395,14 +395,20 @@ export default function SeoSettings() {
         <div style={{ marginBottom: 0 }}>
           <label style={labelStyle}>
             OG Image URL
-            <span style={{ fontSize: 11, color: "#9ca3af", fontWeight: 400, marginLeft: 6 }}>(1200x630px recommended)</span>
+            <span style={{ fontSize: 11, color: "#9ca3af", fontWeight: 400, marginLeft: 6 }}>
+              (default live banner: 1648×928 PNG)
+            </span>
           </label>
           <input
             style={inputStyle}
-            placeholder="https://res.cloudinary.com/..."
+            placeholder="https://crazzycars.pk/crazzycars-og-banner.png"
             value={form.ogImage}
             onChange={(e) => setForm((f) => ({ ...f, ogImage: e.target.value }))}
           />
+          <p style={{ margin: "6px 0 0", fontSize: 12, color: "#6b7280" }}>
+            Leave blank to use the storefront default{" "}
+            <code style={{ fontSize: 11 }}>https://crazzycars.pk/crazzycars-og-banner.png</code>
+          </p>
           {form.ogImage ? (
             <div style={{ marginTop: 8, borderRadius: 6, overflow: "hidden", maxWidth: 300, border: "1px solid #e5e7eb" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}

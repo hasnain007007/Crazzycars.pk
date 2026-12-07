@@ -675,7 +675,8 @@ export function organizationJsonLd(overrides = {}) {
     alternateName: Array.isArray(overrides.alternateName)
       ? overrides.alternateName.map((n) => String(n || "").trim()).filter(Boolean)
       : ["CrazzyCars", "Crazzy Cars"],
-    url: SITE.endsWith("/") ? SITE : `${SITE}/`,
+    // Match homepage <link rel="canonical"> (no trailing slash).
+    url: String(SITE || "").replace(/\/+$/, "") || SITE,
     logo: {
       "@type": "ImageObject",
       url: overrides.logo || `${SITE}/logo.png`,
@@ -790,7 +791,7 @@ export function homeHubCollectionJsonLd(opts = {}) {
     "@type": "CollectionPage",
     "@id": `${SITE}/#homepage`,
     name: opts.name || "CrazzyCars.pk — Car Accessories Pakistan",
-    url: `${SITE}/`,
+    url: String(SITE || "").replace(/\/+$/, "") || SITE,
     description:
       opts.description ||
       "Buy car accessories online in Pakistan — shop by category or vehicle. Cash on Delivery on eligible items.",

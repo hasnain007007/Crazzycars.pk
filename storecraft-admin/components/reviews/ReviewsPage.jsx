@@ -177,10 +177,16 @@ export function ReviewsPage() {
 
   const fetchProducts = useCallback(async () => {
     try {
-      const res = await fetch("/api/products?limit=100&status=active", fetchOpts);
+      const res = await fetch("/api/products?lite=1&limit=500&status=active", fetchOpts);
       const data = await res.json();
+      if (!res.ok || data?.success === false) {
+        toast.error(data?.error || "Failed to load products for review form");
+        setProducts([]);
+        return;
+      }
       setProducts(Array.isArray(data.data) ? data.data : []);
     } catch {
+      toast.error("Failed to load products for review form");
       setProducts([]);
     }
   }, []);
@@ -638,11 +644,25 @@ export function ReviewsPage() {
                 style={inputStyle}
               >
                 <option value="">Select a product...</option>
-                {products.map((p) => (
-                  <option key={String(p._id)} value={String(p._id)}>
-                    {p.name}
-                  </option>
-                ))}
+                {(() => {
+                  const opts = [...products];
+                  const editProd = editingReview?.product;
+                  const editId = editProd?._id || editProd;
+                  if (editId && !opts.some((p) => String(p._id) === String(editId))) {
+                    opts.unshift({
+                      _id: editId,
+                      name:
+                        editProd?.name ||
+                        editingReview?.productName ||
+                        `Product ${String(editId).slice(-6)}`,
+                    });
+                  }
+                  return opts.map((p) => (
+                    <option key={String(p._id)} value={String(p._id)}>
+                      {p.name}
+                    </option>
+                  ));
+                })()}
               </select>
             </div>
 

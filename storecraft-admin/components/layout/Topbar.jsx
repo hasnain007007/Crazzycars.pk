@@ -24,6 +24,7 @@ const PATH_TITLES = [
   { prefix: "/blog-manager", title: "Blog" },
   { prefix: "/social", title: "Social Posts" },
   { prefix: "/pages-manager", title: "Pages" },
+  { prefix: "/pages", title: "Pages" },
   { prefix: "/banners", title: "Banners" },
   { prefix: "/product-options", title: "Product Options" },
   { prefix: "/postex", title: "PostEx Courier" },
@@ -142,14 +143,16 @@ export function Topbar({ onMenuClick }) {
     if (isDark) {
       root.classList.remove("dark");
       try {
-        localStorage.setItem("sialkot-theme", "light");
+        localStorage.setItem("crazzycars-theme", "light");
+        localStorage.removeItem("sialkot-theme");
       } catch {
         /* ignore */
       }
     } else {
       root.classList.add("dark");
       try {
-        localStorage.setItem("sialkot-theme", "dark");
+        localStorage.setItem("crazzycars-theme", "dark");
+        localStorage.removeItem("sialkot-theme");
       } catch {
         /* ignore */
       }
@@ -159,13 +162,20 @@ export function Topbar({ onMenuClick }) {
   useEffect(() => {
     const root = document.documentElement;
     try {
-      const stored = localStorage.getItem("sialkot-theme");
+      let stored = localStorage.getItem("crazzycars-theme");
+      if (stored == null) {
+        stored = localStorage.getItem("sialkot-theme");
+        if (stored != null) {
+          localStorage.setItem("crazzycars-theme", stored);
+          localStorage.removeItem("sialkot-theme");
+        }
+      }
       if (stored === "dark") {
         root.classList.add("dark");
       } else {
         root.classList.remove("dark");
         if (stored === null) {
-          localStorage.setItem("sialkot-theme", "light");
+          localStorage.setItem("crazzycars-theme", "light");
         }
       }
     } catch {
