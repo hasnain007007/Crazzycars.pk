@@ -71,14 +71,31 @@ const ART = {
   ),
   lost: (
     <>
-      <line className="ea-road" x1="6" y1="95.5" x2="154" y2="95.5" stroke="#d1d5db" strokeWidth="4" strokeLinecap="round" />
-      <g className="ea-drive">{CAR}</g>
+      <defs>
+        <linearGradient id="ea-lost-road" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#e5e7eb" />
+          <stop offset="100%" stopColor="#cbd5e1" />
+        </linearGradient>
+      </defs>
+      <ellipse className="ea-horizon" cx="80" cy="48" rx="70" ry="18" fill="#fee2e2" opacity="0.45" />
+      <path
+        className="ea-road-plane"
+        d="M8 98 L48 62 H112 L152 98 Z"
+        fill="url(#ea-lost-road)"
+        opacity="0.9"
+      />
+      <g className="ea-lane-marks">
+        <path d="M80 66v28" stroke="#fff" strokeWidth="3" strokeDasharray="6 8" strokeLinecap="round" />
+      </g>
+      <g className="ea-drive ea-drive--3d">{CAR}</g>
       <g className="ea-pin">
         <path d="M132 50c-9 0-15-7-15-15s6.5-15 15-15 15 7 15 15-6 15-15 15z" fill="#111" />
         <path d="M124 46l8 14 8-14z" fill="#111" />
         <path d="M127.5 31c0-3 2-5 4.8-5s4.7 2 4.7 4.6c0 3.8-4.7 3.8-4.7 7.2" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
         <circle cx="132.3" cy="42" r="1.7" fill="#fff" />
       </g>
+      <path className="ea-spark ea-spark--1" d="M24 52l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffd36b" />
+      <path className="ea-spark ea-spark--2" d="M140 58l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#fca5a5" />
     </>
   ),
   orders: (

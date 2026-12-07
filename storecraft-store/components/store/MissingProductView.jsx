@@ -2,7 +2,7 @@ import Link from "next/link";
 import { categoryHref } from "@/lib/categories";
 import { FAST_404_CATEGORIES } from "@/lib/missingProductHelpers";
 import { ServerProductCard } from "@/components/store/ServerProductCard";
-import { EmptyArt } from "@/components/store/EmptyArt";
+import { CarStageScene } from "@/components/store/CarStageScene";
 
 function whatsappUrl(message) {
   const digits = String(
@@ -51,29 +51,39 @@ export function MissingProductView({
     : whatsappUrl();
 
   return (
-    <section className="mx-auto flex min-h-[50vh] max-w-5xl flex-col items-center px-4 py-10 text-center md:px-6 md:py-16">
-      <EmptyArt variant="lost" size={170} className="mb-2" />
-      <p className="text-sm font-semibold uppercase tracking-widest text-red-700">
+    <section className="ccs-page mx-auto flex min-h-[55vh] max-w-5xl flex-col items-center px-4 py-10 text-center md:px-6 md:py-16">
+      <CarStageScene
+        size="lg"
+        caption={
+          unavailable
+            ? "This lane is closed — pick another fitment"
+            : "Wrong turn? We’ll get you back on the road"
+        }
+      />
+      <p className="ccs-page__eyebrow mt-1 text-sm font-semibold uppercase tracking-widest text-red-700">
         {unavailable ? "Unavailable" : "Quick help"}
       </p>
-      <h1 className="mt-2 max-w-3xl text-2xl font-bold md:mt-3 md:text-4xl">{title}</h1>
-      <p className="mt-4 max-w-2xl text-gray-600">{blurb}</p>
+      <h1 className="ccs-page__title mt-2 max-w-3xl text-2xl font-bold md:mt-3 md:text-4xl">{title}</h1>
+      <p className="ccs-page__blurb mt-4 max-w-2xl text-gray-600">{blurb}</p>
 
-      <form action="/shop" method="get" className="mt-8 flex w-full max-w-md gap-2">
+      <form action="/shop" method="get" className="ccs-page__search mt-8 flex w-full max-w-md gap-2">
         <input
           type="search"
           name="q"
           placeholder="Search accessories"
-          className="min-w-0 flex-1 rounded border border-zinc-300 px-3 py-2 text-left"
+          className="min-w-0 flex-1 rounded-xl border border-zinc-300 px-3 py-2.5 text-left shadow-sm transition focus:border-red-600 focus:outline-none focus:ring-2 focus:ring-red-100"
           aria-label="Search accessories"
         />
-        <button type="submit" className="rounded bg-red-700 px-4 py-2 font-semibold text-white">
+        <button
+          type="submit"
+          className="ccs-page__btn rounded-xl bg-red-700 px-4 py-2.5 font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-red-800"
+        >
           Search
         </button>
       </form>
 
       {suggestions.length > 0 ? (
-        <div className="mt-10 w-full text-left">
+        <div className="mt-10 w-full text-left" data-reveal>
           <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
             {unavailable ? "You might like these instead" : "You might be looking for"}
           </h2>
@@ -88,7 +98,7 @@ export function MissingProductView({
       ) : null}
 
       {categories.length > 0 ? (
-        <div className="mt-10 w-full max-w-lg text-left">
+        <div className="mt-10 w-full max-w-lg text-left" data-reveal>
           <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
             Popular categories
           </h2>
@@ -97,7 +107,7 @@ export function MissingProductView({
               <li key={cat.slug}>
                 <Link
                   href={categoryHref(cat.slug)}
-                  className="block rounded-lg border border-zinc-200 px-3 py-2 text-sm font-medium text-zinc-800 hover:border-red-700 hover:text-red-700"
+                  className="ccs-page__chip block rounded-xl border border-zinc-200 px-3 py-2.5 text-sm font-medium text-zinc-800 transition hover:-translate-y-0.5 hover:border-red-700 hover:text-red-700 hover:shadow-sm"
                 >
                   {cat.name}
                 </Link>
@@ -108,17 +118,17 @@ export function MissingProductView({
       ) : null}
 
       <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-        <Link href="/shop" className="text-sm font-semibold text-red-700 underline">
+        <Link href="/shop" className="text-sm font-semibold text-red-700 underline underline-offset-4">
           Browse the shop
         </Link>
-        <Link href="/sale" className="text-sm font-semibold text-red-700 underline">
+        <Link href="/sale" className="text-sm font-semibold text-red-700 underline underline-offset-4">
           View current deals
         </Link>
         <a
           href={wa}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-white"
+          className="ccs-page__btn inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5"
         >
           Chat on WhatsApp
         </a>

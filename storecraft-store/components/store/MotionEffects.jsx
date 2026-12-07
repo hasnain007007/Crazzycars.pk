@@ -12,8 +12,9 @@ import { useEffect } from "react";
  * All of it is skipped under prefers-reduced-motion. On slow data / low-end phones
  * (html[data-lite], set by lib/navLoaderScript) reveal + tilt are skipped too: the CPU and
  * battery go to loading the page, not decoration. The cart pop stays (it is feedback).
+ * Car-stage / empty-art animations live in CSS (CarStageScene, EmptyArt) — not here.
  */
-const REVEAL = ".product-card,[data-product-card],main h2,[data-reveal]";
+const REVEAL = ".product-card,[data-product-card],main h2,[data-reveal],.ccs-page__chip";
 const TILT = ".product-card,[data-product-card]";
 
 function setupReveal() {

@@ -1,50 +1,36 @@
 import Link from "next/link";
+import { CarStageScene } from "@/components/store/CarStageScene";
+import { ROBOTS_NOINDEX_FOLLOW } from "@/lib/seo/robotsMeta";
+
+export const metadata = {
+  title: "Article unavailable | CrazzyCars.pk",
+  robots: ROBOTS_NOINDEX_FOLLOW,
+};
 
 export default function BlogNotFound() {
   return (
-    <div
-      style={{
-        textAlign: "center",
-        padding: "100px 24px",
-        maxWidth: 500,
-        margin: "0 auto",
-      }}
-    >
-      <div style={{ fontSize: 64, marginBottom: 16 }}>📝</div>
-      <h1
-        style={{
-          fontSize: 28,
-          fontWeight: 700,
-          color: "#E8E8E8",
-          marginBottom: 12,
-        }}
-      >
-        Blog Not Found
+    <section className="ccs-page mx-auto flex min-h-[50vh] max-w-lg flex-col items-center px-4 py-16 text-center">
+      <CarStageScene size="md" caption="This story left the garage" />
+      <h1 className="ccs-page__title mt-2 text-2xl font-bold text-zinc-900 md:text-3xl">
+        This article is offline
       </h1>
-      <p
-        style={{
-          color: "#B0B0B0",
-          marginBottom: 28,
-          lineHeight: 1.6,
-        }}
-      >
-        The blog entry you are looking for does not exist or may have been removed.
+      <p className="ccs-page__blurb mt-3 text-zinc-600 leading-relaxed">
+        The guide you opened may have moved. Browse the latest fitment tips and install notes instead.
       </p>
-      <Link
-        href="/blogs"
-        style={{
-          display: "inline-block",
-          background: "#D4AF37",
-          color: "#0A0A0A",
-          padding: "12px 28px",
-          borderRadius: 50,
-          textDecoration: "none",
-          fontWeight: 600,
-          fontSize: 15,
-        }}
-      >
-        ← Back to Blog
-      </Link>
-    </div>
+      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <Link
+          href="/blogs"
+          className="ccs-page__btn inline-flex rounded-full bg-red-700 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-red-800"
+        >
+          Back to blog
+        </Link>
+        <Link
+          href="/shop"
+          className="inline-flex rounded-full border border-zinc-300 px-6 py-2.5 text-sm font-semibold text-zinc-800 transition hover:border-red-700 hover:text-red-700"
+        >
+          Shop accessories
+        </Link>
+      </div>
+    </section>
   );
 }
