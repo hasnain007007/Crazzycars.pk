@@ -25,6 +25,128 @@ import { EmptyArt } from "@/components/store/EmptyArt";
 const SHOP_BRANDS = ["Honda", "Toyota", "Suzuki", "KIA", "Hyundai", "Changan", "MG"];
 const DEFAULT_PAGE_SIZE = DEFAULT_LISTING_PAGE_SIZE;
 
+function MedicoFilterFields({
+  inStock,
+  setInStock,
+  outOfStock,
+  setOutOfStock,
+  highest,
+  priceFrom,
+  setPriceFrom,
+  priceTo,
+  setPriceTo,
+  filterCategory,
+  setFilterCategory,
+  filterBrand,
+  setFilterBrand,
+  filterMake,
+  setFilterMake,
+  goToPage,
+  setFilterParam,
+}) {
+  return (
+    <>
+      <Section title="Availability">
+        <label className="mb-2 flex cursor-pointer items-center gap-2 text-sm text-[#333333]">
+          <input
+            type="checkbox"
+            checked={inStock}
+            onChange={(e) => {
+              setInStock(e.target.checked);
+              goToPage(1, { replace: true });
+            }}
+            className="accent-[#D72323]"
+          />{" "}
+          In stock
+        </label>
+        <label className="flex cursor-pointer items-center gap-2 text-sm text-[#333333]">
+          <input
+            type="checkbox"
+            checked={outOfStock}
+            onChange={(e) => {
+              setOutOfStock(e.target.checked);
+              goToPage(1, { replace: true });
+            }}
+            className="accent-[#D72323]"
+          />{" "}
+          Out of stock
+        </label>
+      </Section>
+      <Section title="Price">
+        {highest > 0 ? (
+          <p className="text-xs text-[#555555]">
+            The highest price on this page is <span className="price">{formatPrice(highest)}</span>
+          </p>
+        ) : null}
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <input
+            value={priceFrom}
+            onChange={(e) => setPriceFrom(e.target.value)}
+            onBlur={() => goToPage(1, { replace: true })}
+            placeholder="From"
+            className="rounded border border-[rgba(0,0,0,0.12)] bg-[#FFFFFF] px-2 py-1.5 text-sm text-[#111111] placeholder:text-[#777777]"
+          />
+          <input
+            value={priceTo}
+            onChange={(e) => setPriceTo(e.target.value)}
+            onBlur={() => goToPage(1, { replace: true })}
+            placeholder="To"
+            className="rounded border border-[rgba(0,0,0,0.12)] bg-[#FFFFFF] px-2 py-1.5 text-sm text-[#111111] placeholder:text-[#777777]"
+          />
+        </div>
+      </Section>
+      <Section title="Category">
+        <select
+          value={filterCategory}
+          onChange={(e) => {
+            const v = e.target.value;
+            setFilterCategory(v);
+            setFilterParam("category", v);
+          }}
+          className="w-full min-h-[44px] rounded border border-[rgba(0,0,0,0.12)] px-2 text-sm"
+        >
+          <option value="">All categories</option>
+        </select>
+      </Section>
+      <Section title="Brand">
+        <select
+          value={filterBrand}
+          onChange={(e) => {
+            setFilterBrand(e.target.value);
+            goToPage(1, { replace: true });
+          }}
+          className="w-full min-h-[44px] rounded border border-[rgba(0,0,0,0.12)] px-2 text-sm"
+        >
+          <option value="">All brands</option>
+          {SHOP_BRANDS.map((b) => (
+            <option key={b} value={b}>
+              {b}
+            </option>
+          ))}
+        </select>
+      </Section>
+      <Section title="Car Make">
+        <select
+          value={filterMake}
+          onChange={(e) => {
+            const v = e.target.value;
+            setFilterMake(v);
+            setFilterParam("make", v);
+          }}
+          className="w-full min-h-[44px] rounded border border-[rgba(0,0,0,0.12)] px-2 text-sm"
+        >
+          <option value="">Any vehicle</option>
+          {CAR_MAKES.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
+      </Section>
+    </>
+  );
+}
+
 function Section({ title, children }) {
   const [open, setOpen] = useState(true);
   return (
@@ -130,6 +252,16 @@ export function ProductsBrowseMedico({
   const [filterBrand, setFilterBrand] = useState("");
   const [filterMake, setFilterMake] = useState(carMake);
   const [highest, setHighest] = useState(0);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileFiltersOpen) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileFiltersOpen]);
 
   const patchListingQuery = useCallback(
     (patch, { resetPage = false, replace = true } = {}) => {
@@ -357,107 +489,93 @@ export function ProductsBrowseMedico({
           </Link>
         </div>
       ) : (
-        <div className="mx-auto flex max-w-7xl gap-6 px-4 py-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 md:py-8 lg:flex-row lg:gap-6">
+          <div className="mb-1 flex items-center justify-between gap-3 lg:hidden">
+            <button
+              type="button"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[rgba(0,0,0,0.14)] bg-white px-3 text-sm font-semibold text-[#111111]"
+              onClick={() => setMobileFiltersOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={mobileFiltersOpen}
+            >
+              Filters
+            </button>
+            <Link href="/shop" className="min-h-[44px] text-sm font-semibold text-[#C41E1E]">
+              Reset
+            </Link>
+          </div>
           <aside className="shop-filters-aside hidden w-64 shrink-0 rounded border border-[rgba(0,0,0,0.12)] bg-[#FFFFFF] p-4 lg:block">
             <h3 className="text-base font-bold" style={{ color: "#111111" }}>Filter:</h3>
-            <Section title="Availability">
-              <label className="mb-2 flex cursor-pointer items-center gap-2 text-sm text-[#333333]">
-                <input
-                  type="checkbox"
-                  checked={inStock}
-                  onChange={(e) => {
-                    setInStock(e.target.checked);
-                    goToPage(1, { replace: true });
-                  }}
-                  className="accent-[#D72323]"
-                />{" "}
-                In stock
-              </label>
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-[#333333]">
-                <input
-                  type="checkbox"
-                  checked={outOfStock}
-                  onChange={(e) => {
-                    setOutOfStock(e.target.checked);
-                    goToPage(1, { replace: true });
-                  }}
-                  className="accent-[#D72323]"
-                />{" "}
-                Out of stock
-              </label>
-            </Section>
-            <Section title="Price">
-              {highest > 0 ? (
-                <p className="text-xs text-[#555555]">
-                  The highest price on this page is <span className="price">{formatPrice(highest)}</span>
-                </p>
-              ) : null}
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <input
-                  value={priceFrom}
-                  onChange={(e) => setPriceFrom(e.target.value)}
-                  onBlur={() => goToPage(1, { replace: true })}
-                  placeholder="From"
-                  className="rounded border border-[rgba(0,0,0,0.12)] bg-[#FFFFFF] px-2 py-1.5 text-sm text-[#111111] placeholder:text-[#777777]"
-                />
-                <input
-                  value={priceTo}
-                  onChange={(e) => setPriceTo(e.target.value)}
-                  onBlur={() => goToPage(1, { replace: true })}
-                  placeholder="To"
-                  className="rounded border border-[rgba(0,0,0,0.12)] bg-[#FFFFFF] px-2 py-1.5 text-sm text-[#111111] placeholder:text-[#777777]"
+            <MedicoFilterFields
+              inStock={inStock}
+              setInStock={setInStock}
+              outOfStock={outOfStock}
+              setOutOfStock={setOutOfStock}
+              highest={highest}
+              priceFrom={priceFrom}
+              setPriceFrom={setPriceFrom}
+              priceTo={priceTo}
+              setPriceTo={setPriceTo}
+              filterCategory={filterCategory}
+              setFilterCategory={setFilterCategory}
+              filterBrand={filterBrand}
+              setFilterBrand={setFilterBrand}
+              filterMake={filterMake}
+              setFilterMake={setFilterMake}
+              goToPage={goToPage}
+              setFilterParam={setFilterParam}
+            />
+          </aside>
+
+          {mobileFiltersOpen ? (
+            <div className="fixed inset-0 z-[9000] lg:hidden" role="presentation">
+              <button
+                type="button"
+                className="absolute inset-0 bg-black/45"
+                aria-label="Close filters"
+                onClick={() => setMobileFiltersOpen(false)}
+              />
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="medico-filters-title"
+                className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-white px-4 pt-3 shadow-xl"
+                style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}
+              >
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <h3 id="medico-filters-title" className="text-base font-bold text-[#111111]">
+                    Filters
+                  </h3>
+                  <button
+                    type="button"
+                    className="min-h-[44px] min-w-[44px] text-sm font-semibold text-[#555555]"
+                    onClick={() => setMobileFiltersOpen(false)}
+                  >
+                    Done
+                  </button>
+                </div>
+                <MedicoFilterFields
+                  inStock={inStock}
+                  setInStock={setInStock}
+                  outOfStock={outOfStock}
+                  setOutOfStock={setOutOfStock}
+                  highest={highest}
+                  priceFrom={priceFrom}
+                  setPriceFrom={setPriceFrom}
+                  priceTo={priceTo}
+                  setPriceTo={setPriceTo}
+                  filterCategory={filterCategory}
+                  setFilterCategory={setFilterCategory}
+                  filterBrand={filterBrand}
+                  setFilterBrand={setFilterBrand}
+                  filterMake={filterMake}
+                  setFilterMake={setFilterMake}
+                  goToPage={goToPage}
+                  setFilterParam={setFilterParam}
                 />
               </div>
-            </Section>
-            <Section title="Category">
-              <select
-                value={filterCategory}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setFilterCategory(v);
-                  setFilterParam("category", v);
-                }}
-                className="w-full min-h-[44px] rounded border border-[rgba(0,0,0,0.12)] px-2 text-sm"
-              >
-                <option value="">All categories</option>
-              </select>
-            </Section>
-            <Section title="Brand">
-              <select
-                value={filterBrand}
-                onChange={(e) => {
-                  setFilterBrand(e.target.value);
-                  goToPage(1, { replace: true });
-                }}
-                className="w-full min-h-[44px] rounded border border-[rgba(0,0,0,0.12)] px-2 text-sm"
-              >
-                <option value="">All brands</option>
-                {SHOP_BRANDS.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
-            </Section>
-            <Section title="Car Make">
-              <select
-                value={filterMake}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setFilterMake(v);
-                  setFilterParam("make", v);
-                }}
-                className="w-full min-h-[44px] rounded border border-[rgba(0,0,0,0.12)] px-2 text-sm"
-              >
-                <option value="">Any vehicle</option>
-                {CAR_MAKES.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </Section>
-          </aside>
+            </div>
+          ) : null}
 
           <div className="min-w-0 flex-1">
             <ProductListingToolbar

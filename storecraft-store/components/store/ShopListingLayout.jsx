@@ -72,7 +72,7 @@ export function ShopListingLayout({
           </Link>
         </div>
       ) : (
-        <div className="mx-auto flex max-w-7xl gap-6 px-4 py-4 md:py-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 md:flex-row md:gap-6 md:py-8">
           <ShopFiltersClient pathname={pathname} urlState={urlState} highest={highest} />
           <div className="min-w-0 flex-1">
             <ProductListingSection

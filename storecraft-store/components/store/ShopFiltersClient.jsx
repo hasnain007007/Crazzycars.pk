@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatPrice } from "@/lib/currency";
 import { CAR_MAKES } from "@/lib/carCatalog";
@@ -24,25 +24,9 @@ function Section({ title, children }) {
   );
 }
 
-/**
- * Shop filter sidebar. Updates the URL; the server page re-renders the grid.
- * Does not call useSearchParams().
- */
-export function ShopFiltersClient({ pathname = "/shop", urlState = {}, highest = 0 }) {
-  const router = useRouter();
-
-  function push(patch, { resetPage = true } = {}) {
-    const next = { ...urlState, ...patch };
-    Object.entries(patch).forEach(([key, val]) => {
-      if (val == null || val === "" || val === false) delete next[key];
-    });
-    if (resetPage) delete next.page;
-    router.push(hrefFromUrlState(pathname, next), { scroll: false });
-  }
-
+function FilterFields({ urlState, highest, push }) {
   return (
-    <aside className="shop-filters-aside hidden w-64 shrink-0 rounded border border-[rgba(0,0,0,0.12)] bg-[#FFFFFF] p-4 lg:block">
-      <h3 className="text-base font-bold text-[#111111]">Filter:</h3>
+    <>
       <Section title="Availability">
         <label className="mb-2 flex cursor-pointer items-center gap-2 text-sm text-[#333333]">
           <input
@@ -84,15 +68,15 @@ export function ShopFiltersClient({ pathname = "/shop", urlState = {}, highest =
             name="minPrice"
             defaultValue={urlState.minPrice || ""}
             placeholder="From"
-            className="rounded border border-[rgba(0,0,0,0.12)] bg-[#FFFFFF] px-2 py-1.5 text-sm text-[#111111] placeholder:text-[#777777]"
+            className="min-h-[44px] rounded border border-[rgba(0,0,0,0.12)] bg-[#FFFFFF] px-2 py-1.5 text-sm text-[#111111] placeholder:text-[#777777]"
           />
           <input
             name="maxPrice"
             defaultValue={urlState.maxPrice || ""}
             placeholder="To"
-            className="rounded border border-[rgba(0,0,0,0.12)] bg-[#FFFFFF] px-2 py-1.5 text-sm text-[#111111] placeholder:text-[#777777]"
+            className="min-h-[44px] rounded border border-[rgba(0,0,0,0.12)] bg-[#FFFFFF] px-2 py-1.5 text-sm text-[#111111] placeholder:text-[#777777]"
           />
-          <button type="submit" className="col-span-2 text-left text-xs font-semibold text-[#C41E1E]">
+          <button type="submit" className="col-span-2 min-h-[44px] text-left text-xs font-semibold text-[#C41E1E]">
             Apply price
           </button>
         </form>
@@ -125,6 +109,141 @@ export function ShopFiltersClient({ pathname = "/shop", urlState = {}, highest =
           ))}
         </select>
       </Section>
-    </aside>
+    </>
+  );
+}
+
+function activeFilterCount(urlState = {}) {
+  let n = 0;
+  if (urlState.inStock === "true") n += 1;
+  if (urlState.outOfStock === "true") n += 1;
+  if (urlState.minPrice) n += 1;
+  if (urlState.maxPrice) n += 1;
+  if (urlState.brand) n += 1;
+  if (urlState.make) n += 1;
+  return n;
+}
+
+/**
+ * Shop filter sidebar + mobile bottom sheet. Updates the URL; the server page re-renders the grid.
+ * Does not call useSearchParams().
+ */
+export function ShopFiltersClient({ pathname = "/shop", urlState = {}, highest = 0 }) {
+  const router = useRouter();
+  const titleId = useId();
+  const [open, setOpen] = useState(false);
+  const active = activeFilterCount(urlState);
+
+  function push(patch, { resetPage = true } = {}) {
+    const next = { ...urlState, ...patch };
+    Object.entries(patch).forEach(([key, val]) => {
+      if (val == null || val === "" || val === false) delete next[key];
+    });
+    if (resetPage) delete next.page;
+    router.push(hrefFromUrlState(pathname, next), { scroll: false });
+  }
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    function onKey(e) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  return (
+    <>
+      {/* Mobile trigger — desktop keeps the sidebar */}
+      <div className="mb-3 flex items-center justify-between gap-3 lg:hidden">
+        <button
+          type="button"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[rgba(0,0,0,0.14)] bg-white px-3 text-sm font-semibold text-[#111111]"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+        >
+          Filters
+          {active > 0 ? (
+            <span
+              className="inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-white"
+              style={{ background: "#C41E1E" }}
+            >
+              {active}
+            </span>
+          ) : null}
+        </button>
+        {active > 0 ? (
+          <button
+            type="button"
+            className="min-h-[44px] text-sm font-semibold text-[#C41E1E]"
+            onClick={() =>
+              push({
+                inStock: "",
+                outOfStock: "",
+                minPrice: "",
+                maxPrice: "",
+                brand: "",
+                make: "",
+              })
+            }
+          >
+            Clear
+          </button>
+        ) : null}
+      </div>
+
+      <aside className="shop-filters-aside hidden w-64 shrink-0 rounded border border-[rgba(0,0,0,0.12)] bg-[#FFFFFF] p-4 lg:block">
+        <h3 className="text-base font-bold text-[#111111]">Filter:</h3>
+        <FilterFields urlState={urlState} highest={highest} push={push} />
+      </aside>
+
+      {open ? (
+        <div className="fixed inset-0 z-[9000] lg:hidden" role="presentation">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/45"
+            aria-label="Close filters"
+            onClick={() => setOpen(false)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-white px-4 pt-3 shadow-xl"
+            style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}
+          >
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h3 id={titleId} className="text-base font-bold text-[#111111]">
+                Filters
+              </h3>
+              <button
+                type="button"
+                className="min-h-[44px] min-w-[44px] text-sm font-semibold text-[#555555]"
+                onClick={() => setOpen(false)}
+              >
+                Done
+              </button>
+            </div>
+            <FilterFields
+              urlState={urlState}
+              highest={highest}
+              push={(patch, opts) => {
+                push(patch, opts);
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }
