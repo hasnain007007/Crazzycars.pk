@@ -2,7 +2,7 @@
 
 | ID | Sev | Module | Description | Evidence | Root cause | Solution | Impl | Test | Blocker |
 |----|-----|--------|-------------|----------|------------|----------|------|------|---------|
-| CX-001 | High | Storefront | `/cart` 308 to `/shop` | Live curl + next.config | Shopify leftover | Remove redirect | FIXED IN CODE | added | Owner deploy |
+| CX-001 | High | Storefront | `/cart` 308 to `/shop` | Live curl; page permanentRedirect | next.config + page redirect | Real CartPageView | **DEPLOYED LIVE** `7291696` | live 200 | — |
 | DATA-001 | Med | Catalog | fitmentType enum drift | Mongo aggregate | Legacy values | Widen enum; optional normalize | FIXED IN CODE | schema | Owner migrate? |
 | DATA-002 | Med | Catalog | Triple fitment stores can diverge | Code paths | CSV/seed vs admin sync | Harden sync; audit mixed docs | DOCUMENTED | — | Owner prioritize |
 | DATA-003 | Med | Catalog | isUniversal vs fitmentType drift | Defaults + dual checks | Dual flags | Single source of truth on save | DOCUMENTED | — | — |

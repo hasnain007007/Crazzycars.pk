@@ -9,7 +9,7 @@ CrazzyCars.pk is a **mature custom Next.js + MongoDB** dual-app platform (store 
 | Item | Classification |
 |------|----------------|
 | Architecture mapped | DISCOVERED |
-| `/cart`→`/shop` redirect | CONFIRMED DEFECT → FIXED IN CODE |
+| `/cart`→`/shop` redirect | CONFIRMED DEFECT → **DEPLOYED + LIVE VERIFIED** `7291696` |
 | Fitment enum drift | CONFIRMED DEFECT → FIXED IN CODE |
 | Parallel fitment stores / SKU uniqueness / over-link heuristics | DISCOVERED → DOCUMENTED (DATA-002–009); no auto rewrite |
 | Admin auth gate | LIVE VERIFIED |

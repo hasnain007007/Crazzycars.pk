@@ -1,7 +1,7 @@
 {
   "generatedAt": "2026-12-08",
   "issues": [
-    {"id":"CX-001","severity":"high","status":"fixed_in_code","deployed":false},
+    {"id":"CX-001","severity":"high","status":"deployed","deployed":true,"sha":"7291696"},
     {"id":"DATA-001","severity":"medium","status":"fixed_in_code","deployed":false},
     {"id":"DATA-002","severity":"medium","status":"documented","module":"catalog_fitment"},
     {"id":"DATA-003","severity":"medium","status":"documented","module":"catalog_fitment"},

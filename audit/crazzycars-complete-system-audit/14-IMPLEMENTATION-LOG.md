@@ -3,11 +3,11 @@
 ## IMPL-001 — Restore `/cart` route
 
 - **Problem:** Permanent 308 `/cart` → `/shop` hid cart page
-- **Root cause:** `storecraft-store/next.config.mjs` Shopify leftover redirect
-- **Files:** `storecraft-store/next.config.mjs`
-- **Change:** Removed `/cart` redirect; left `/search`→`/shop`
+- **Root cause:** `next.config` redirect **and** `app/cart/page.jsx` `permanentRedirect("/shop")`
+- **Files:** `next.config.mjs`, `app/cart/page.jsx`, `components/store/CartPageView.jsx`, `app/cart/layout.jsx`
+- **Change:** Removed config redirect; replaced page redirect with real cart UI
 - **Tests:** `tests/cart-route-not-shop-redirect.test.mjs`
-- **Status:** FIXED IN CODE · LOCALLY PREPARED · **DEPLOYED: NO** (owner approval required)
+- **Status:** **DEPLOYED + LIVE VERIFIED** `7291696` (2026-12-08) — see `19-PRODUCTION-RELEASE-REPORT.md`
 
 ## IMPL-002 — Fitment enum drift
 
