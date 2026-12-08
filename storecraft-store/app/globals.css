@@ -2,10 +2,11 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Prevent horizontal scroll lockouts on small phones */
+/* Prevent horizontal scroll lockouts on small phones.
+   Keep overflow-x on body only — clipping both html+body creates dual scrollports
+   (especially Safari) that can trap vertical scroll on long pages. */
 html {
   max-width: 100%;
-  overflow-x: clip;
 }
 body {
   max-width: 100%;
@@ -503,8 +504,10 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: clip;
   max-width: 100%;
+}
+body {
+  overflow-x: clip;
 }
 
 body {
@@ -5302,7 +5305,8 @@ textarea::placeholder {
   overflow-x: auto;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-x;
+  /* Allow vertical page scroll while still swiping the vehicle rail horizontally */
+  touch-action: pan-x pan-y;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
   padding: 2px 8px 6px;

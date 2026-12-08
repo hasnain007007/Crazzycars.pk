@@ -407,7 +407,8 @@ export default function ShopByVehicle({ initialCatalog = null }) {
             style={{
               scrollSnapType: "x proximity",
               WebkitOverflowScrolling: "touch",
-              touchAction: "pan-x",
+              // pan-x alone blocks vertical page scroll while the finger is on this rail
+              touchAction: "pan-x pan-y",
               scrollbarWidth: "thin",
             }}
           >
