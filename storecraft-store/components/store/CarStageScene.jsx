@@ -6,7 +6,7 @@
 export function CarStageScene({
   className = "",
   caption = "Looking for the right fitment…",
-  size = "lg",
+  size = "lg", // sm | md | lg | xl
 }) {
   return (
     <div

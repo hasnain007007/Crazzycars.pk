@@ -13,7 +13,7 @@ import {
 } from "@/lib/suggestMissingProduct";
 
 export const metadata = {
-  title: "Quick help — find your part",
+  title: "Wrong turn — find your part | CrazzyCars.pk",
   description: "Search CrazzyCars.pk for car accessories, or browse shop and sale deals.",
   robots: ROBOTS_NOINDEX_FOLLOW,
   alternates: { canonical: null },

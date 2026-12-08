@@ -8511,6 +8511,13 @@ html[data-lite] .pj-step--now .pj-step__dot {
 }
 .ccs--md { max-width: 320px; }
 .ccs--sm { max-width: 240px; }
+.ccs--xl { max-width: none; margin: 0; }
+.ccs--xl .ccs__stage {
+  border-radius: 0;
+  aspect-ratio: auto;
+  min-height: 100%;
+  height: 100%;
+}
 .ccs__stage {
   position: relative;
   isolation: isolate;
@@ -8716,6 +8723,220 @@ html[data-lite="1"] .ccs__car-wrap,
 html[data-lite="1"] .ccs__wheel,
 html[data-lite="1"] .ccs__shadow {
   animation: none !important;
+}
+
+/* ===== LOST ROAD EXPERIENCE (miss / empty cinematic page) ===== */
+.lrx-page {
+  position: relative;
+  width: 100%;
+  background: #07090e;
+  color: #f8fafc;
+}
+.lrx-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: min(78vh, 720px);
+  display: grid;
+  align-items: end;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 70% at 70% 10%, rgba(196, 30, 30, 0.28), transparent 55%),
+    linear-gradient(180deg, #0a0c12 0%, #07090e 100%);
+}
+.lrx-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.lrx-canvas,
+.lrx-fallback,
+.lrx-fallback .ccs__stage {
+  width: 100%;
+  height: 100%;
+}
+.lrx-fallback {
+  max-width: none;
+  height: 100%;
+  margin: 0;
+}
+.lrx-stage__vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(7, 9, 14, 0.15) 0%, rgba(7, 9, 14, 0.2) 45%, rgba(7, 9, 14, 0.92) 100%),
+    radial-gradient(80% 60% at 50% 100%, rgba(7, 9, 14, 0.85), transparent 70%);
+}
+.lrx-hero__copy {
+  position: relative;
+  z-index: 2;
+  width: min(720px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 48px 0 36px;
+  text-align: center;
+}
+.lrx-eyebrow {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #fca5a5;
+}
+.lrx-title {
+  margin: 0;
+  font-family: var(--font-heading), Rajdhani, sans-serif;
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+}
+.lrx-blurb {
+  margin: 14px auto 0;
+  max-width: 38ch;
+  font-size: 15px;
+  line-height: 1.55;
+  color: rgba(248, 250, 252, 0.78);
+}
+.lrx-search {
+  margin: 22px auto 0;
+  display: flex;
+  width: min(100%, 440px);
+  gap: 8px;
+}
+.lrx-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  padding: 0 14px;
+  background: rgba(15, 17, 23, 0.72);
+  color: #fff;
+  font-size: 15px;
+  outline: none;
+}
+.lrx-search input::placeholder {
+  color: rgba(248, 250, 252, 0.45);
+}
+.lrx-search button {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #c41e1e;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lrx-cta-row {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.lrx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.lrx-btn--primary {
+  background: #fff;
+  color: #111;
+}
+.lrx-btn--ghost {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+.lrx-btn--wa {
+  background: #25d366;
+  color: #fff;
+}
+.lrx-panel {
+  position: relative;
+  z-index: 2;
+  background: #f8f8f8;
+  color: #111;
+  padding: 28px 16px 48px;
+}
+.lrx-block {
+  max-width: 1100px;
+  margin: 0 auto 28px;
+}
+.lrx-block h2 {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+.lrx-suggest-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.lrx-cat-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+.lrx-cat-grid a {
+  display: block;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #fff;
+  color: #111;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.lrx-cat-grid a:hover {
+  border-color: #c41e1e;
+  color: #c41e1e;
+}
+@media (max-width: 767px) {
+  .lrx-hero {
+    min-height: min(68vh, 560px);
+  }
+  .lrx-hero__copy {
+    padding: 28px 0 24px;
+  }
+  .lrx-search {
+    flex-direction: column;
+  }
+  .lrx-search button {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lrx-eyebrow,
+  .lrx-title,
+  .lrx-blurb,
+  .lrx-search {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
 }
 
 
