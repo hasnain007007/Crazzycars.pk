@@ -19,18 +19,18 @@
 | `/about-us` | 308 → `/about` | SEO canonical |
 | `/blog` | 308 → `/blogs` | SEO canonical |
 | `/search?q=led` | 308 → `/shop?q=led` | Intentional SEO collapse |
-| **`/cart`** | **308 → `/shop`** | **CONFIRMED DEFECT** — next.config permanent redirect hid cart page |
+| **`/cart`** | **200** “Your cart” | **LIVE VERIFIED** after `7291696` |
 
-## Issue CX-001 (P0/P1) — Cart URL broken
+## Issue CX-001 (P0/P1) — Cart URL broken → fixed live
 
 - **ID:** CX-001
 - **Severity:** High
 - **Module:** Storefront routing
-- **Description:** Dedicated cart page exists (`app/cart/page.jsx`) but `next.config.mjs` permanently redirected `/cart` → `/shop`.
-- **Evidence:** `curl -sSI https://crazzycars.pk/cart` → `308 location: /shop`; config lines previously at `source: "/cart"`.
-- **Root cause:** Shopify-era leftover redirect treated cart as dead URL.
-- **Fix:** Removed redirect in local tree (see Implementation Log).
-- **Status:** FIXED IN CODE (not yet production-deployed pending owner approval)
+- **Description:** `/cart` 308’d to `/shop`.
+- **Evidence (pre-fix):** live 308; `next.config` redirect + `app/cart/page.jsx` `permanentRedirect("/shop")`.
+- **Root cause:** Shopify-era leftover treated cart as dead URL at **both** config and page layers.
+- **Fix:** Remove config redirect; replace page with `CartPageView` (`7291696`).
+- **Status:** **DEPLOYED + LIVE VERIFIED** — see `19-PRODUCTION-RELEASE-REPORT.md`
 
 ## Other CX notes
 
