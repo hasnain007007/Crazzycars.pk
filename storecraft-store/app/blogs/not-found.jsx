@@ -10,34 +10,45 @@ export default function BlogNotFound() {
         margin: "0 auto",
       }}
     >
-      <div style={{ fontSize: 64, marginBottom: 16 }}>📝</div>
+      <p
+        style={{
+          margin: "0 0 12px",
+          fontSize: 13,
+          fontWeight: 700,
+          letterSpacing: "0.12em",
+          textTransform: "uppercase",
+          color: "#C41E1E",
+        }}
+      >
+        Blog
+      </p>
       <h1
         style={{
           fontSize: 28,
           fontWeight: 700,
-          color: "#E8E8E8",
+          color: "#111111",
           marginBottom: 12,
         }}
       >
-        Blog Not Found
+        Post not found
       </h1>
       <p
         style={{
-          color: "#B0B0B0",
+          color: "#555555",
           marginBottom: 28,
           lineHeight: 1.6,
         }}
       >
-        The blog entry you are looking for does not exist or may have been removed.
+        That article does not exist or may have been removed. Browse the latest guides instead.
       </p>
       <Link
         href="/blogs"
         style={{
           display: "inline-block",
-          background: "#D4AF37",
-          color: "#0A0A0A",
+          background: "#C41E1E",
+          color: "#FFFFFF",
           padding: "12px 28px",
-          borderRadius: 50,
+          borderRadius: 8,
           textDecoration: "none",
           fontWeight: 600,
           fontSize: 15,

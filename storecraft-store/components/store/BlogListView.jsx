@@ -135,15 +135,7 @@ export default function BlogListView({
         </h1>
       </div>
 
-      <div
-        className="blog-layout"
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(0, 1fr) 280px",
-          gap: 28,
-          alignItems: "start",
-        }}
-      >
+      <div className="blog-layout">
         <div className="blog-main min-w-0">
           <div className="blog-toolbar" style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 12, alignItems: "end", marginBottom: 26 }}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>

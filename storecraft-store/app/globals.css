@@ -1719,6 +1719,17 @@ textarea::placeholder {
   border-bottom-color: var(--color-primary);
 }
 
+.blog-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 28px;
+  align-items: start;
+}
+
+.blog-sidebar {
+  display: block;
+}
+
 .blog-list-wrap {
   display: flex;
   flex-direction: column;

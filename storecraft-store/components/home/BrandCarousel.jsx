@@ -126,7 +126,8 @@ function slugifyBrand(name) {
 
 function BrandLogoItem({ name }) {
   const id = slugifyBrand(name);
-  const Logo = BRAND_LOGOS[id] || (() => <WordmarkLogo label={String(name).toUpperCase()} />);
+  const Logo = BRAND_LOGOS[id];
+  const label = String(name).toUpperCase();
 
   return (
     <span
@@ -134,7 +135,9 @@ function BrandLogoItem({ name }) {
       style={{ padding: "0 28px", borderRight: "1px solid #E5E7EB" }}
       aria-label={name}
     >
-      <span style={{ transform: "scale(1.15)", transformOrigin: "center" }}><Logo /></span>
+      <span style={{ transform: "scale(1.15)", transformOrigin: "center" }}>
+        {Logo ? <Logo /> : <WordmarkLogo label={label} />}
+      </span>
     </span>
   );
 }

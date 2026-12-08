@@ -96,13 +96,17 @@ export const CRITICAL_CSS = [
   ".cat-hero__visual--empty{justify-content:center;min-height:160px}",
   ".cat-hero__wave{position:absolute;left:0;right:0;bottom:-1px;z-index:3;width:100%;height:28px;display:block}",
   "@media(max-width:720px){.cat-hero{min-height:0}.cat-hero__stage{grid-template-columns:1fr;padding:22px 16px 44px;gap:18px}.cat-hero__copy{align-items:center;text-align:center}.cat-hero h1.cat-hero__title,.cat-hero__title{text-align:center;font-size:clamp(22px,7.5vw,34px)}.cat-hero__sub{text-align:center}.cat-hero__visual{justify-content:center}.cat-hero__visual-frame{max-width:320px}}",
-  /* Shop / listing — hide desktop filter aside before Tailwind arrives (FOUC on /shop) */
-  ".hidden{display:none!important}",
+  /* Shop / listing — hide desktop filter aside before Tailwind arrives (FOUC on /shop).
+     Do NOT blanket `.hidden{display:none}` — that breaks `hidden md:grid` until full CSS. */
   ".shop-filters-aside{display:none!important;width:16rem;flex-shrink:0}",
   "@media(min-width:1024px){.shop-filters-aside{display:block!important}}",
   ".shop-listing-banner{background:#f5f5f5;border-bottom:1px solid rgba(0,0,0,.08);padding:10px 0}",
   ".shop-listing-banner h1{margin:0;font-size:1.125rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#111}",
   ".cc-seo-nav a{color:inherit;text-decoration:none}",
+  /* Blog index — single column until full CSS; avoid desktop sidebar FOUC on phones */
+  ".blog-layout{display:block}",
+  ".blog-sidebar{display:none}",
+  "@media(min-width:769px){.blog-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:28px;align-items:start}.blog-sidebar{display:block}}",
 ].join("");
 
 /**

@@ -59,10 +59,23 @@ export function VehicleCompatibilitySection({ product, carLinks = [] }) {
 
   const rows = expanded ? vc.vehicles : vc.vehicles.slice(0, 5);
   if (!vc.vehicles.length) {
+    if (links.length) {
+      return (
+        <div className="rounded-lg border border-[#E5E5E5] bg-white p-4">
+          <h3 className="text-sm font-bold text-[#111111]">Vehicle Compatibility</h3>
+          <p className="mt-2 text-sm text-[#555555]">
+            Check fitment for your car below, or WhatsApp 03284010007 with make, model and year.
+          </p>
+          <ShopByCarLinks links={links} />
+        </div>
+      );
+    }
     return (
       <div className="rounded-lg border border-[#E5E5E5] bg-white p-4">
         <h3 className="text-sm font-bold text-[#111111]">Vehicle Compatibility</h3>
-        <p className="mt-2 text-sm text-[#555555]">Compatibility details coming soon.</p>
+        <p className="mt-2 text-sm text-[#555555]">
+          Confirm make, model and year on WhatsApp before ordering — 03284010007.
+        </p>
       </div>
     );
   }

@@ -162,7 +162,7 @@ export const DEFAULT_EMAIL_TEMPLATES = {
     subject: "You left items in your cart | {store_name}",
     body: `<h1 style="margin:0 0 8px;font-size:22px;color:#111;">Still thinking it over?</h1>
 <p style="margin:0 0 18px;color:#6B7280;">Hi {customer.first_name}, your cart at {store_name} is waiting. Complete checkout before stock moves.</p>
-<p style="margin:0;text-align:center;"><a href="https://crazzycars.pk/cart" style="display:inline-block;padding:12px 24px;background:#111;color:#fff;text-decoration:none;font-weight:700;border-radius:4px;font-size:13px;">Return to cart</a></p>`,
+<p style="margin:0;text-align:center;"><a href="https://crazzycars.pk/checkout" style="display:inline-block;padding:12px 24px;background:#111;color:#fff;text-decoration:none;font-weight:700;border-radius:4px;font-size:13px;">Return to checkout</a></p>`,
   },
 };
 
