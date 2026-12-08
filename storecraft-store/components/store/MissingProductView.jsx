@@ -2,7 +2,7 @@ import Link from "next/link";
 import { categoryHref } from "@/lib/categories";
 import { FAST_404_CATEGORIES } from "@/lib/missingProductHelpers";
 import { ServerProductCard } from "@/components/store/ServerProductCard";
-import { LostRoadExperience } from "@/components/store/LostRoadExperience";
+import { LostRoadStage } from "@/components/store/LostRoadStage";
 
 function whatsappUrl(message) {
   const digits = String(
@@ -21,6 +21,9 @@ function whatsappUrl(message) {
  * Shared empty/discontinued landing — no extra Mongo on the generic miss path.
  * Copy avoids Soft-404 trigger phrases ("404", "not found", "does not exist")
  * because Next.js embeds this tree in every page's RSC flight payload.
+ *
+ * Layout is a Server Component. The WebGL stage is a client island only —
+ * 3D failures must not trip app/error.jsx for the whole route.
  * `kind`: "missing" | "unavailable"
  */
 export function MissingProductView({
@@ -50,60 +53,65 @@ export function MissingProductView({
       )
     : whatsappUrl();
 
+  const caption = unavailable
+    ? "Drag to explore · Tap car for a hop — then pick a new fitment"
+    : "Wrong turn? Drag to look · Tap the car · Then search below";
+
   return (
-    <LostRoadExperience
-      eyebrow={unavailable ? "Unavailable" : "Quick help"}
-      title={title}
-      blurb={blurb}
-      caption={
-        unavailable
-          ? "Drag to explore · Tap car for a hop — then pick a new fitment"
-          : "Wrong turn? Drag to look · Tap the car · Then search below"
-      }
-    >
-      <form action="/shop" method="get" className="lrx__search">
-        <input
-          type="search"
-          name="q"
-          placeholder="Search accessories"
-          aria-label="Search accessories"
-        />
-        <button type="submit">Search</button>
-      </form>
+    <div className="lrx">
+      <LostRoadStage caption={caption} />
 
-      {suggestions.length > 0 ? (
-        <div className="lrx__block" data-reveal>
-          <h2>{unavailable ? "You might like these instead" : "You might be looking for"}</h2>
-          <ul className="lrx__grid">
-            {suggestions.map((p) => (
-              <li key={p.id || p.slug}>
-                <ServerProductCard product={p} />
-              </li>
-            ))}
-          </ul>
+      <div className="lrx__panel">
+        <p className="lrx__eyebrow">{unavailable ? "Unavailable" : "Quick help"}</p>
+        <h1 className="lrx__title">{title}</h1>
+        <p className="lrx__blurb">{blurb}</p>
+
+        <div className="lrx__body">
+          <form action="/shop" method="get" className="lrx__search">
+            <input
+              type="search"
+              name="q"
+              placeholder="Search accessories"
+              aria-label="Search accessories"
+            />
+            <button type="submit">Search</button>
+          </form>
+
+          {suggestions.length > 0 ? (
+            <div className="lrx__block" data-reveal>
+              <h2>{unavailable ? "You might like these instead" : "You might be looking for"}</h2>
+              <ul className="lrx__grid">
+                {suggestions.map((p) => (
+                  <li key={p.id || p.slug}>
+                    <ServerProductCard product={p} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {categories.length > 0 ? (
+            <div className="lrx__block lrx__block--cats" data-reveal>
+              <h2>Popular categories</h2>
+              <ul className="lrx__cats">
+                {categories.map((cat) => (
+                  <li key={cat.slug}>
+                    <Link href={categoryHref(cat.slug)}>{cat.name}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          <div className="lrx__links">
+            <Link href="/shop">Browse the shop</Link>
+            <Link href="/sale">View current deals</Link>
+            <a href={wa} target="_blank" rel="noopener noreferrer" className="lrx__wa">
+              Chat on WhatsApp
+            </a>
+          </div>
         </div>
-      ) : null}
-
-      {categories.length > 0 ? (
-        <div className="lrx__block lrx__block--cats" data-reveal>
-          <h2>Popular categories</h2>
-          <ul className="lrx__cats">
-            {categories.map((cat) => (
-              <li key={cat.slug}>
-                <Link href={categoryHref(cat.slug)}>{cat.name}</Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      <div className="lrx__links">
-        <Link href="/shop">Browse the shop</Link>
-        <Link href="/sale">View current deals</Link>
-        <a href={wa} target="_blank" rel="noopener noreferrer" className="lrx__wa">
-          Chat on WhatsApp
-        </a>
       </div>
-    </LostRoadExperience>
+    </div>
   );
 }

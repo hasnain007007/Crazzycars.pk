@@ -8747,6 +8747,9 @@ html[data-lite="1"] .ccs__shadow {
   z-index: 1;
   transition: opacity 0.45s ease;
 }
+.lrx__fallback--solo {
+  z-index: 0;
+}
 .lrx__fallback--hide {
   opacity: 0;
   pointer-events: none;
