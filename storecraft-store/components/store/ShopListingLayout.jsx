@@ -39,9 +39,9 @@ export function ShopListingLayout({
               {title}
             </h1>
             {title !== "Products" ? (
-              <h2 className="mt-1 font-heading text-sm font-semibold uppercase tracking-[0.04em] text-[#555555] md:text-base">
+              <p className="mt-1 font-heading text-sm font-semibold uppercase tracking-[0.04em] text-[#555555] md:text-base">
                 Products
-              </h2>
+              </p>
             ) : null}
           </div>
           <nav className="shrink-0 text-xs text-[#555555] md:text-sm" aria-label="Breadcrumb">

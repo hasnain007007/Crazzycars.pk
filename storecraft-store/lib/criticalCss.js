@@ -96,15 +96,24 @@ export const CRITICAL_CSS = [
   ".cat-hero__visual--empty{justify-content:center;min-height:160px}",
   ".cat-hero__wave{position:absolute;left:0;right:0;bottom:-1px;z-index:3;width:100%;height:28px;display:block}",
   "@media(max-width:720px){.cat-hero{min-height:0}.cat-hero__stage{grid-template-columns:1fr;padding:22px 16px 44px;gap:18px}.cat-hero__copy{align-items:center;text-align:center}.cat-hero h1.cat-hero__title,.cat-hero__title{text-align:center;font-size:clamp(22px,7.5vw,34px)}.cat-hero__sub{text-align:center}.cat-hero__visual{justify-content:center}.cat-hero__visual-frame{max-width:320px}}",
+  /* Shop / listing — hide desktop filter aside before Tailwind arrives (FOUC on /shop) */
+  ".hidden{display:none!important}",
+  ".shop-filters-aside{display:none!important;width:16rem;flex-shrink:0}",
+  "@media(min-width:1024px){.shop-filters-aside{display:block!important}}",
+  ".shop-listing-banner{background:#f5f5f5;border-bottom:1px solid rgba(0,0,0,.08);padding:10px 0}",
+  ".shop-listing-banner h1{margin:0;font-size:1.125rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#111}",
+  ".cc-seo-nav a{color:inherit;text-decoration:none}",
 ].join("");
 
 /**
  * MUST run before any <link rel=stylesheet> in the HTML.
  * Classic scripts after stylesheets wait for those sheets — so a late defer
  * script never unblocks first paint (PSI "Render-blocking requests" ~770ms).
- * Place as the first child of <html> (before <head>).
  *
- * Flip sheets to media=print immediately; apply media=all only after first paint
- * (do NOT apply early when l.sheet is already set — that re-blocks LCP).
+ * Flip sheets to media=print immediately; restore media=all after first paint
+ * (DOMContentLoaded + rAF), NOT after window "load" (product images on /shop
+ * delayed CSS for seconds → raw filter sidebar FOUC on mobile).
+ * Hard 1.2s timeout + window load remain as safety nets.
+ * Do NOT call apply when l.sheet is already set mid-parse — that re-blocks LCP.
  */
-export const DEFER_STYLESHEETS_SCRIPT = `(function(){function d(l){if(!l||l.tagName!=="LINK")return;var rel=l.rel||l.getAttribute("rel")||"";if(rel.indexOf("stylesheet")===-1||l.dataset.ccDefer==="1")return;var m=l.getAttribute("media");if(m&&m!=="all"&&m!=="screen")return;l.dataset.ccDefer="1";l.media="print";var on=function(){l.media="all";c();};l.addEventListener("load",on);l.addEventListener("error",on);if(l.sheet)on();}function c(){var n=document.querySelectorAll('link[data-cc-defer="1"]');for(var i=0;i<n.length;i++){if(!n[i].sheet||n[i].media!=="all")return;}var k=document.getElementById("cc-critical");if(k)k.disabled=true;}function s(r){var n=(r||document).querySelectorAll('link[rel="stylesheet"]');for(var i=0;i<n.length;i++)d(n[i]);}function apply(){var n=document.querySelectorAll('link[data-cc-defer="1"]');for(var i=0;i<n.length;i++){var l=n[i];if((l.rel||"").indexOf("stylesheet")!==-1)l.media="all";}c();}s(document);var o=new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var ns=ms[i].addedNodes;for(var j=0;j<ns.length;j++){var n=ns[j];if(!n||n.nodeType!==1)continue;if(n.tagName==="LINK")d(n);else if(n.querySelectorAll)s(n);}}});try{o.observe(document.documentElement,{childList:true,subtree:true});}catch(e){}function afterPaint(){requestAnimationFrame(function(){requestAnimationFrame(function(){o.disconnect();apply();});});}if(document.readyState==="complete")afterPaint();else addEventListener("load",afterPaint);})();`;
+export const DEFER_STYLESHEETS_SCRIPT = `(function(){function d(l){if(!l||l.tagName!=="LINK")return;var rel=l.rel||l.getAttribute("rel")||"";if(rel.indexOf("stylesheet")===-1||l.dataset.ccDefer==="1")return;var m=l.getAttribute("media");if(m&&m!=="all"&&m!=="screen")return;l.dataset.ccDefer="1";l.media="print";var on=function(){l.media="all";c();};l.addEventListener("load",on);l.addEventListener("error",on);}function c(){var n=document.querySelectorAll('link[data-cc-defer="1"]');for(var i=0;i<n.length;i++){if(!n[i].sheet||n[i].media!=="all")return;}var k=document.getElementById("cc-critical");if(k)k.disabled=true;}function s(r){var n=(r||document).querySelectorAll('link[rel="stylesheet"]');for(var i=0;i<n.length;i++)d(n[i]);}function apply(){var n=document.querySelectorAll('link[data-cc-defer="1"]');for(var i=0;i<n.length;i++){var l=n[i];if((l.rel||"").indexOf("stylesheet")!==-1)l.media="all";}c();}s(document);var o=new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var ns=ms[i].addedNodes;for(var j=0;j<ns.length;j++){var n=ns[j];if(!n||n.nodeType!==1)continue;if(n.tagName==="LINK")d(n);else if(n.querySelectorAll)s(n);}}});try{o.observe(document.documentElement,{childList:true,subtree:true});}catch(e){}function afterPaint(){requestAnimationFrame(function(){requestAnimationFrame(function(){try{o.disconnect();}catch(e){}apply();});});}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",afterPaint);else afterPaint();setTimeout(apply,1200);addEventListener("load",function(){apply();});})();`;

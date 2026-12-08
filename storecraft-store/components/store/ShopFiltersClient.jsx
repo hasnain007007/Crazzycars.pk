@@ -41,7 +41,7 @@ export function ShopFiltersClient({ pathname = "/shop", urlState = {}, highest =
   }
 
   return (
-    <aside className="hidden w-64 shrink-0 rounded border border-[rgba(0,0,0,0.12)] bg-[#FFFFFF] p-4 lg:block">
+    <aside className="shop-filters-aside hidden w-64 shrink-0 rounded border border-[rgba(0,0,0,0.12)] bg-[#FFFFFF] p-4 lg:block">
       <h3 className="text-base font-bold text-[#111111]">Filter:</h3>
       <Section title="Availability">
         <label className="mb-2 flex cursor-pointer items-center gap-2 text-sm text-[#333333]">

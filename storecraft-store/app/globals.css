@@ -6194,6 +6194,19 @@ textarea::placeholder {
   color: #111111;
   letter-spacing: -0.01em;
 }
+/* Desktop filter rail — criticalCss mirrors this so FOUC cannot dump filters on phones */
+.shop-filters-aside {
+  display: none !important;
+}
+@media (min-width: 1024px) {
+  .shop-filters-aside {
+    display: block !important;
+  }
+}
+/* Banner already has the page H1 — avoid a second identical title in the toolbar */
+.shop-listing .pl-toolbar-title {
+  display: none !important;
+}
 .pl-toolbar-count {
   margin: 0;
   font-size: 0.875rem;
