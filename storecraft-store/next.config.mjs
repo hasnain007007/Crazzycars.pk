@@ -151,11 +151,8 @@ const nextConfig = {
         destination: "/blogs",
         permanent: true,
       },
-      {
-        source: "/cart",
-        destination: "/shop",
-        permanent: true,
-      },
+      // /cart must stay reachable — cart drawer deep-links and abandoned-cart recover
+      // URLs use /cart. Do not 308 it to /shop (that broke the dedicated cart page).
       {
         source: "/search",
         destination: "/shop",

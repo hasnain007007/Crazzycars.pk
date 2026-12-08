@@ -276,7 +276,7 @@ const productSchema = new mongoose.Schema(
     vehicleCompatibility: {
       fitmentType: {
         type: String,
-        enum: ["universal", "specific", "semi-universal"],
+        enum: ["universal", "specific", "semi-universal", "vehicle-specific", "unverified"],
         default: "universal",
       },
       universalNote: {

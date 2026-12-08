@@ -1,0 +1,13 @@
+{
+  "generatedAt": "2026-12-08",
+  "issues": [
+    {"id":"CX-001","severity":"high","status":"fixed_in_code","deployed":false},
+    {"id":"DATA-001","severity":"medium","status":"fixed_in_code","deployed":false},
+    {"id":"SEC-002","severity":"medium","status":"deployed","sha":"5bdb5be"},
+    {"id":"SEC-003","severity":"low","status":"deployed","sha":"5bdb5be"},
+    {"id":"SEC-004","severity":"high","status":"live_infra"},
+    {"id":"PERF-001","severity":"medium","status":"pending"},
+    {"id":"PAY-001","severity":"high","status":"documented"},
+    {"id":"SEO-002","severity":"low","status":"pending"}
+  ]
+}
