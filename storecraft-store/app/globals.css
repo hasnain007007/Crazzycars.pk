@@ -8765,8 +8765,8 @@ html[data-lite="1"] .ccs__shadow {
   z-index: 1;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(7, 9, 14, 0.15) 0%, rgba(7, 9, 14, 0.2) 45%, rgba(7, 9, 14, 0.92) 100%),
-    radial-gradient(80% 60% at 50% 100%, rgba(7, 9, 14, 0.85), transparent 70%);
+    linear-gradient(180deg, rgba(7, 9, 14, 0.05) 0%, rgba(7, 9, 14, 0.12) 40%, rgba(7, 9, 14, 0.78) 100%),
+    radial-gradient(70% 55% at 50% 35%, transparent 35%, rgba(7, 9, 14, 0.35) 100%);
 }
 .lrx-hero__copy {
   position: relative;

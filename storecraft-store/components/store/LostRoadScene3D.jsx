@@ -49,22 +49,22 @@ export default function LostRoadScene3D({ className = "" }) {
       renderer.domElement.style.cssText = "display:block;width:100%;height:100%;";
 
       scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(0x07090e, 0.045);
+      scene.fog = new THREE.FogExp2(0x07090e, 0.028);
 
       camera = new THREE.PerspectiveCamera(48, w0 / h0, 0.1, 120);
-      camera.position.set(0, 3.2, 9.5);
-      camera.lookAt(0, 0.6, -4);
+      camera.position.set(0.8, 2.6, 8.2);
+      camera.lookAt(0, 0.8, -2);
 
-      scene.add(new THREE.AmbientLight(0x6b7280, 0.55));
-      const moon = new THREE.DirectionalLight(0xcbd5e1, 0.55);
+      scene.add(new THREE.AmbientLight(0x9aa3b2, 0.85));
+      const moon = new THREE.DirectionalLight(0xe2e8f0, 1.05);
       moon.position.set(-6, 10, 4);
       scene.add(moon);
 
-      const redKey = new THREE.PointLight(0xc41e1e, 2.2, 28, 2);
+      const redKey = new THREE.PointLight(0xc41e1e, 4.2, 32, 1.6);
       redKey.position.set(2.5, 2.4, 1);
       scene.add(redKey);
 
-      head = new THREE.SpotLight(0xfff3c4, 3.4, 40, Math.PI / 7, 0.45, 1.2);
+      head = new THREE.SpotLight(0xfff3c4, 6.5, 48, Math.PI / 6, 0.35, 1.05);
       head.position.set(0.35, 1.05, 1.1);
       const headlightTarget = new THREE.Object3D();
       headlightTarget.position.set(0.4, 0.2, -18);
@@ -124,13 +124,13 @@ export default function LostRoadScene3D({ className = "" }) {
       scene.add(sky);
 
       car = new THREE.Group();
-      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x161616, metalness: 0.55, roughness: 0.35 });
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2e, metalness: 0.65, roughness: 0.28 });
       const accentMat = new THREE.MeshStandardMaterial({
         color: 0xc41e1e,
         metalness: 0.4,
         roughness: 0.4,
         emissive: 0xc41e1e,
-        emissiveIntensity: 0.25,
+        emissiveIntensity: 0.55,
       });
       const glassMat = new THREE.MeshStandardMaterial({
         color: 0x93c5fd,
@@ -185,7 +185,7 @@ export default function LostRoadScene3D({ className = "" }) {
       });
 
       car.position.set(0, 0, 0.5);
-      car.rotation.y = Math.PI;
+      car.rotation.y = Math.PI + 0.35;
       scene.add(car);
 
       const chipGeo = new THREE.BoxGeometry(0.9, 0.28, 0.08);
