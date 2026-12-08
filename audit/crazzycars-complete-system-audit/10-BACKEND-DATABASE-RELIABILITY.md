@@ -13,6 +13,7 @@ Defined in Product schema: status, compatibleVehicles, compatibleCars.make/model
 
 - No duplicate SKUs/slugs detected in aggregate sample
 - Fitment enum drift (DATA-001) — schema widened locally
+- Parallel fitment stores / `isUniversal` drift / SKU uniqueness / over-linking — see DATA-002–009 in issue register (documented only; no production writes)
 - Orders 766 / customers 472 — healthy ratio for COD storefront
 
 ## Concurrency / orders

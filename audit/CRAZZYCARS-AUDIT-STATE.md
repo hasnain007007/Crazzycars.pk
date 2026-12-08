@@ -37,14 +37,18 @@ Updated: 2026-12-08 (UTC+5 session)
 - `5bdb5be` abandoned-cart count 401 + PostEx GET 405
 - Coolify bind localhost
 
+## Follow-up 2026-12-08 (product/vehicle subagent)
+
+Incorporated [Explore product/vehicle fitment](110f11ed-8127-49e4-ad72-7e09e0be0d42) into `03-PRODUCT-AND-VEHICLE-DATA.md` + DATA-002–009. No code/DB changes from that pass (risks need owner prioritization).
+
 ## Next exact actions
 
-1. Commit + push SEC-011 + audit doc updates to `origin/vps-test` (no manual Coolify trigger)
-2. Owner: approve Coolify deploy of pending SHAs
-3. Optional: Lighthouse lab, fitment normalize migration, panel Access, COD amount confirm, paid AI
+1. Owner: approve Coolify deploy of pending SHAs (`9ebb36c`, `e97388a`, `511c1b2`, …)
+2. Optional: Lighthouse lab, fitment normalize migration, tighten DATA-006 match rules, panel Access, COD confirm, paid AI
 
-## Outstanding (not blocking ship of SEC-011)
+## Outstanding (not blocking)
 
 - PERF-001 large HTML / RSC
 - SEO-002 FAQPage overuse spot-check
 - PAY-001 screenshot ≠ settlement (process)
+- DATA-002–009 catalog integrity (documented)

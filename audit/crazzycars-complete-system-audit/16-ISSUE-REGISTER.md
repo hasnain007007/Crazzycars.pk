@@ -4,6 +4,14 @@
 |----|-----|--------|-------------|----------|------------|----------|------|------|---------|
 | CX-001 | High | Storefront | `/cart` 308 to `/shop` | Live curl + next.config | Shopify leftover | Remove redirect | FIXED IN CODE | added | Owner deploy |
 | DATA-001 | Med | Catalog | fitmentType enum drift | Mongo aggregate | Legacy values | Widen enum; optional normalize | FIXED IN CODE | schema | Owner migrate? |
+| DATA-002 | Med | Catalog | Triple fitment stores can diverge | Code paths | CSV/seed vs admin sync | Harden sync; audit mixed docs | DOCUMENTED | — | Owner prioritize |
+| DATA-003 | Med | Catalog | isUniversal vs fitmentType drift | Defaults + dual checks | Dual flags | Single source of truth on save | DOCUMENTED | — | — |
+| DATA-004 | Med | Catalog | inventory.sku not unique | Schema indexes | No unique constraint | Optional unique / admin warn | DOCUMENTED | — | Owner decide |
+| DATA-005 | Low | Catalog | Orphan top-level `fitment` object | product-specs.mjs | Legacy field | Migrate reads to vehicleCompatibility | DOCUMENTED | — | — |
+| DATA-006 | Med | Catalog | Vehicle ID over-link via family prefix | syncCompatibleVehicles.js | Prefix+year heuristic | Tighten match rules | DOCUMENTED | — | Careful change |
+| DATA-007 | Low | Store | Slug heuristic multi-hit | resolveProductSlug.js | Prefix/shortest pick | Prefer exact+previousSlugs only | DOCUMENTED | — | — |
+| DATA-008 | Low | Catalog | CarCatalog vs legacy CarModel dual system | Models coexist | Migration incomplete | Prefer CarCatalog+Vehicle | DOCUMENTED | — | — |
+| DATA-009 | Med | Catalog | semi-universal query vs exception logic | productVehicleQuery vs matches | Ambiguous semantics | Owner define; align filters | DOCUMENTED | — | Owner decide |
 | SEC-002 | Med | Admin API | count soft-200 | Live 200 | Soft fail design | Return 401 | DEPLOYED | live | — |
 | SEC-003 | Low | Webhook | GET leaked env names | Live JSON | Debug GET | 405 | DEPLOYED | live | — |
 | SEC-004 | High | Infra | Coolify :8000 public | ss/curl | Docker publish | Bind 127.0.0.1 | LIVE | curl timeout | Compose upgrades may revert |
