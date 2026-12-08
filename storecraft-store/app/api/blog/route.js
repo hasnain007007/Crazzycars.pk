@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { dbConnect } from "@/lib/db";
 import BlogPost from "@/lib/models/BlogPost.model";
+import { resolveBlogCover } from "@/lib/blogCover";
 
 function escapeRegex(s) {
   return String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -39,7 +40,7 @@ export async function GET(request) {
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, 160),
-      featuredImage: p.featuredImage || { url: "", altText: "" },
+      featuredImage: resolveBlogCover(p),
       publishedAt: p.publishedAt || p.createdAt,
       categories: p.categories || [],
       tags: p.tags || [],

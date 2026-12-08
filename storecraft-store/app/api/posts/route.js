@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { dbConnect } from "@/lib/db";
 import BlogPost from "@/lib/models/BlogPost.model";
+import { resolveBlogCover } from "@/lib/blogCover";
 
 function escapeRegex(s) {
   return String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -56,23 +57,22 @@ export async function GET(req) {
     ]);
 
     const totalPages = Math.ceil(total / limit) || 1;
+    const withCover = (p) => ({
+      ...p,
+      featuredImage: resolveBlogCover({
+        ...p,
+        featuredImage: p.featuredImage?.url
+          ? p.featuredImage
+          : p.image
+            ? { url: p.image, altText: p.title || "" }
+            : p.featuredImage,
+      }),
+    });
     const normalizedPosts = posts.map((p) => ({
-      ...p,
+      ...withCover(p),
       id: p._id != null ? String(p._id) : undefined,
-      featuredImage: p.featuredImage?.url
-        ? p.featuredImage
-        : p.image
-          ? { url: p.image, altText: p.title || "" }
-          : { url: "", altText: "" },
     }));
-    const recentPosts = recentRaw.map((p) => ({
-      ...p,
-      featuredImage: p.featuredImage?.url
-        ? p.featuredImage
-        : p.image
-          ? { url: p.image, altText: p.title || "" }
-          : { url: "", altText: "" },
-    }));
+    const recentPosts = recentRaw.map(withCover);
 
     const categorySet = new Set();
     for (const post of allPublishedForCategories || []) {

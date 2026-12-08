@@ -3,6 +3,7 @@ import { dbConnect } from "@/lib/db";
 import BlogPost from "@/lib/models/BlogPost.model";
 import "@/lib/models/Product.model";
 import { sanitizeBlogHtml } from "@/lib/sanitizeHtml";
+import { resolveBlogCover } from "@/lib/blogCover";
 
 /**
  * Public blog post by slug (no auth). Increments views for published posts only.
@@ -41,7 +42,7 @@ export async function GET(_request, context) {
           slug: post.slug,
           excerpt: post.excerpt || "",
           content: sanitizeBlogHtml(post.content),
-          featuredImage: post.featuredImage || { url: "", altText: "" },
+          featuredImage: resolveBlogCover(post),
           publishedAt: post.publishedAt || post.createdAt,
           categories: post.categories || [],
           tags: post.tags || [],

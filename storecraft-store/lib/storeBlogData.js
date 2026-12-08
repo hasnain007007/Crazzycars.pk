@@ -7,6 +7,7 @@ import {
 } from "@/lib/scrubPolicyConflictCopy";
 import { isRedirectSourcePath } from "@/lib/deletedUrlRedirects.mjs";
 import { resolveOldBlogNewsPath } from "@/lib/oldBlogNewsRedirects.mjs";
+import { resolveBlogCover } from "@/lib/blogCover";
 
 function isBlogIndexEligible(slug) {
   const s = String(slug || "").trim();
@@ -27,7 +28,7 @@ function mapListPost(p) {
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 160),
-    featuredImage: p.featuredImage || { url: "", altText: "" },
+    featuredImage: resolveBlogCover(p),
     publishedAt: p.publishedAt || p.createdAt,
     categories: p.categories || [],
     tags: p.tags || [],
@@ -114,7 +115,7 @@ export async function loadBlogPostPageData(slugStr) {
       policyMeta?.excerpt ||
       scrubPolicyConflictPlain(post.excerpt || ""),
     content: sanitizeBlogHtml(post.content),
-    featuredImage: post.featuredImage || { url: "", altText: "" },
+    featuredImage: resolveBlogCover(post),
     publishedAt: post.publishedAt || post.createdAt,
     categories: post.categories || [],
     tags: post.tags || [],
@@ -143,7 +144,7 @@ export async function loadBlogPostPageData(slugStr) {
       id: p._id.toString(),
       title: p.title,
       slug: p.slug,
-      featuredImage: p.featuredImage || { url: "", altText: "" },
+      featuredImage: resolveBlogCover(p),
       publishedAt: p.publishedAt || p.createdAt,
       readTime: p.readTime || 1,
     }));

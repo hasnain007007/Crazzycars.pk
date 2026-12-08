@@ -6,6 +6,7 @@ import Category from "@/lib/models/Category.model";
 import BlogPost from "@/lib/models/BlogPost.model";
 import { serializeStoreProductSummary } from "@/lib/storeSerialize";
 import { WEBSITE_PRODUCT_FILTER } from "@/lib/productVisibility";
+import { resolveBlogCover } from "@/lib/blogCover";
 
 export async function GET() {
   try {
@@ -86,7 +87,7 @@ export async function GET() {
           title: p.title,
           slug: p.slug,
           excerpt: p.excerpt || "",
-          featuredImage: p.featuredImage || { url: "", altText: "" },
+          featuredImage: resolveBlogCover(p),
           publishedAt: p.publishedAt || p.createdAt,
           readTime: p.readTime || 1,
           categories: p.categories || [],
