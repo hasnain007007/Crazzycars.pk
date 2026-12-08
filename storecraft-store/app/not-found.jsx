@@ -13,8 +13,9 @@ import {
 } from "@/lib/suggestMissingProduct";
 
 export const metadata = {
-  title: "Wrong turn — find your part | CrazzyCars.pk",
-  description: "Search CrazzyCars.pk for car accessories, or browse shop and sale deals.",
+  title: "Find your part | CrazzyCars.pk",
+  description:
+    "Search CrazzyCars.pk for body kits, LEDs, mats and more — or browse shop categories with Cash on Delivery.",
   robots: ROBOTS_NOINDEX_FOLLOW,
   alternates: { canonical: null },
 };
