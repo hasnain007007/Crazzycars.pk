@@ -198,7 +198,11 @@ export async function sendTemplatedCustomerEmail(order, templateKey, settings, {
     );
     return { success: false, skipped: true, error: "No customer email" };
   }
-  const historyType = HISTORY_BY_KEY[templateKey];
+  // Status-update emails dedupe per status so webhook retries cannot re-spam (SHIP-002).
+  const historyType =
+    templateKey === "orderStatusUpdate"
+      ? `order_status_update:${String(order?.orderStatus || "").trim() || "unknown"}`
+      : HISTORY_BY_KEY[templateKey];
   if (!force && alreadySent(order, historyType)) {
     return { success: true, skipped: true, error: "Already sent" };
   }

@@ -95,9 +95,8 @@ export function getEnabledPakistaniMethods(methods) {
   return PAKISTANI_PAYMENT_METHOD_KEYS.filter((key) => {
     if (m[key]?.enabled !== true) return false;
     if (key === "cod") return true;
-    // Hide Easypaisa until the owner supplies a number; also hide empty bank rows.
-    if (key === "easypaisa") return hasPaymentAccountNumber(m[key]);
-    return true;
+    // All prepaid wallets/banks need payout details before storefront shows them (CHK-004).
+    return hasPaymentAccountNumber(m[key]);
   }).map((key) => ({
     key,
     ...m[key],

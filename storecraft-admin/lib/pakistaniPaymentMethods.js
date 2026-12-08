@@ -138,9 +138,18 @@ export function pakistaniPaymentMethodsSchemaFields() {
   };
 }
 
+function hasPaymentAccountNumber(method) {
+  return Boolean(String(method?.accountNumber || "").trim() || String(method?.iban || "").trim());
+}
+
+/** Storefront-visible methods — COD free; prepaid requires account/IBAN (CHK-004). */
 export function getEnabledPakistaniMethods(methods) {
   const m = normalizePakistaniPaymentMethods(methods);
-  return PAKISTANI_PAYMENT_METHOD_KEYS.filter((key) => m[key]?.enabled === true).map((key) => ({
+  return PAKISTANI_PAYMENT_METHOD_KEYS.filter((key) => {
+    if (m[key]?.enabled !== true) return false;
+    if (key === "cod") return true;
+    return hasPaymentAccountNumber(m[key]);
+  }).map((key) => ({
     key,
     ...m[key],
   }));

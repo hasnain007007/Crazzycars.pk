@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { formatYearRange, vehicleCompatibilityFromProduct } from "@/lib/vehicleCompatibility";
 import { carLinkForFitmentRow } from "@/lib/seo/carLinkMatch";
+import { customerFitmentLabel } from "@/lib/fitmentLabels";
 
 export function VehicleCompatibilitySection({ product, carLinks = [] }) {
   const vc = vehicleCompatibilityFromProduct(product);
   const [expanded, setExpanded] = useState(false);
   const links = Array.isArray(carLinks) ? carLinks : [];
+  const fitLabel = customerFitmentLabel(vc.fitmentType);
 
   if (vc.fitmentType === "universal") {
     return (
@@ -16,7 +18,7 @@ export function VehicleCompatibilitySection({ product, carLinks = [] }) {
         <h3 className="text-sm font-bold text-[#111111]">Vehicle Compatibility</h3>
         <p className="mt-2 flex items-center gap-2 text-sm text-emerald-700">
           <span aria-hidden>✅</span>
-          <span className="font-semibold">Universal Fit</span>
+          <span className="font-semibold">{fitLabel}</span>
         </p>
         <p className="mt-1 text-sm text-[#555555]">
           {vc.universalNote || "This product fits all car makes and models"}
@@ -32,7 +34,7 @@ export function VehicleCompatibilitySection({ product, carLinks = [] }) {
         <h3 className="text-sm font-bold text-[#111111]">Vehicle Compatibility</h3>
         <p className="mt-2 flex items-center gap-2 text-sm text-amber-800">
           <span aria-hidden>⚡</span>
-          <span className="font-semibold">Fits Most Cars</span>
+          <span className="font-semibold">{fitLabel}</span>
         </p>
         <p className="mt-1 text-sm text-[#555555]">{vc.universalNote}</p>
         {vc.vehicles.length ? (
@@ -83,6 +85,10 @@ export function VehicleCompatibilitySection({ product, carLinks = [] }) {
   return (
     <div className="rounded-lg border border-[#E5E5E5] bg-white p-4">
       <h3 className="text-sm font-bold text-[#111111]">Vehicle Compatibility</h3>
+      <p className="mt-2 flex items-center gap-2 text-sm text-emerald-800">
+        <span aria-hidden>✓</span>
+        <span className="font-semibold">{fitLabel}</span>
+      </p>
       <div className="mt-3 overflow-x-auto">
         <FitmentTable rows={rows} carLinks={links} />
       </div>

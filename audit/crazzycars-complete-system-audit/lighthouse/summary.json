@@ -1,0 +1,45 @@
+[
+  {
+    "page": "home",
+    "perf": 0.8,
+    "LCP": "1.6 s",
+    "CLS": "0.021",
+    "TTFB": "Root document took 190 ms",
+    "url": "https://crazzycars.pk/",
+    "formFactor": "mobile",
+    "tool": "lighthouse@12.2.1",
+    "measuredAt": "2026-12-08T19:56:00Z"
+  },
+  {
+    "page": "shop",
+    "perf": 0.95,
+    "LCP": "2.8 s",
+    "CLS": "0.023",
+    "TTFB": "Root document took 180 ms",
+    "url": "https://crazzycars.pk/shop"
+  },
+  {
+    "page": "pdp",
+    "perf": 0.96,
+    "LCP": "2.0 s",
+    "CLS": "0",
+    "TTFB": "Root document took 210 ms",
+    "url": "https://crazzycars.pk/civic-es-smooth-body-kit"
+  },
+  {
+    "page": "cart",
+    "perf": 0.89,
+    "LCP": "3.6 s",
+    "CLS": "0.021",
+    "TTFB": "Root document took 140 ms",
+    "url": "https://crazzycars.pk/cart"
+  },
+  {
+    "page": "checkout",
+    "perf": 0.94,
+    "LCP": "2.7 s",
+    "CLS": "0.002",
+    "TTFB": "Root document took 210 ms",
+    "url": "https://crazzycars.pk/checkout"
+  }
+]

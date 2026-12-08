@@ -121,6 +121,8 @@ const settingsSchema = new mongoose.Schema(
       postexAddressCode: { type: String, default: "" },
       autoCreateShipment: { type: Boolean, default: false },
       sendTrackingToCustomer: { type: Boolean, default: true },
+      /** When true + WHATSAPP_TRACKING_TEMPLATE set, PostEx/RC webhooks may send one Cloud API tracking template. Default off. */
+      autoWhatsAppTracking: { type: Boolean, default: false },
       trackingMessageTemplate: {
         type: String,
         default:

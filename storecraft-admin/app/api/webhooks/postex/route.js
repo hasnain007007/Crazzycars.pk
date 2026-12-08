@@ -14,7 +14,7 @@ import {
   RAW_PAYLOAD_LOG_LIMIT,
   POSTEX_WEBHOOK_HEADER,
   applyPostexStatusToOrder,
-  buildWhatsAppWouldNotify,
+  maybeSendTrackingWhatsApp,
   parsePostexWebhookPayload,
   verifyPostexWebhookSecret,
 } from "@/lib/postexWebhook";
@@ -150,7 +150,12 @@ export async function POST(request) {
       }
     }
 
-    const wa = buildWhatsAppWouldNotify(order, settingsDoc, parsed.orderStatus);
+    let wa = { wouldNotify: false };
+    try {
+      wa = await maybeSendTrackingWhatsApp(order, settingsDoc, parsed.orderStatus);
+    } catch (e) {
+      console.warn("[postex-webhook] WhatsApp:", e?.message || e);
+    }
 
     if (applied.codMarkedPaid) {
       await logActivity({
@@ -183,9 +188,11 @@ export async function POST(request) {
       });
     }
 
-    if (wa.wouldNotify) {
+    if (wa.sent) {
+      console.info("[postex-webhook] WhatsApp tracking sent:", order.orderNumber, wa.messageId);
+    } else if (wa.wouldNotify) {
       console.info(
-        "[postex-webhook] WhatsApp A dry-run (not sent):",
+        "[postex-webhook] WhatsApp tracking:",
         order.orderNumber,
         wa.reason,
         wa.preview?.slice(0, 200)

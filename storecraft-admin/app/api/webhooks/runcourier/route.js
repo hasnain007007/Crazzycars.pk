@@ -101,7 +101,7 @@ export async function POST(request) {
     if (!order) {
       await writeLog({
         ok: false,
-        httpStatus: 404,
+        httpStatus: 200,
         outcome: "order_not_found",
         trackingNumber: parsed.trackingNumber,
         orderReferenceNumber: parsed.orderReferenceNumber,
@@ -109,7 +109,12 @@ export async function POST(request) {
         rawPayload: storeRaw ? rawBody : null,
         error: "Order not found",
       });
-      return NextResponse.json({ success: false, error: "Order not found" }, { status: 404 });
+      // Ack 200 like PostEx so partners do not retry-storm unknown CNs (SHIP-003).
+      return NextResponse.json({
+        success: true,
+        matched: false,
+        message: "No matching order",
+      });
     }
 
     const prevStatus = order.orderStatus;

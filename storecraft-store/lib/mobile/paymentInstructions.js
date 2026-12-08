@@ -201,5 +201,10 @@ export function isPaymentMethodEnabled(method, settingsDoc) {
   const key = String(method || "cod").trim();
   if (!PAKISTANI_PAYMENT_METHOD_KEYS.includes(key)) return false;
   const pak = normalizePakistaniPaymentMethods(settingsDoc?.pakistaniPaymentMethods);
-  return pak[key]?.enabled === true;
+  if (pak[key]?.enabled !== true) return false;
+  if (key === "cod") return true;
+  const hasAcct =
+    Boolean(String(pak[key]?.accountNumber || "").trim()) ||
+    Boolean(String(pak[key]?.iban || "").trim());
+  return hasAcct;
 }

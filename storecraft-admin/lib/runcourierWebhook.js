@@ -74,9 +74,8 @@ export function isRunCourierDeliveredStatus(rawStatus) {
 }
 
 export function verifyRunCourierWebhookSecret(headerValue) {
-  const expected = String(
-    process.env.RUN_COURIER_WEBHOOK_SECRET || process.env.POSTEX_WEBHOOK_SECRET || ""
-  ).trim();
+  // No shared fallback to POSTEX_WEBHOOK_SECRET — rotate vendors independently (SHIP-001).
+  const expected = String(process.env.RUN_COURIER_WEBHOOK_SECRET || "").trim();
   if (!expected) {
     return { ok: false, error: "RUN_COURIER_WEBHOOK_SECRET is not configured" };
   }

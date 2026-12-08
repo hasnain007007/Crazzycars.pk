@@ -209,7 +209,7 @@ export function applyPostexStatusToOrder(order, parsed) {
   return { changed, codMarkedPaid, notes, mappedOrderStatus: mapped };
 }
 
-/** WhatsApp A: render template only — never send. */
+/** WhatsApp tracking preview + optional Cloud API send (CS-001). */
 export function buildWhatsAppWouldNotify(order, settings, postexStatus) {
   const courier = settings?.courier || {};
   if (courier.sendTrackingToCustomer === false) {
@@ -246,11 +246,63 @@ export function buildWhatsAppWouldNotify(order, settings, postexStatus) {
       .replace(/\{trackingNumber\}/g, tn);
   }
 
+  const auto = courier.autoWhatsAppTracking === true;
   return {
     wouldNotify: true,
     preview,
-    reason: "WhatsApp A dry-run (no provider send)",
+    auto,
+    reason: auto
+      ? "autoWhatsAppTracking enabled — send if Cloud template configured"
+      : "WhatsApp A dry-run (set courier.autoWhatsAppTracking + WHATSAPP_TRACKING_TEMPLATE to send)",
   };
+}
+
+/**
+ * Send at most one Cloud API tracking template per order when explicitly enabled.
+ * Never sends when autoWhatsAppTracking is false or template env is missing.
+ */
+export async function maybeSendTrackingWhatsApp(order, settings, postexStatus) {
+  const plan = buildWhatsAppWouldNotify(order, settings, postexStatus);
+  if (!plan.wouldNotify || !plan.auto) {
+    return { sent: false, ...plan };
+  }
+  if (order.whatsappNotified || order.tracking?.notifiedAt) {
+    return { sent: false, skipped: true, reason: "already notified" };
+  }
+  const { whatsappCloudConfig, buildTrackingNotifyPayload, sendWhatsAppTemplate } = await import(
+    "@/lib/whatsappCloud"
+  );
+  const cfg = whatsappCloudConfig();
+  if (!cfg.configured || !cfg.trackingTemplate) {
+    return {
+      sent: false,
+      ...plan,
+      reason: "Cloud API or WHATSAPP_TRACKING_TEMPLATE not configured — dry-run only",
+    };
+  }
+  const phone = String(order.customer?.phone || order.shippingAddress?.phone || "").replace(/\D/g, "");
+  if (phone.length < 10) {
+    return { sent: false, reason: "no customer phone" };
+  }
+  const payload = buildTrackingNotifyPayload({
+    toDigits: phone.startsWith("92") ? phone : `92${phone.replace(/^0/, "")}`,
+    name: order.customer?.name || order.shippingAddress?.name || "there",
+    orderNumber: order.orderNumber,
+    trackingNumber: order.trackingNumber || order.tracking?.number,
+  }, cfg);
+  if (!payload) return { sent: false, reason: "no tracking payload" };
+  const result = await sendWhatsAppTemplate(payload, cfg);
+  if (result.ok) {
+    order.whatsappNotified = true;
+    if (!order.tracking) order.tracking = {};
+    order.tracking.notifiedAt = new Date();
+    try {
+      await order.save();
+    } catch {
+      /* non-fatal */
+    }
+  }
+  return { sent: Boolean(result.ok), messageId: result.messageId, error: result.error, ...plan };
 }
 
 export { isCodPaymentMethod };

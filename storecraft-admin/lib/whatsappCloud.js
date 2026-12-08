@@ -26,9 +26,41 @@ export function whatsappCloudConfig() {
     token,
     phoneNumberId,
     template: String(process.env.WHATSAPP_CART_TEMPLATE || CART_TEMPLATE_DEFAULT).trim(),
+    trackingTemplate: String(process.env.WHATSAPP_TRACKING_TEMPLATE || "").trim(),
     lang: String(process.env.WHATSAPP_TEMPLATE_LANG || "en").trim(),
     version: String(process.env.WHATSAPP_GRAPH_VERSION || "v23.0").trim(),
     base: String(process.env.WHATSAPP_GRAPH_BASE || "https://graph.facebook.com").trim().replace(/\/$/, ""),
+  };
+}
+
+/**
+ * Optional shipping/tracking template (CS-001).
+ * Body vars: {{1}} name · {{2}} order number · {{3}} tracking number
+ * Requires Meta-approved template named by WHATSAPP_TRACKING_TEMPLATE.
+ */
+export function buildTrackingNotifyPayload(
+  { toDigits, name, orderNumber, trackingNumber },
+  cfg = whatsappCloudConfig()
+) {
+  if (!cfg.trackingTemplate) return null;
+  return {
+    messaging_product: "whatsapp",
+    to: String(toDigits || "").replace(/\D/g, ""),
+    type: "template",
+    template: {
+      name: cfg.trackingTemplate,
+      language: { code: cfg.lang },
+      components: [
+        {
+          type: "body",
+          parameters: [
+            { type: "text", text: cleanTemplateParam(name || "there", 40) },
+            { type: "text", text: cleanTemplateParam(orderNumber || "-", 40) },
+            { type: "text", text: cleanTemplateParam(trackingNumber || "-", 40) },
+          ],
+        },
+      ],
+    },
   };
 }
 

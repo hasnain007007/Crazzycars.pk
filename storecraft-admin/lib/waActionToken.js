@@ -1,12 +1,30 @@
 /**
  * Signed one-tap confirm/cancel links for admin WhatsApp alerts (no Business API poll).
+ * Prefer dedicated WA_ACTION_SECRET — never share JWT_SECRET in production.
  */
 import crypto from "node:crypto";
 
 const TTL_SEC = 60 * 60 * 48; // 48 hours — shorter window if the WhatsApp message is forwarded
 
+export function resolveWaActionSecret() {
+  const dedicated = String(process.env.WA_ACTION_SECRET || "").trim();
+  if (dedicated) return { key: dedicated, source: "WA_ACTION_SECRET" };
+  const jwt = String(process.env.JWT_SECRET || "").trim();
+  if (process.env.NODE_ENV === "production") {
+    // Soft fail open only if JWT present — log so ops can set WA_ACTION_SECRET.
+    if (jwt) {
+      console.warn(
+        "[wa-action] WA_ACTION_SECRET missing; falling back to JWT_SECRET (set a dedicated secret)"
+      );
+      return { key: jwt, source: "JWT_SECRET_FALLBACK" };
+    }
+    return { key: "", source: "missing" };
+  }
+  return { key: jwt, source: jwt ? "JWT_SECRET_FALLBACK" : "missing" };
+}
+
 function secret() {
-  return process.env.WA_ACTION_SECRET || process.env.JWT_SECRET || "";
+  return resolveWaActionSecret().key;
 }
 
 export function signWaActionToken(orderId, action) {

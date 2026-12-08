@@ -1,7 +1,6 @@
 /**
  * Resolve fitment table rows → Vehicle ObjectIds (for Shop by Car filters).
  */
-import Vehicle from "@/lib/models/Vehicle.model";
 
 export function overlapsYear(vehicle, yearFrom, yearTo) {
   const vFrom = Number(vehicle.yearFrom) || 0;
@@ -26,6 +25,7 @@ export async function resolveCompatibleVehicleIds(rows) {
   const list = Array.isArray(rows) ? rows.filter((r) => r && (r.make || r.model)) : [];
   if (!list.length) return [];
 
+  const Vehicle = (await import("@/lib/models/Vehicle.model")).default;
   const makes = [...new Set(list.map((r) => String(r.make || "").trim()).filter(Boolean))];
   const candidates = await Vehicle.find(
     makes.length ? { make: { $in: makes }, isActive: { $ne: false } } : { isActive: { $ne: false } }
@@ -53,13 +53,9 @@ export function matchCompatibleVehicleIds(list, candidates) {
     const matches = candidates.filter((v) => {
       if (String(v.make || "").trim().toLowerCase() !== make) return false;
       const vm = String(v.model || "").trim().toLowerCase();
-      if (vm === model) return overlapsYear(v, row.yearFrom, row.yearTo);
-      // Family match: "Corolla" row ↔ "Corolla Axio" vehicle, but not Cross
-      if (vm.startsWith(`${model} `) || vm.startsWith(`${model}(`)) {
-        if (model === "corolla" && vm.includes("cross")) return false;
-        return overlapsYear(v, row.yearFrom, row.yearTo);
-      }
-      return false;
+      // Exact model label only — no family prefix (Corolla ↛ Corolla Axio / Cross).
+      if (vm !== model) return false;
+      return overlapsYear(v, row.yearFrom, row.yearTo);
     });
 
     for (const m of matches) {
