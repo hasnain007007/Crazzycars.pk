@@ -88,8 +88,13 @@ export default function MobileBottomNav() {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-[8000] flex h-14 border-t bg-white md:hidden"
-      style={{ borderColor: "#E5E7EB", paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+      className="fixed bottom-0 left-0 right-0 z-[8000] flex min-h-14 border-t bg-white md:hidden"
+      style={{
+        borderColor: "#E5E7EB",
+        /* Safe-area is EXTRA height — do not crush icons inside a fixed h-14. */
+        height: "calc(3.5rem + env(safe-area-inset-bottom, 0px))",
+        paddingBottom: "env(safe-area-inset-bottom, 0px)",
+      }}
       aria-label="Mobile navigation"
     >
       {NAV.map((item) => {

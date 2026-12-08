@@ -553,7 +553,10 @@ export function CartDrawer() {
             </div>
 
             {/* 5–6. Pinned summary + sticky CTAs */}
-            <div className="shrink-0 border-t border-zinc-100 px-4 pb-1.5 pt-1.5 sm:px-5">
+            <div
+              className="shrink-0 border-t border-zinc-100 px-4 pt-1.5 sm:px-5"
+              style={{ paddingBottom: "calc(0.375rem + env(safe-area-inset-bottom, 0px))" }}
+            >
               <div className="space-y-0.5 pb-1.5 text-sm">
                 <div className="flex justify-between">
                   <span className="text-zinc-600">Subtotal ({items.length} items)</span>

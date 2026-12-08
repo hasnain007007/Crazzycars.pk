@@ -249,7 +249,7 @@ export function ProductCard({ product }) {
         <button
           type="button"
           onClick={toggleWish}
-          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 opacity-100 shadow-sm transition md:opacity-0 md:group-hover:opacity-100"
+          className="absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-full bg-white/90 opacity-100 shadow-sm transition md:h-8 md:w-8 md:opacity-0 md:group-hover:opacity-100"
           aria-label="Save to wishlist"
         >
           <span style={{ color: wish ? "#C41E1E" : "#6B7280", fontSize: 16 }}>{wish ? "♥" : "♡"}</span>
@@ -263,7 +263,7 @@ export function ProductCard({ product }) {
           <button
             type="button"
             onClick={addToCart}
-            className="absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full text-[16px] font-semibold leading-none text-white shadow-sm md:bottom-0 md:left-0 md:right-0 md:h-auto md:w-auto md:translate-y-full md:rounded-none md:py-2 md:text-xs md:opacity-0 md:shadow-none md:group-hover:translate-y-0 md:group-hover:opacity-100"
+            className="absolute bottom-1.5 right-1.5 flex h-11 w-11 items-center justify-center rounded-full text-[16px] font-semibold leading-none text-white shadow-sm md:bottom-0 md:left-0 md:right-0 md:h-auto md:w-auto md:translate-y-full md:rounded-none md:py-2 md:text-xs md:opacity-0 md:shadow-none md:group-hover:translate-y-0 md:group-hover:opacity-100"
             style={{ background: "#C41E1E" }}
           >
             {onBackorder ? "Order" : <span className="md:hidden">+</span>}

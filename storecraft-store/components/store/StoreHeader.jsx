@@ -596,7 +596,7 @@ export function StoreHeader({ initialCategoryTree = null }) {
       {/* Contact lives in site-wide AnnouncementBar (all pages). */}
       {/* Row 1 — main (above nav so search dropdown is never covered) */}
       <div className="relative z-[80] border-b bg-white" style={{ borderColor: "#E5E7EB" }}>
-        <div className="store-container store-header-row relative grid h-14 grid-cols-[72px_1fr_72px] items-center md:flex md:h-[72px] md:gap-4">
+        <div className="store-container store-header-row relative grid h-14 grid-cols-[48px_1fr_88px] items-center md:flex md:h-[72px] md:gap-4">
           <button
             type="button"
             className="relative z-[2] flex h-10 w-10 shrink-0 items-center justify-center justify-self-start md:hidden"
@@ -725,7 +725,7 @@ export function StoreHeader({ initialCategoryTree = null }) {
                     />
                     <button
                       type="submit"
-                      className="absolute right-1.5 top-1/2 z-[81] flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-white"
+                      className="absolute right-1 top-1/2 z-[81] flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-white"
                       style={{ background: "#C41E1E" }}
                       aria-label="Search"
                     >

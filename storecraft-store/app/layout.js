@@ -339,8 +339,11 @@ export default async function RootLayout({ children }) {
             </Suspense>
             <main className="flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">{children}</main>
             <Suspense fallback={null}>
-              {/* Footer fetches the tree client-side (header already seeds the shared cache). */}
-              <StoreFooter settings={settings} />
+              {/* Footer fetches the tree client-side (header already seeds the shared cache).
+                  Same bottom clearance as main so copyright/links clear the fixed mobile nav. */}
+              <div className="pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
+                <StoreFooter settings={settings} />
+              </div>
             </Suspense>
             <Suspense fallback={null}>
               <ClientOnlyWidgets />
