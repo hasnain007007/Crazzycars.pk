@@ -1,5 +1,5 @@
-import { permanentRedirect } from "next/navigation";
+import { CartPageView } from "@/components/store/CartPageView";
 
-export default function CartRedirect() {
-  permanentRedirect("/shop");
+export default function CartPage() {
+  return <CartPageView />;
 }

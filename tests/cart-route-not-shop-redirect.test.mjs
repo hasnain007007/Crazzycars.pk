@@ -6,14 +6,23 @@ import test from "node:test";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const nextConfig = readFileSync(join(root, "storecraft-store/next.config.mjs"), "utf8");
+const cartPage = readFileSync(join(root, "storecraft-store/app/cart/page.jsx"), "utf8");
+const cartView = readFileSync(
+  join(root, "storecraft-store/components/store/CartPageView.jsx"),
+  "utf8"
+);
 
 test("next.config does not permanently redirect /cart to /shop", () => {
-  // Block the Shopify leftover that hid the cart page (CX-001).
   assert.equal(/source:\s*["']\/cart["']/.test(nextConfig), false);
-  assert.equal(/destination:\s*["']\/shop["'][\s\S]{0,80}source:\s*["']\/cart["']/.test(nextConfig), false);
 });
 
-test("cart page module still exists", () => {
-  const page = readFileSync(join(root, "storecraft-store/app/cart/page.jsx"), "utf8");
-  assert.match(page, /cart/i);
+test("cart page does not permanentRedirect to /shop", () => {
+  assert.equal(/permanentRedirect\s*\(\s*["']\/shop["']\s*\)/.test(cartPage), false);
+  assert.match(cartPage, /CartPageView/);
+});
+
+test("CartPageView is a real cart UI with checkout link", () => {
+  assert.match(cartView, /useCart/);
+  assert.match(cartView, /\/checkout/);
+  assert.equal(/permanentRedirect/.test(cartView), false);
 });

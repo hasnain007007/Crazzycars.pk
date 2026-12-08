@@ -1,9 +1,9 @@
 import { ROBOTS_NOINDEX_NOFOLLOW } from "@/lib/seo/robotsMeta";
 
-/** /cart 308s to /shop; keep explicit noindex if HTML is ever served. */
+/** Dedicated cart page — noindex (transactional). Do not redirect to /shop. */
 export const metadata = {
   robots: ROBOTS_NOINDEX_NOFOLLOW,
-  title: "Your cart",
+  title: "Your cart | CrazzyCars.pk",
 };
 
 export default function CartLayout({ children }) {
