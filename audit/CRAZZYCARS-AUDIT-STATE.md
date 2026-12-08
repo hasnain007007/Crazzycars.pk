@@ -35,3 +35,9 @@ Audit phases 1–15 done. Controlled production release documented in `19`.
 
 - PERF-001, SEO-002, PAY-001 process, DATA-002–009, SHIP/CS/SEC-012+ documented
 - Stale OPS fingerprint note vs live `aef1004e2d04d2fc`
+
+## Recommendations pack (2026-12-09)
+
+Deployed `dfe1dbf`. See `20-RECOMMENDATIONS-IMPLEMENTATION.md`.
+Fitment migrate applied (3× vehicle-specific → specific).
+Lighthouse mobile summary in `lighthouse/summary.json`.
