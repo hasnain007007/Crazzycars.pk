@@ -17,6 +17,7 @@ import {
   LEGACY_WISHLIST_CHANGE_EVENT,
   LEGACY_WISHLIST_KEY,
   WISHLIST_CHANGE_EVENT,
+  WISHLIST_KEY,
   listenDualEvent,
   readJsonStorage,
 } from "@/lib/clientStorageKeys";
