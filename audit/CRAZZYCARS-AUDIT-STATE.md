@@ -13,18 +13,18 @@ Updated: 2026-12-08 (UTC+5 session)
 
 | Phase | Status |
 |-------|--------|
-| 1 Architecture discovery | IN PROGRESS → docs drafting |
-| 2 Frontend/CX | Evidence gathered (live probes) |
-| 3 Product/vehicle | Schema + read-only counts |
-| 4 Admin | Route inventory + prior security pass |
-| 5 Checkout/payments | Code map in progress (subagent) |
-| 6 Shipping/CS | Code map in progress (subagent) |
-| 7 SEO | Live robots/sitemap/PDP JSON-LD sampled |
-| 8 Performance | TTFB baselines measured |
-| 9 Security | Prior admin lock + new findings |
-| 10–13 | Drafting from evidence |
-| 14 Implementation | Cart redirect fix + fitment enum |
-| 15 Reports | Folder created; docs writing |
+| 1 Architecture discovery | DONE → `01-SYSTEM-ARCHITECTURE.md` |
+| 2 Frontend/CX | DONE → `02-…` + CX-001 fixed in code |
+| 3 Product/vehicle | DONE → `03-…` + DATA-001 enum fix |
+| 4 Admin | DONE → `04-…` |
+| 5 Checkout/payments | DONE → `05-…` (evidence-based; no policy invention) |
+| 6 Shipping/CS | DONE → `06-…` |
+| 7 SEO | DONE → `07-…` |
+| 8 Performance | DONE baseline → `08-…` (Lighthouse lab still follow-up) |
+| 9 Security | DONE → `09-…` |
+| 10–13 | DONE → `10`–`13` |
+| 14 Implementation | DONE local + test; deploy per owner |
+| 15 Reports | DONE → full `01`–`18` + `issues.json` |
 
 ## Serving tenant (CONFIRMED)
 
