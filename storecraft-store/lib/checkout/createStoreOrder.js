@@ -842,7 +842,9 @@ export async function createStoreOrderFromRequest(request, opts = {}) {
       hasBulky: cartHasBulky,
       shopPaidFreightOnly,
     });
-    shippingCost = roundRupees(rulesResult.shippingCost);
+    // Option/variant shippingPriceSurcharge was accumulated but historically dropped.
+    const surchargeTotal = roundRupees(totalSurcharge);
+    shippingCost = roundRupees(rulesResult.shippingCost + surchargeTotal);
     shippingMethod = shopPaidFreightOnly
       ? "Shop-paid freight (body kit)"
       : cartHasBulky
@@ -861,6 +863,9 @@ export async function createStoreOrderFromRequest(request, opts = {}) {
       statusNotes.push(
         `Bulky shipping floor Rs. ${shippingFloorPKR(true)} (charged Rs. ${shippingCost})`
       );
+    }
+    if (surchargeTotal > 0) {
+      statusNotes.push(`Option shipping surcharge Rs. ${surchargeTotal}`);
     }
     if (advancePaymentDiscount > 0) {
       statusNotes.push(

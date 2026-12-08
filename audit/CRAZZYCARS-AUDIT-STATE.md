@@ -55,3 +55,7 @@ Updated: 2026-12-08 (UTC+5 session)
 3. Pull subagent findings into 05/06
 4. Run local lint/tests for touched files
 5. Stop before production deploy — request owner approval
+
+## Follow-up 2026-12-08 (checkout subagent)
+
+Incorporated [Explore store checkout](6355018d-2dcb-4919-b949-ce1ae97c6cf9): implemented CHK-001/002/003 in code.

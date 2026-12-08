@@ -1,5 +1,5 @@
 /**
- * Idempotency keys for mobile order placement.
+ * Idempotency keys for order placement (mobile + web checkout scopes).
  * TTL: 24 hours. Unique on (key, scope).
  */
 import mongoose from "mongoose";

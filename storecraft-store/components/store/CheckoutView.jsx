@@ -917,9 +917,23 @@ export function CheckoutView() {
     return () => clearTimeout(t);
   }, [addr.country, addr.city, addr.state, items.length, totalWeightGrams, cartTotalAfterDiscount, calculateShipping]);
 
+  const lineShippingSurcharge = useMemo(
+    () =>
+      items.reduce(
+        (sum, x) =>
+          sum + (Number(x.shippingPriceSurcharge) || 0) * Math.max(1, Number(x.quantity) || 1),
+        0
+      ),
+    [items]
+  );
   const total = useMemo(
-    () => Math.max(0, Math.round((subtotal - totalDiscount + displayShippingCost) * 100) / 100),
-    [subtotal, totalDiscount, displayShippingCost]
+    () =>
+      Math.max(
+        0,
+        Math.round((subtotal - totalDiscount + displayShippingCost + lineShippingSurcharge) * 100) /
+          100
+      ),
+    [subtotal, totalDiscount, displayShippingCost, lineShippingSurcharge]
   );
   const totalWeightKg = useMemo(() => totalWeightGrams / 1000, [totalWeightGrams]);
 
@@ -945,7 +959,10 @@ export function CheckoutView() {
       return;
     }
 
-    if (storePayment.minimumOrderAmount > 0 && subtotal < storePayment.minimumOrderAmount) {
+    if (
+      storePayment.minimumOrderAmount > 0 &&
+      cartTotalAfterDiscount < storePayment.minimumOrderAmount
+    ) {
       toast.error(`Minimum order amount is ${formatPrice(storePayment.minimumOrderAmount)}`);
       return;
     }
@@ -967,9 +984,15 @@ export function CheckoutView() {
     }
     setSubmitting(true);
     try {
+      const idempotencyKey =
+        (typeof crypto !== "undefined" && crypto.randomUUID && crypto.randomUUID()) ||
+        `web-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       const res = await fetch("/api/checkout", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
         body: JSON.stringify({
           items: items.map((x) => ({
             productId: x.productId,
@@ -994,7 +1017,7 @@ export function CheckoutView() {
             phone: customer.phone,
             ...addr,
           },
-          shippingCost: displayShippingCost,
+          shippingCost: displayShippingCost + lineShippingSurcharge,
           shippingZone,
           totalWeight: totalWeightGrams,
           couponCode: couponCode.trim(),

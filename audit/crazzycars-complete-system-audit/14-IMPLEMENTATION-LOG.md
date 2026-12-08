@@ -20,3 +20,9 @@
 
 - `5bdb5be` abandoned-cart count 401 + PostEx GET 405
 - Coolify bind localhost (infra)
+
+## IMPL-003 — Web checkout idempotency + min order + surcharge
+
+- **Evidence:** [Explore store checkout](6355018d-2dcb-4919-b949-ce1ae97c6cf9)
+- **Files:** `app/api/checkout/route.js`, `lib/checkout/webCheckoutIdempotency.js`, `lib/checkout/createStoreOrder.js`, `components/store/CheckoutView.jsx`
+- **Status:** FIXED IN CODE · **DEPLOYED: NO** (await owner approval / Coolify)

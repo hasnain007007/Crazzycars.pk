@@ -10,3 +10,7 @@
 | PERF-001 | Med | Storefront | Large HTML | 250–400KB | RSC payload | Defer non-critical | PENDING | — | — |
 | PAY-001 | High | Ops | Screenshot≠settlement | Code/policy | Manual verify | Keep process; train staff | DOCUMENTED | — | — |
 | SEO-002 | Low | SEO | FAQPage overuse risk | PDP sample | Template FAQs | Spot-check | PENDING | — | — |
+| CHK-001 | High | Checkout | Web double-submit duplicates | Mobile has key; web did not | Missing Idempotency-Key | Add web idempotency | FIXED IN CODE | pending deploy | Owner deploy |
+| CHK-002 | Med | Checkout | Min order bypass via API | enforceMinOrder false on site | Intentional asymmetry | Enforce on server | FIXED IN CODE | pending deploy | Owner deploy |
+| CHK-003 | Med | Checkout | Option shipping surcharge dropped | totalSurcharge unused | Dead accumulate | Add to shippingCost | FIXED IN CODE | pending deploy | Owner deploy |
+| CHK-004 | Low | Settings | Prepaid enabled w/o account # | pakistaniPaymentMethods.js | Weak gate | Owner config / future gate | DOCUMENTED | — | — |
