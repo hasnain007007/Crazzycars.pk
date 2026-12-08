@@ -22,4 +22,12 @@
 | CHK-002 | Med | Checkout | Min order bypass via API | enforceMinOrder false on site | Intentional asymmetry | Enforce on server | FIXED IN CODE | pending deploy | Owner deploy |
 | CHK-003 | Med | Checkout | Option shipping surcharge dropped | totalSurcharge unused | Dead accumulate | Add to shippingCost | FIXED IN CODE | pending deploy | Owner deploy |
 | CHK-004 | Low | Settings | Prepaid enabled w/o account # | pakistaniPaymentMethods.js | Weak gate | Owner config / future gate | DOCUMENTED | — | — |
+| CHK-005 | Low | Cart | localStorage price vs DB at checkout | CartContext vs createStoreOrder | Client cache | Accept server authority; optional quote refresh | DOCUMENTED | — | — |
 | SEC-011 | High | Admin settings | Courier API keys in GET JSON | Code review / settings GET | Incomplete redaction | Mask + omit-blank PUT | FIXED IN CODE | unit | Owner deploy |
+| SEC-012 | Med | WA tokens | WA_ACTION_SECRET falls back to JWT_SECRET | waActionToken.js | Shared secret | Set dedicated WA_ACTION_SECRET | DOCUMENTED | — | Owner env |
+| SEC-013 | Med | Order Hub | Write token → staff JWT cookie | orderhub.js | Design | Keep long token; rotate | DOCUMENTED | — | — |
+| SEC-014 | Low | PostEx track | Login-only not canManageOrders | postex/track | Broad read | Capability gate | DOCUMENTED | — | — |
+| SHIP-001 | Med | Webhooks | RC accepts POSTEX_WEBHOOK_SECRET fallback | runcourierWebhook.js | Shared secret | Separate secrets always | DOCUMENTED | — | Owner env |
+| SHIP-002 | Med | Webhooks | Replay can re-send lifecycle email | webhook handlers | No event-id dedupe | Dedup by event id | DOCUMENTED | — | — |
+| SHIP-003 | Low | Webhooks | RC 404 vs PostEx 200 unknown CN | route handlers | Asymmetry | Align to 200 ack | DOCUMENTED | — | — |
+| CS-001 | Med | CS | PostEx WA tracking dry-run only | postexWebhook.js | No provider send | Keep manual or enable carefully | DOCUMENTED | — | Owner decide |

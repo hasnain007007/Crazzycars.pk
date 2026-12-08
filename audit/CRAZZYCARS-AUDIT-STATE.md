@@ -39,16 +39,18 @@ Updated: 2026-12-08 (UTC+5 session)
 
 ## Follow-up 2026-12-08 (product/vehicle subagent)
 
-Incorporated [Explore product/vehicle fitment](110f11ed-8127-49e4-ad72-7e09e0be0d42) into `03-PRODUCT-AND-VEHICLE-DATA.md` + DATA-002–009. No code/DB changes from that pass (risks need owner prioritization).
+Incorporated [Explore product/vehicle fitment](110f11ed-8127-49e4-ad72-7e09e0be0d42) into `03` + DATA-002–009.
+
+## Follow-up 2026-12-08 (checkout + courier subagents)
+
+- [Explore store checkout](6355018d-2dcb-4919-b949-ce1ae97c6cf9): CHK-001–003 already FIXED IN CODE; refreshed `05`; added CHK-005.
+- [Explore courier/admin security](43d7fc9f-3b2f-4c64-a528-082793b5f31d): SEC-011 already FIXED; refreshed `06`/`09` with SHIP-001–003, CS-001, SEC-012–014.
 
 ## Next exact actions
 
 1. Owner: approve Coolify deploy of pending SHAs (`9ebb36c`, `e97388a`, `511c1b2`, …)
-2. Optional: Lighthouse lab, fitment normalize migration, tighten DATA-006 match rules, panel Access, COD confirm, paid AI
+2. Optional: dedicated `WA_ACTION_SECRET` + separate RC webhook secret; Lighthouse; fitment normalize; DATA-006 tighten
 
 ## Outstanding (not blocking)
 
-- PERF-001 large HTML / RSC
-- SEO-002 FAQPage overuse spot-check
-- PAY-001 screenshot ≠ settlement (process)
-- DATA-002–009 catalog integrity (documented)
+- PERF-001, SEO-002, PAY-001, DATA-002–009, SHIP/CS/SEC-012+ (documented)

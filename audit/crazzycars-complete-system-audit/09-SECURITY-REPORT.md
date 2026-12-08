@@ -17,6 +17,9 @@
 | SEC-009 | Medium | Webhook/IDOR vigilance on signed wa-action tokens | Design uses HMAC; keep secrets rotated by owner |
 | SEC-010 | Info | npm audit shows dependency advisories in lockfiles | Track; no blind force upgrades |
 | SEC-011 | High | Admin `GET /api/settings` returned plaintext PostEx / Run Courier API keys to any logged-in role | FIXED IN CODE — redact + omit-blank PUT |
+| SEC-012 | Medium | `WA_ACTION_SECRET` falls back to `JWT_SECRET` | DOCUMENTED — set dedicated env |
+| SEC-013 | Medium | Order Hub write token mints staff cookie | DOCUMENTED — ops hygiene |
+| SEC-014 | Low | Some courier track APIs login-only | DOCUMENTED |
 
 ## SEC-011 detail
 

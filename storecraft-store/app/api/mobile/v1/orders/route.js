@@ -1,7 +1,7 @@
 /**
  * GET  /api/mobile/v1/orders — Bearer, own orders only, paginated (max 50).
  * POST /api/mobile/v1/orders — Place order (Idempotency-Key). Optional Bearer.
- * Enforces minimum order amount (enforceMinOrder:true) — web checkout unchanged.
+ * Enforces minimum order amount (enforceMinOrder:true); web site checkout does the same.
  * Maps web {success:false,error} to mobile { error: { code, message } }.
  */
 import { createHash } from "crypto";

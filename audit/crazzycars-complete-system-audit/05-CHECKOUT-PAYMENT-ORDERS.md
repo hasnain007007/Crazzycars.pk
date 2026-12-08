@@ -1,60 +1,47 @@
 # 05 — Checkout, Payment & Orders
 
-**Status:** DISCOVERED (code + policy pages); calculation unit tests exist in repo
+**Status:** DISCOVERED + FIXED IN CODE (CHK-001–003 awaiting deploy)  
+**Evidence:** [Explore store checkout](6355018d-2dcb-4919-b949-ce1ae97c6cf9)
 
 ## Customer journey (code)
 
-1. Cart (drawer + `/cart` page — see CX-001)
+1. Cart (`CartContext` localStorage `cart_items` + drawer + `/cart`)
 2. `/checkout` → `CheckoutView.jsx`
-3. `POST /api/checkout` creates order
-4. Success / confirmation views
-5. Advance payment / COD booking advance WhatsApp screenshot flow (policy pages)
+3. `POST /api/checkout` → `createStoreOrderFromRequest` (`orderSource: "site"`)
+4. Success / confirmation
+5. Advance / COD booking WhatsApp screenshot (manual staff verify — PAY-001)
+
+Mobile: `POST /api/mobile/v1/orders` + quote route share the same `createStoreOrder.js` math.
+
+## Checkout math (server authority)
+
+```
+total = Σ(DB unit prices × qty) − (coupon + prepaid% on non-COD) + MAX(zone(weight), floor 250|500|0) + option shipping surcharges
+COD advance = min(total, max(tier 300|600|1000, product % advances)); balance on delivery
+```
+
+- Client `unitPrice` is **not** trusted (`createStoreOrder.js`).
+- Zone quote ignores merchandise subtotal; floors from `config/store-policy.js`; body-kit-only freight can be Rs 0 (`shopPaidFreightOnly`).
+- Stock: pre-check then conditional `$inc` after `Order.create`; failure cancels order (409).
 
 ## Payment methods (CONFIRMED in code)
 
-- **COD** with booking-advance / percent-advance rules (`codAdvance`, shipping-advance tests)
-- **JazzCash** / **Easypaisa** keys in checkout UI
-- **Bank / Meezan** transfer (manual verification via screenshot — not automated bank API)
-- Body kits: COD blocked; prepaid required (FAQ + checkout eligibility)
+Keys: `cod`, `jazzcash`, `easypaisa`, `bankTransfer`, `hbl`, `meezan`, `ubl`.  
+`stripe` / `paypal` rejected on storefront (still in Order enum historically).  
+No JazzCash/bank webhooks — WhatsApp instructions + admin confirmation.
 
-## Protections observed
+## Issues
 
-- `IdempotencyKey` model present
-- Checkout characterization tests: `tests/checkout-characterization.test.js`
-- COD eligibility tests: `tests/cod-eligibility.test.ts`
-- Shipping advance tests: `tests/shipping-advance.test.js`
-
-## Risks / gaps
-
-| ID | Severity | Issue | Status |
-|----|----------|-------|--------|
-| PAY-001 | High | Payment screenshot ≠ automated settlement proof — relies on staff | DOCUMENTED — business process |
-| PAY-002 | Medium | Public settings API exposes announcement/footer payment labels (expected for storefront) | Informational |
-| ORD-001 | Medium | Need continued vigilance on duplicate submit (idempotency) under flaky mobile networks | Tests exist; monitor |
+| ID | Sev | Finding | Status |
+|----|-----|---------|--------|
+| CHK-001 | High | Web lacked Idempotency-Key (mobile had it) | FIXED IN CODE `e97388a` |
+| CHK-002 | Med | Web `enforceMinOrder: false` | FIXED IN CODE |
+| CHK-003 | Med | Option `shippingPriceSurcharge` not billed | FIXED IN CODE |
+| CHK-004 | Low | JazzCash/banks enable without account # (Easypaisa gated) | DOCUMENTED |
+| CHK-005 | Low | Cart localStorage prices can differ from DB until checkout | DOCUMENTED — server wins |
+| PAY-001 | High | Screenshot ≠ settlement | DOCUMENTED process |
+| ORD-001 | Low | Mobile network flaky retries | Mitigated by mobile + web idempotency (post-deploy) |
 
 ## Business policy
 
-Do not invent new COD amounts. Live policy pages `/cash-on-delivery` and `/advance-payment` are source of customer-facing truth; checkout must stay aligned (owner decision if conflict found).
-
-
-## Deep dive (subagent evidence)
-
-Source: [Explore store checkout](6355018d-2dcb-4919-b949-ce1ae97c6cf9)
-
-Canonical math in `lib/checkout/createStoreOrder.js`:
-
-```
-total = Σ(DB unit prices × qty) − (coupon + prepaid%) + MAX(zone, bulky floor 250|500|0) + option shipping surcharges
-COD advance = min(total, max(tier 300|600|1000, product % advances))
-```
-
-Payment keys in code: `cod`, `jazzcash`, `easypaisa`, `bankTransfer`, `hbl`, `meezan`, `ubl` (stripe/paypal rejected on storefront).
-
-### Issues from deep dive → implementation
-
-| ID | Finding | Action |
-|----|---------|--------|
-| CHK-001 | Web checkout lacked idempotency (mobile had it) | FIXED IN CODE — `Idempotency-Key` + `webCheckoutIdempotency.js` |
-| CHK-002 | `enforceMinOrder: false` on web API | FIXED IN CODE — now `true`; client min uses after-coupon |
-| CHK-003 | `totalSurcharge` never added to shipping | FIXED IN CODE — added to `shippingCost` + UI total |
-| CHK-004 | JazzCash/banks can enable without account details | DOCUMENTED — owner settings hygiene |
+Do not invent COD amounts. Live `/cash-on-delivery` and `/advance-payment` are customer-facing truth; conflicts → owner decision, leave config unchanged.
