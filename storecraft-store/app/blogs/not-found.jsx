@@ -1,37 +1,50 @@
 import Link from "next/link";
-import { CarStageScene } from "@/components/store/CarStageScene";
-import { ROBOTS_NOINDEX_FOLLOW } from "@/lib/seo/robotsMeta";
-
-export const metadata = {
-  title: "Article unavailable | CrazzyCars.pk",
-  robots: ROBOTS_NOINDEX_FOLLOW,
-};
 
 export default function BlogNotFound() {
   return (
-    <div className="lrx">
-      <div className="lrx__stage lrx__stage--css">
-        <div className="lrx__fallback lrx__fallback--solo">
-          <CarStageScene size="lg" caption="This story left the garage" />
-        </div>
-        <div className="lrx__vignette" aria-hidden="true" />
-      </div>
-      <div className="lrx__panel">
-        <p className="lrx__eyebrow">Blog</p>
-        <h1 className="lrx__title">This article is offline</h1>
-        <p className="lrx__blurb">
-          The guide you opened may have moved. Browse the latest fitment tips and install notes
-          instead.
-        </p>
-        <div className="lrx__body">
-          <div className="lrx__links">
-            <Link href="/blogs" className="lrx__primary">
-              Back to blog
-            </Link>
-            <Link href="/shop">Shop accessories</Link>
-          </div>
-        </div>
-      </div>
+    <div
+      style={{
+        textAlign: "center",
+        padding: "100px 24px",
+        maxWidth: 500,
+        margin: "0 auto",
+      }}
+    >
+      <div style={{ fontSize: 64, marginBottom: 16 }}>📝</div>
+      <h1
+        style={{
+          fontSize: 28,
+          fontWeight: 700,
+          color: "#E8E8E8",
+          marginBottom: 12,
+        }}
+      >
+        Blog Not Found
+      </h1>
+      <p
+        style={{
+          color: "#B0B0B0",
+          marginBottom: 28,
+          lineHeight: 1.6,
+        }}
+      >
+        The blog entry you are looking for does not exist or may have been removed.
+      </p>
+      <Link
+        href="/blogs"
+        style={{
+          display: "inline-block",
+          background: "#D4AF37",
+          color: "#0A0A0A",
+          padding: "12px 28px",
+          borderRadius: 50,
+          textDecoration: "none",
+          fontWeight: 600,
+          fontSize: 15,
+        }}
+      >
+        ← Back to Blog
+      </Link>
     </div>
   );
 }

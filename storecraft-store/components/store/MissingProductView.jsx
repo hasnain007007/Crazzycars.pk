@@ -2,7 +2,7 @@ import Link from "next/link";
 import { categoryHref } from "@/lib/categories";
 import { FAST_404_CATEGORIES } from "@/lib/missingProductHelpers";
 import { ServerProductCard } from "@/components/store/ServerProductCard";
-import { CarStageScene } from "@/components/store/CarStageScene";
+import { EmptyArt } from "@/components/store/EmptyArt";
 
 function whatsappUrl(message) {
   const digits = String(
@@ -22,9 +22,6 @@ function whatsappUrl(message) {
  * Copy avoids Soft-404 trigger phrases ("404", "not found", "does not exist")
  * because Next.js embeds this tree in every page's RSC flight payload.
  * `kind`: "missing" | "unavailable"
- *
- * Note: WebGL/three was removed from this route after it tripped app/error.jsx
- * on client hydration. CSS car stage stays (GPU-friendly, no route crash).
  */
 export function MissingProductView({
   kind = "missing",
@@ -54,72 +51,78 @@ export function MissingProductView({
     : whatsappUrl();
 
   return (
-    <div className="lrx">
-      <div className="lrx__stage lrx__stage--css">
-        <div className="lrx__fallback lrx__fallback--solo">
-          <CarStageScene
-            size="lg"
-            caption={
-              unavailable
-                ? "This lane is closed — pick another fitment"
-                : "Wrong turn? We’ll get you back on the road"
-            }
-          />
+    <section className="mx-auto flex min-h-[50vh] max-w-5xl flex-col items-center px-4 py-10 text-center md:px-6 md:py-16">
+      <EmptyArt variant="lost" size={170} className="mb-2" />
+      <p className="text-sm font-semibold uppercase tracking-widest text-red-700">
+        {unavailable ? "Unavailable" : "Quick help"}
+      </p>
+      <h1 className="mt-2 max-w-3xl text-2xl font-bold md:mt-3 md:text-4xl">{title}</h1>
+      <p className="mt-4 max-w-2xl text-gray-600">{blurb}</p>
+
+      <form action="/shop" method="get" className="mt-8 flex w-full max-w-md gap-2">
+        <input
+          type="search"
+          name="q"
+          placeholder="Search accessories"
+          className="min-w-0 flex-1 rounded border border-zinc-300 px-3 py-2 text-left"
+          aria-label="Search accessories"
+        />
+        <button type="submit" className="rounded bg-red-700 px-4 py-2 font-semibold text-white">
+          Search
+        </button>
+      </form>
+
+      {suggestions.length > 0 ? (
+        <div className="mt-10 w-full text-left">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
+            {unavailable ? "You might like these instead" : "You might be looking for"}
+          </h2>
+          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {suggestions.map((p) => (
+              <li key={p.id || p.slug}>
+                <ServerProductCard product={p} />
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="lrx__vignette" aria-hidden="true" />
-      </div>
+      ) : null}
 
-      <div className="lrx__panel">
-        <p className="lrx__eyebrow">{unavailable ? "Unavailable" : "Quick help"}</p>
-        <h1 className="lrx__title">{title}</h1>
-        <p className="lrx__blurb">{blurb}</p>
-
-        <div className="lrx__body">
-          <form action="/shop" method="get" className="lrx__search">
-            <input
-              type="search"
-              name="q"
-              placeholder="Search accessories"
-              aria-label="Search accessories"
-            />
-            <button type="submit">Search</button>
-          </form>
-
-          {suggestions.length > 0 ? (
-            <div className="lrx__block" data-reveal>
-              <h2>{unavailable ? "You might like these instead" : "You might be looking for"}</h2>
-              <ul className="lrx__grid">
-                {suggestions.map((p) => (
-                  <li key={p.id || p.slug}>
-                    <ServerProductCard product={p} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          {categories.length > 0 ? (
-            <div className="lrx__block lrx__block--cats" data-reveal>
-              <h2>Popular categories</h2>
-              <ul className="lrx__cats">
-                {categories.map((cat) => (
-                  <li key={cat.slug}>
-                    <Link href={categoryHref(cat.slug)}>{cat.name}</Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          <div className="lrx__links">
-            <Link href="/shop">Browse the shop</Link>
-            <Link href="/sale">View current deals</Link>
-            <a href={wa} target="_blank" rel="noopener noreferrer" className="lrx__wa">
-              Chat on WhatsApp
-            </a>
-          </div>
+      {categories.length > 0 ? (
+        <div className="mt-10 w-full max-w-lg text-left">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
+            Popular categories
+          </h2>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {categories.map((cat) => (
+              <li key={cat.slug}>
+                <Link
+                  href={categoryHref(cat.slug)}
+                  className="block rounded-lg border border-zinc-200 px-3 py-2 text-sm font-medium text-zinc-800 hover:border-red-700 hover:text-red-700"
+                >
+                  {cat.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
+      ) : null}
+
+      <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+        <Link href="/shop" className="text-sm font-semibold text-red-700 underline">
+          Browse the shop
+        </Link>
+        <Link href="/sale" className="text-sm font-semibold text-red-700 underline">
+          View current deals
+        </Link>
+        <a
+          href={wa}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-white"
+        >
+          Chat on WhatsApp
+        </a>
       </div>
-    </div>
+    </section>
   );
 }
