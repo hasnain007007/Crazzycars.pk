@@ -1423,7 +1423,17 @@ function CourierSettingsTab({ courier, onPatch, onSave }) {
           password
           value={courier.postexApiKey || ""}
           onChange={(v) => onPatch({ postexApiKey: v })}
+          placeholder={
+            courier.postexApiKeyConfigured
+              ? courier.postexApiKeyMasked || "Saved — leave blank to keep"
+              : "PostEx API token"
+          }
         />
+        {courier.postexApiKeyConfigured && !courier.postexApiKey ? (
+          <p className="text-xs text-slate-500 sm:col-span-2">
+            Key is saved. Leave blank to keep the current value, or enter a new key to replace it.
+          </p>
+        ) : null}
         <Field
           label="Test tracking number"
           value={courier.testTrackingNumber || ""}
@@ -1509,7 +1519,17 @@ function CourierSettingsTab({ courier, onPatch, onSave }) {
             password
             value={courier.runCourierApiKey || ""}
             onChange={(v) => onPatch({ runCourierApiKey: v })}
+            placeholder={
+              courier.runCourierApiKeyConfigured
+                ? courier.runCourierApiKeyMasked || "Saved — leave blank to keep"
+                : "UUID from portal Api Setting"
+            }
           />
+          {courier.runCourierApiKeyConfigured && !courier.runCourierApiKey ? (
+            <p className="text-xs text-slate-500 sm:col-span-2">
+              Key is saved. Leave blank to keep the current value, or enter a new key to replace it.
+            </p>
+          ) : null}
           <Field
             label="Client Code"
             value={courier.runCourierClientCode || ""}
@@ -1664,7 +1684,7 @@ function CourierSettingsTab({ courier, onPatch, onSave }) {
   );
 }
 
-function Field({ label, value, onChange, multiline, password, rows = 4 }) {
+function Field({ label, value, onChange, multiline, password, rows = 4, placeholder }) {
   return (
     <div>
       <label className="text-xs font-medium text-slate-600">{label}</label>
@@ -1673,6 +1693,7 @@ function Field({ label, value, onChange, multiline, password, rows = 4 }) {
           value={value}
           onChange={(e) => onChange(e.target.value)}
           rows={rows}
+          placeholder={placeholder}
           className="mt-1 min-h-[6rem] w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words dark:border-slate-600 dark:bg-slate-800"
         />
       ) : (
@@ -1680,6 +1701,7 @@ function Field({ label, value, onChange, multiline, password, rows = 4 }) {
           type={password ? "password" : "text"}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
           className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800"
         />
       )}

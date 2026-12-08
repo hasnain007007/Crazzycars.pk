@@ -14,6 +14,13 @@
 - Logs: `PostexWebhookLog`, `RunCourierWebhookLog`
 - GET discovery disabled for PostEx (405) after security harden
 
+## Credential handling (SEC-011)
+
+- Admin settings previously returned PostEx / Run Courier API keys in plaintext to any logged-in admin session.
+- **Fix (local):** GET responses mask keys; PUT ignores blank key fields so saving other courier options does not clear secrets.
+- Booking/track server paths still read keys from Mongo/env — only the settings JSON response changed.
+- **DEPLOYED: NO** until owner approves Coolify release.
+
 ## Customer service channels
 
 - WhatsApp (`wa.me` links, order wa-action signed tokens)

@@ -7,7 +7,12 @@ import Settings, { SETTINGS_SINGLETON_KEY } from "@/lib/models/Settings.model";
 import { requestIp } from "@/lib/requestIp";
 import { revalidateStorefront } from "@/lib/revalidateStorefront";
 import { sanitizeSettingsDocument } from "@/lib/sanitizeForeignBrand";
-import { omitBlankPaymentSecrets, omitBlankSeoSecrets, redactSettingsSecrets } from "@/lib/redactSettingsSecrets";
+import {
+  omitBlankCourierSecrets,
+  omitBlankPaymentSecrets,
+  omitBlankSeoSecrets,
+  redactSettingsSecrets,
+} from "@/lib/redactSettingsSecrets";
 
 function mergeNested(target, patch) {
   if (!patch || typeof patch !== "object") return;
@@ -131,7 +136,7 @@ export async function PUT(request) {
     }
     if (body.courier !== undefined) {
       if (!doc.courier) doc.set("courier", {});
-      mergeNested(doc.courier, body.courier);
+      mergeNested(doc.courier, omitBlankCourierSecrets(body.courier));
       doc.markModified("courier");
     }
     if (body.seo !== undefined && body.seo !== null && typeof body.seo === "object") {

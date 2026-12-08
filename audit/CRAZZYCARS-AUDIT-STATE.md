@@ -13,17 +13,8 @@ Updated: 2026-12-08 (UTC+5 session)
 
 | Phase | Status |
 |-------|--------|
-| 1 Architecture discovery | DONE → `01-SYSTEM-ARCHITECTURE.md` |
-| 2 Frontend/CX | DONE → `02-…` + CX-001 fixed in code |
-| 3 Product/vehicle | DONE → `03-…` + DATA-001 enum fix |
-| 4 Admin | DONE → `04-…` |
-| 5 Checkout/payments | DONE → `05-…` (evidence-based; no policy invention) |
-| 6 Shipping/CS | DONE → `06-…` |
-| 7 SEO | DONE → `07-…` |
-| 8 Performance | DONE baseline → `08-…` (Lighthouse lab still follow-up) |
-| 9 Security | DONE → `09-…` |
-| 10–13 | DONE → `10`–`13` |
-| 14 Implementation | DONE local + test; deploy per owner |
+| 1–13 Discovery + module audits | DONE → `01`–`13` |
+| 14 Implementation | DONE local (IMPL-001–004) |
 | 15 Reports | DONE → full `01`–`18` + `issues.json` |
 
 ## Serving tenant (CONFIRMED)
@@ -32,30 +23,28 @@ Updated: 2026-12-08 (UTC+5 session)
 - Admin: `https://admin.crazzycars.pk` → Docker `crazzycars-admin`
 - Coolify panel: `https://panel.crazzycars.pk` (localhost-bound :8000)
 - Mongo: `sialkot-mongo` DB `crazzycars_motorsports` (URI masked)
-- Branch: `vps-test` @ `5bdb5be` (pre-audit HEAD)
+- Branch: `vps-test`
 
-## Read-only DB snapshot (2026-12-08)
+## Code changes this audit (local, awaiting owner deploy)
 
-- products 864 (active 806, draft 53, inactive 5)
-- orders 766, customers 472, categories 84
-- carcatalogs 17 makes, vehicles 101, users 5 (admin)
-- reviews 1175, cartsessions 480, blogposts 42
-- dup articleNo groups: 0; dup slug groups: 0; active with no images: 0
-- fitmentType mix includes legacy values outside old schema enum
+1. IMPL-001 — Remove `/cart` → `/shop` redirect
+2. IMPL-002 — Widen Product `fitmentType` enum
+3. IMPL-003 — Web checkout idempotency + enforce min order + bill option surcharge (`e97388a` lineage)
+4. IMPL-004 — Redact PostEx / Run Courier API keys on admin settings GET; omit-blank on PUT (SEC-011)
 
-## Code changes this audit (local)
+## Already deployed (pre- / early-audit)
 
-1. Remove `next.config` permanent redirect `/cart` → `/shop` (CONFIRMED DEFECT)
-2. Expand Product `vehicleCompatibility.fitmentType` enum to include `vehicle-specific`, `unverified`
+- `5bdb5be` abandoned-cart count 401 + PostEx GET 405
+- Coolify bind localhost
 
 ## Next exact actions
 
-1. Finish report set 01–18
-2. Add regression test for `/cart` not redirecting to `/shop`
-3. Pull subagent findings into 05/06
-4. Run local lint/tests for touched files
-5. Stop before production deploy — request owner approval
+1. Commit + push SEC-011 + audit doc updates to `origin/vps-test` (no manual Coolify trigger)
+2. Owner: approve Coolify deploy of pending SHAs
+3. Optional: Lighthouse lab, fitment normalize migration, panel Access, COD amount confirm, paid AI
 
-## Follow-up 2026-12-08 (checkout subagent)
+## Outstanding (not blocking ship of SEC-011)
 
-Incorporated [Explore store checkout](6355018d-2dcb-4919-b949-ce1ae97c6cf9): implemented CHK-001/002/003 in code.
+- PERF-001 large HTML / RSC
+- SEO-002 FAQPage overuse spot-check
+- PAY-001 screenshot ≠ settlement (process)

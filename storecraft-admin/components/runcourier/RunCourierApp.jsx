@@ -200,6 +200,8 @@ export default function RunCourierApp() {
   const [settingsForm, setSettingsForm] = useState({
     runCourierEnabled: true,
     runCourierApiKey: "",
+    runCourierApiKeyConfigured: false,
+    runCourierApiKeyMasked: "",
     runCourierClientCode: "",
     runCourierProfileId: "",
     runCourierBaseUrl: "https://portal.runcourier.com",
@@ -373,6 +375,8 @@ export default function RunCourierApp() {
       setSettingsForm({
         runCourierEnabled: c.runCourierEnabled !== false,
         runCourierApiKey: c.runCourierApiKey || "",
+        runCourierApiKeyConfigured: Boolean(c.runCourierApiKeyConfigured),
+        runCourierApiKeyMasked: c.runCourierApiKeyMasked || "",
         runCourierClientCode: c.runCourierClientCode || "",
         runCourierProfileId: c.runCourierProfileId || "",
         runCourierBaseUrl: c.runCourierBaseUrl || "https://portal.runcourier.com",
@@ -1366,7 +1370,12 @@ export default function RunCourierApp() {
               className="mt-1 w-full rounded border px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800"
               value={settingsForm.runCourierApiKey}
               onChange={(e) => patchSettings({ runCourierApiKey: e.target.value })}
-              placeholder="UUID from portal Api Setting"
+              placeholder={
+                settingsForm.runCourierApiKeyConfigured
+                  ? settingsForm.runCourierApiKeyMasked || "Saved — leave blank to keep"
+                  : "UUID from portal Api Setting"
+              }
+              autoComplete="off"
             />
           </label>
 

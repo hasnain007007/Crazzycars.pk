@@ -27,6 +27,10 @@ Product/catalog, categories, car-catalog, product-options, orders, customers, in
 - SEC-ADMIN-002: PostEx webhook GET no longer leaks secret header names (`5bdb5be`)
 - SEC-INFRA-001: Coolify UI bound to 127.0.0.1:8000; use panel HTTPS
 
+### Fixes in code (awaiting owner deploy)
+
+- SEC-011: Courier API keys redacted on settings GET; blank PUT preserves existing keys (Settings / PostEx / Run Courier UIs updated)
+
 ## Usability opportunities (not implemented)
 
 - Faster bulk fitment editing

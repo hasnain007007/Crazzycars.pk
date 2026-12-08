@@ -14,3 +14,4 @@
 | CHK-002 | Med | Checkout | Min order bypass via API | enforceMinOrder false on site | Intentional asymmetry | Enforce on server | FIXED IN CODE | pending deploy | Owner deploy |
 | CHK-003 | Med | Checkout | Option shipping surcharge dropped | totalSurcharge unused | Dead accumulate | Add to shippingCost | FIXED IN CODE | pending deploy | Owner deploy |
 | CHK-004 | Low | Settings | Prepaid enabled w/o account # | pakistaniPaymentMethods.js | Weak gate | Owner config / future gate | DOCUMENTED | — | — |
+| SEC-011 | High | Admin settings | Courier API keys in GET JSON | Code review / settings GET | Incomplete redaction | Mask + omit-blank PUT | FIXED IN CODE | unit | Owner deploy |

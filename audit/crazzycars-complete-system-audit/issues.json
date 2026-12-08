@@ -6,8 +6,13 @@
     {"id":"SEC-002","severity":"medium","status":"deployed","sha":"5bdb5be"},
     {"id":"SEC-003","severity":"low","status":"deployed","sha":"5bdb5be"},
     {"id":"SEC-004","severity":"high","status":"live_infra"},
+    {"id":"SEC-011","severity":"high","status":"fixed_in_code","deployed":false,"module":"admin_settings"},
     {"id":"PERF-001","severity":"medium","status":"pending"},
     {"id":"PAY-001","severity":"high","status":"documented"},
-    {"id":"SEO-002","severity":"low","status":"pending"}
+    {"id":"SEO-002","severity":"low","status":"pending"},
+    {"id":"CHK-001","severity":"high","status":"fixed_in_code","deployed":false},
+    {"id":"CHK-002","severity":"medium","status":"fixed_in_code","deployed":false},
+    {"id":"CHK-003","severity":"medium","status":"fixed_in_code","deployed":false},
+    {"id":"CHK-004","severity":"low","status":"documented"}
   ]
 }

@@ -16,6 +16,16 @@
 | SEC-008 | Low | `/api/test-email` disabled in production | OK |
 | SEC-009 | Medium | Webhook/IDOR vigilance on signed wa-action tokens | Design uses HMAC; keep secrets rotated by owner |
 | SEC-010 | Info | npm audit shows dependency advisories in lockfiles | Track; no blind force upgrades |
+| SEC-011 | High | Admin `GET /api/settings` returned plaintext PostEx / Run Courier API keys to any logged-in role | FIXED IN CODE — redact + omit-blank PUT |
+
+## SEC-011 detail
+
+- **Evidence:** Authenticated GET `/api/settings` serialized `courier.postexApiKey` and `courier.runCourierApiKey` in full; Meta CAPI was already masked.
+- **Root cause:** `redactSettingsSecrets` covered payment leftovers + CAPI only; courier secrets omitted.
+- **Fix:** Mask courier keys on GET (`postexApiKeyConfigured` / masked hint); `omitBlankCourierSecrets` on PUT so blank UI fields do not wipe stored keys; Settings / PostEx / RunCourier UIs show “leave blank to keep”.
+- **Files:** `storecraft-admin/lib/redactSettingsSecrets.js`, `app/api/settings/route.js`, Settings/Postex/RunCourier components
+- **Tests:** `storecraft-admin/tests/redactSettingsSecrets.test.mjs`
+- **Status:** FIXED IN CODE · **DEPLOYED: NO** (owner approval)
 
 ## Customer isolation
 

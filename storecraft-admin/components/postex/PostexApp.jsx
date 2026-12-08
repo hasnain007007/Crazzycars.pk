@@ -278,7 +278,11 @@ export default function PostexApp() {
 }
 
 function DashboardTab({ courier, onGo }) {
-  const configured = Boolean(courier.postexApiKey || courier.postexAddressCode);
+  const configured = Boolean(
+    courier.postexApiKey ||
+      courier.postexApiKeyConfigured ||
+      courier.postexAddressCode
+  );
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
@@ -1437,7 +1441,13 @@ function SettingsTab({ courier, settings, setSettings, onToast }) {
           className="mt-1 w-full rounded border px-3 py-2 text-sm"
           value={form.postexApiKey}
           onChange={(e) => setForm((f) => ({ ...f, postexApiKey: e.target.value }))}
-          placeholder="PostEx API token"
+          placeholder={
+            courier.postexApiKeyConfigured
+              ? courier.postexApiKeyMasked || "Saved — leave blank to keep"
+              : "PostEx API token"
+          }
+          type="password"
+          autoComplete="off"
         />
       </label>
       <div>

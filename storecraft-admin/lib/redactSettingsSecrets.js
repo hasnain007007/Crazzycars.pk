@@ -1,8 +1,19 @@
 /**
- * Drop retired card-processor blobs from settings JSON.
+ * Drop retired card-processor blobs and mask live secrets from settings JSON.
  * Mongo may still hold leftover Stripe/PayPal keys; they must never serialize.
  * Apply only on the way out — never mutate the saved document with this.
  */
+
+function maskSecret(value) {
+  const t = String(value || "");
+  if (!t) return { empty: true, masked: "", configured: false };
+  return {
+    empty: false,
+    masked: t.length > 8 ? `••••${t.slice(-4)}` : "••••",
+    configured: true,
+  };
+}
+
 export function redactSettingsSecrets(raw) {
   if (!raw || typeof raw !== "object") return raw;
   const clone = JSON.parse(JSON.stringify(raw));
@@ -20,6 +31,25 @@ export function redactSettingsSecrets(raw) {
     clone.seo.metaCapiAccessTokenMasked = t.length > 8 ? `••••${t.slice(-4)}` : "••••";
     clone.seo.metaCapiAccessToken = "";
     clone.seo.metaCapiConfigured = true;
+  }
+  // Courier API keys — any logged-in role can GET /api/settings; never return plaintext keys.
+  if (clone.courier && typeof clone.courier === "object") {
+    const postex = maskSecret(clone.courier.postexApiKey);
+    if (!postex.empty) {
+      clone.courier.postexApiKeyMasked = postex.masked;
+      clone.courier.postexApiKeyConfigured = true;
+      clone.courier.postexApiKey = "";
+    } else {
+      clone.courier.postexApiKeyConfigured = false;
+    }
+    const rc = maskSecret(clone.courier.runCourierApiKey);
+    if (!rc.empty) {
+      clone.courier.runCourierApiKeyMasked = rc.masked;
+      clone.courier.runCourierApiKeyConfigured = true;
+      clone.courier.runCourierApiKey = "";
+    } else {
+      clone.courier.runCourierApiKeyConfigured = false;
+    }
   }
   return clone;
 }
@@ -46,5 +76,22 @@ export function omitBlankSeoSecrets(seo) {
   }
   delete next.metaCapiAccessTokenMasked;
   delete next.metaCapiConfigured;
+  return next;
+}
+
+/** Keep existing courier API keys when UI sends blank (masked) values. */
+export function omitBlankCourierSecrets(courier) {
+  if (!courier || typeof courier !== "object") return courier;
+  const next = { ...courier };
+  if (!String(next.postexApiKey || "").trim()) {
+    delete next.postexApiKey;
+  }
+  if (!String(next.runCourierApiKey || "").trim()) {
+    delete next.runCourierApiKey;
+  }
+  delete next.postexApiKeyMasked;
+  delete next.postexApiKeyConfigured;
+  delete next.runCourierApiKeyMasked;
+  delete next.runCourierApiKeyConfigured;
   return next;
 }

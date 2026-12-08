@@ -16,12 +16,14 @@ CrazzyCars.pk is a **mature custom Next.js + MongoDB** dual-app platform (store 
 | Coolify :8000 exposure | FIXED (infra) + LIVE VERIFIED unreachable |
 | DB duplicate SKU/slug | DISCOVERED clean (read-only) |
 | Lighthouse CWV | NOT YET MEASURED in lab |
-| Production deploy of IMPL-001/002 | OWNER APPROVAL REQUIRED |
+| Production deploy of IMPL-001–004 | OWNER APPROVAL REQUIRED |
+| Courier API keys on settings GET (SEC-011) | CONFIRMED DEFECT → FIXED IN CODE |
+| Web checkout idempotency / min order / surcharge | FIXED IN CODE |
 | Payment screenshot = paid | BUSINESS PROCESS (not auto) |
 
 ## Top priorities for owner
 
-1. Approve deploy of cart-route fix (customer-facing)
+1. Approve deploy of cart + checkout + courier-key redaction (IMPL-001–004)
 2. Decide fitment label taxonomy (map Exact Fit etc. if desired)
 3. Optional: Cloudflare Access on `panel.crazzycars.pk`
 4. Schedule Lighthouse mobile lab on home/shop/PDP/checkout
