@@ -18,7 +18,7 @@ function whatsappUrl(message) {
 }
 
 /**
- * Shared empty/discontinued landing — cinematic 3D road stage + recovery CTAs.
+ * Shared empty/discontinued landing — full immersive 3D road stage + glass recovery panel.
  * Copy avoids Soft-404 trigger phrases ("404", "not found", "does not exist")
  * because Next.js embeds this tree in every page's RSC flight payload.
  * `kind`: "missing" | "unavailable"
@@ -51,16 +51,20 @@ export function MissingProductView({
     : whatsappUrl();
 
   return (
-    <section className="lrx-page">
-      <div className="lrx-hero">
+    <section className="lrx">
+      <div className="lrx__stage">
         <LostRoadExperience />
-        <div className="lrx-hero__copy">
-          <p className="lrx-eyebrow ccs-page__eyebrow">
-            {unavailable ? "Unavailable" : "CrazzyCars.pk"}
-          </p>
-          <h1 className="lrx-title ccs-page__title">{title}</h1>
-          <p className="lrx-blurb ccs-page__blurb">{blurb}</p>
-          <form action="/shop" method="get" className="lrx-search ccs-page__search">
+      </div>
+
+      <div className="lrx__panel">
+        <p className="lrx__eyebrow">
+          {unavailable ? "Unavailable" : "CrazzyCars.pk"}
+        </p>
+        <h1 className="lrx__title">{title}</h1>
+        <p className="lrx__blurb">{blurb}</p>
+
+        <div className="lrx__body">
+          <form action="/shop" method="get" className="lrx__search">
             <input
               type="search"
               name="q"
@@ -69,32 +73,24 @@ export function MissingProductView({
             />
             <button type="submit">Search</button>
           </form>
-          <div className="lrx-cta-row">
-            <Link href="/shop" className="lrx-btn lrx-btn--primary">
+
+          <div className="lrx__links">
+            <Link href="/shop" className="lrx__primary">
               Browse the shop
             </Link>
-            <Link href="/sale" className="lrx-btn lrx-btn--ghost">
-              View deals
-            </Link>
-            <a
-              href={wa}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="lrx-btn lrx-btn--wa"
-            >
+            <Link href="/sale">View deals</Link>
+            <a href={wa} target="_blank" rel="noopener noreferrer" className="lrx__wa">
               WhatsApp help
             </a>
           </div>
         </div>
-      </div>
 
-      <div className="lrx-panel">
         {suggestions.length > 0 ? (
-          <div className="lrx-block">
+          <div className="lrx__block">
             <h2>
               {unavailable ? "You might like these instead" : "You might be looking for"}
             </h2>
-            <ul className="lrx-suggest-grid">
+            <ul className="lrx__grid">
               {suggestions.map((p) => (
                 <li key={p.id || p.slug}>
                   <ServerProductCard product={p} />
@@ -105,9 +101,9 @@ export function MissingProductView({
         ) : null}
 
         {categories.length > 0 ? (
-          <div className="lrx-block">
+          <div className="lrx__block lrx__block--cats">
             <h2>Popular categories</h2>
-            <ul className="lrx-cat-grid">
+            <ul className="lrx__cats">
               {categories.map((cat) => (
                 <li key={cat.slug}>
                   <Link href={categoryHref(cat.slug)}>{cat.name}</Link>
@@ -120,3 +116,5 @@ export function MissingProductView({
     </section>
   );
 }
+
+export default MissingProductView;

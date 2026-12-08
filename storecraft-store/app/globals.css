@@ -8725,298 +8725,91 @@ html[data-lite="1"] .ccs__shadow {
   animation: none !important;
 }
 
-/* ===== LOST ROAD EXPERIENCE (miss / empty cinematic page) ===== */
-.lrx-page {
-  position: relative;
-  width: 100%;
-  background: #07090e;
-  color: #f8fafc;
-}
-.lrx-hero {
-  position: relative;
-  isolation: isolate;
-  min-height: min(78vh, 720px);
-  display: grid;
-  align-items: end;
-  overflow: hidden;
-  background:
-    radial-gradient(90% 70% at 70% 10%, rgba(196, 30, 30, 0.28), transparent 55%),
-    linear-gradient(180deg, #0a0c12 0%, #07090e 100%);
-}
-.lrx-stage {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-}
-.lrx-canvas,
-.lrx-fallback,
-.lrx-fallback .ccs__stage {
-  width: 100%;
-  height: 100%;
-}
-.lrx-fallback {
-  max-width: none;
-  height: 100%;
-  margin: 0;
-}
-.lrx-stage__vignette {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, rgba(7, 9, 14, 0.05) 0%, rgba(7, 9, 14, 0.12) 40%, rgba(7, 9, 14, 0.78) 100%),
-    radial-gradient(70% 55% at 50% 35%, transparent 35%, rgba(7, 9, 14, 0.35) 100%);
-}
-.lrx-hero__copy {
-  position: relative;
-  z-index: 2;
-  width: min(720px, calc(100% - 2rem));
-  margin: 0 auto;
-  padding: 48px 0 36px;
-  text-align: center;
-}
-.lrx-eyebrow {
-  margin: 0 0 10px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #fca5a5;
-}
-.lrx-title {
-  margin: 0;
-  font-family: var(--font-heading), Rajdhani, sans-serif;
-  font-size: clamp(2rem, 6vw, 3.4rem);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  color: #fff;
-  text-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
-}
-.lrx-blurb {
-  margin: 14px auto 0;
-  max-width: 38ch;
-  font-size: 15px;
-  line-height: 1.55;
-  color: rgba(248, 250, 252, 0.78);
-}
-.lrx-search {
-  margin: 22px auto 0;
-  display: flex;
-  width: min(100%, 440px);
-  gap: 8px;
-}
-.lrx-search input {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 48px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 10px;
-  padding: 0 14px;
-  background: rgba(15, 17, 23, 0.72);
-  color: #fff;
-  font-size: 15px;
-  outline: none;
-}
-.lrx-search input::placeholder {
-  color: rgba(248, 250, 252, 0.45);
-}
-.lrx-search button {
-  flex: 0 0 auto;
-  min-height: 48px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 10px;
-  background: #c41e1e;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.lrx-cta-row {
-  margin-top: 18px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-}
-.lrx-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 42px;
-  padding: 0 16px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-}
-.lrx-btn--primary {
-  background: #fff;
-  color: #111;
-}
-.lrx-btn--ghost {
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  color: #fff;
-}
-.lrx-btn--wa {
-  background: #25d366;
-  color: #fff;
-}
-.lrx-panel {
-  position: relative;
-  z-index: 2;
-  background: #f8f8f8;
-  color: #111;
-  padding: 28px 16px 48px;
-}
-.lrx-block {
-  max-width: 1100px;
-  margin: 0 auto 28px;
-}
-.lrx-block h2 {
-  margin: 0 0 12px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #6b7280;
-}
-.lrx-suggest-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-}
-.lrx-cat-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-}
-.lrx-cat-grid a {
-  display: block;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  padding: 12px 14px;
-  background: #fff;
-  color: #111;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.lrx-cat-grid a:hover {
-  border-color: #c41e1e;
-  color: #c41e1e;
-}
-@media (max-width: 767px) {
-  .lrx-hero {
-    min-height: min(68vh, 560px);
-  }
-  .lrx-hero__copy {
-    padding: 28px 0 24px;
-  }
-  .lrx-search {
-    flex-direction: column;
-  }
-  .lrx-search button {
-    width: 100%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lrx-eyebrow,
-  .lrx-title,
-  .lrx-blurb,
-  .lrx-search {
-    animation: none !important;
-    opacity: 1;
-    transform: none;
-  }
-}
-
-
-/* ===== LOST ROAD EXPERIENCE (interactive WebGL miss page) ===== */
+/* ===== LOST ROAD — full immersive 3D miss page ===== */
 .lrx {
   position: relative;
   width: 100%;
   min-height: calc(100vh - 72px);
   display: grid;
-  grid-template-rows: minmax(320px, 52vh) auto;
-  background: #07090e;
+  grid-template-rows: minmax(360px, 56vh) auto;
+  background: #05070c;
   color: #f8fafc;
   overflow: hidden;
 }
 @media (min-width: 960px) {
   .lrx {
     grid-template-rows: none;
-    grid-template-columns: 1.15fr 0.85fr;
+    grid-template-columns: 1.2fr 0.8fr;
     min-height: calc(100vh - 80px);
   }
 }
 .lrx__stage {
   position: relative;
-  min-height: 320px;
-  background: #07090e;
+  min-height: 360px;
+  background: #05070c;
+  overflow: hidden;
 }
-.lrx__canvas,
-.lrs3d {
+.lrx-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.lrx-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-.lrs3d--boot {
-  background:
-    radial-gradient(80% 60% at 60% 40%, rgba(196, 30, 30, 0.25), transparent 60%),
-    #07090e;
-}
-.lrx__canvas {
   opacity: 0;
-  transition: opacity 0.6s ease;
+  transition: opacity 0.7s ease;
+  z-index: 0;
 }
-.lrx__canvas--ready { opacity: 1; }
-.lrx__fallback {
+.lrx-canvas--ready {
+  opacity: 1;
+}
+.lrx-canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+.lrx-fallback {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: grid;
   place-items: center;
   padding: 24px;
   background:
-    radial-gradient(70% 50% at 50% 30%, rgba(196, 30, 30, 0.2), transparent 65%),
-    #0b0f16;
-  z-index: 1;
+    radial-gradient(70% 50% at 55% 35%, rgba(196, 30, 30, 0.28), transparent 65%),
+    #05070c;
   transition: opacity 0.45s ease;
 }
-.lrx__fallback--solo {
+.lrx-fallback--solo {
   z-index: 0;
 }
-.lrx__fallback--hide {
-  opacity: 0;
-  pointer-events: none;
+.lrx-fallback .ccs,
+.lrx-fallback .ccs__stage {
+  max-width: 420px;
+  width: 100%;
+  height: auto;
+  margin: 0;
 }
-.lrx__fallback .ccs { max-width: 380px; margin: 0; }
-.lrx__vignette {
+.lrx-stage__vignette {
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(7, 9, 14, 0.15) 0%, transparent 35%, transparent 70%, rgba(7, 9, 14, 0.55) 100%),
-    linear-gradient(180deg, transparent 55%, rgba(7, 9, 14, 0.75) 100%);
+    linear-gradient(90deg, rgba(5, 7, 12, 0.2) 0%, transparent 30%, transparent 65%, rgba(5, 7, 12, 0.55) 100%),
+    linear-gradient(180deg, transparent 50%, rgba(5, 7, 12, 0.55) 100%);
 }
 @media (min-width: 960px) {
-  .lrx__vignette {
+  .lrx-stage__vignette {
     background:
-      linear-gradient(90deg, transparent 40%, rgba(7, 9, 14, 0.45) 78%, rgba(7, 9, 14, 0.92) 100%),
-      linear-gradient(180deg, transparent 70%, rgba(7, 9, 14, 0.35) 100%);
+      linear-gradient(90deg, transparent 45%, rgba(5, 7, 12, 0.35) 78%, rgba(5, 7, 12, 0.85) 100%),
+      linear-gradient(180deg, transparent 72%, rgba(5, 7, 12, 0.4) 100%);
   }
 }
-.lrx__hint {
+.lrx-stage__hint {
   position: absolute;
   left: 16px;
   bottom: 14px;
@@ -9042,16 +8835,16 @@ html[data-lite="1"] .ccs__shadow {
   gap: 10px;
   padding: 28px 20px 40px;
   background:
-    linear-gradient(180deg, rgba(12, 16, 24, 0.92), rgba(7, 9, 14, 0.98));
+    linear-gradient(180deg, rgba(10, 14, 22, 0.96), rgba(5, 7, 12, 0.99));
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 @media (min-width: 960px) {
   .lrx__panel {
-    padding: 48px 40px 48px 28px;
+    padding: 48px 40px 48px 32px;
     border-top: 0;
     border-left: 1px solid rgba(255, 255, 255, 0.06);
-    background: linear-gradient(105deg, rgba(7, 9, 14, 0.55), rgba(7, 9, 14, 0.96) 28%);
-    backdrop-filter: blur(10px);
+    background: linear-gradient(105deg, rgba(5, 7, 12, 0.45), rgba(5, 7, 12, 0.96) 26%);
+    backdrop-filter: blur(14px);
   }
 }
 .lrx__eyebrow {
@@ -9065,11 +8858,13 @@ html[data-lite="1"] .ccs__shadow {
 .lrx__title {
   margin: 0;
   max-width: 18ch;
-  font-size: clamp(1.65rem, 3.2vw, 2.55rem);
-  line-height: 1.15;
+  font-family: var(--font-heading), Rajdhani, sans-serif;
+  font-size: clamp(1.75rem, 3.4vw, 2.7rem);
+  line-height: 1.12;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: #fff;
+  text-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
 }
 .lrx__blurb {
   margin: 0;
@@ -9078,7 +8873,9 @@ html[data-lite="1"] .ccs__shadow {
   line-height: 1.55;
   color: rgba(226, 232, 240, 0.82);
 }
-.lrx__body { margin-top: 10px; }
+.lrx__body {
+  margin-top: 12px;
+}
 .lrx__search {
   display: flex;
   gap: 8px;
@@ -9096,7 +8893,9 @@ html[data-lite="1"] .ccs__shadow {
   font-size: 14px;
   outline: none;
 }
-.lrx__search input::placeholder { color: rgba(226, 232, 240, 0.45); }
+.lrx__search input::placeholder {
+  color: rgba(226, 232, 240, 0.45);
+}
 .lrx__search input:focus {
   border-color: #c41e1e;
   box-shadow: 0 0 0 3px rgba(196, 30, 30, 0.25);
@@ -9115,8 +8914,14 @@ html[data-lite="1"] .ccs__shadow {
   transition: transform 0.15s ease, background 0.15s ease;
 }
 .lrx__search button:hover,
-.lrx__primary:hover { background: #a81818; transform: translateY(-1px); }
-.lrx__block { margin-top: 28px; text-align: left; }
+.lrx__primary:hover {
+  background: #a81818;
+  transform: translateY(-1px);
+}
+.lrx__block {
+  margin-top: 28px;
+  text-align: left;
+}
 .lrx__block h2 {
   margin: 0 0 12px;
   font-size: 12px;
@@ -9134,9 +8939,13 @@ html[data-lite="1"] .ccs__shadow {
   grid-template-columns: 1fr;
 }
 @media (min-width: 640px) {
-  .lrx__grid { grid-template-columns: repeat(2, 1fr); }
+  .lrx__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
-.lrx__block--cats { max-width: 440px; }
+.lrx__block--cats {
+  max-width: 440px;
+}
 .lrx__cats {
   list-style: none;
   margin: 0;
@@ -9167,7 +8976,7 @@ html[data-lite="1"] .ccs__shadow {
   flex-wrap: wrap;
   gap: 14px;
   align-items: center;
-  margin-top: 24px;
+  margin-top: 18px;
 }
 .lrx__links a {
   color: #fda4af !important;
@@ -9189,6 +8998,18 @@ html[data-lite="1"] .ccs__shadow {
   text-decoration: none !important;
   font-weight: 700 !important;
 }
+@media (max-width: 959px) {
+  .lrx__search {
+    flex-direction: column;
+    max-width: none;
+  }
+  .lrx__search button {
+    width: 100%;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .lrx__canvas { opacity: 1; transition: none; }
+  .lrx-canvas {
+    opacity: 1;
+    transition: none;
+  }
 }

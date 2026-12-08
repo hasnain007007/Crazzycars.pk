@@ -6,7 +6,7 @@ import { CarStageScene } from "@/components/store/CarStageScene";
 
 const LostRoadScene3D = dynamic(() => import("@/components/store/LostRoadScene3D"), {
   ssr: false,
-  loading: () => <CarStageScene size="xl" caption="" className="lrx-fallback" />,
+  loading: () => null,
 });
 
 class SceneBoundary extends Component {
@@ -37,9 +37,8 @@ function useAllowWebGL() {
         return;
       }
       const c = document.createElement("canvas");
-      const gl =
-        c.getContext("webgl2", { failIfMajorPerformanceCaveat: true }) ||
-        c.getContext("webgl", { failIfMajorPerformanceCaveat: true });
+      // Soft check — do not use failIfMajorPerformanceCaveat (blocks many real GPUs / embedded browsers)
+      const gl = c.getContext("webgl2") || c.getContext("webgl");
       setOk(Boolean(gl));
     } catch {
       setOk(false);
@@ -50,16 +49,25 @@ function useAllowWebGL() {
 
 export function LostRoadExperience({ className = "" }) {
   const allow = useAllowWebGL();
-  const fallback = <CarStageScene size="xl" caption="" className="lrx-fallback" />;
+  const [ready, setReady] = useState(false);
+  const fallback = (
+    <div className={`lrx-fallback${allow ? "" : " lrx-fallback--solo"}`}>
+      <CarStageScene size="xl" caption="" />
+    </div>
+  );
 
   return (
     <div className={`lrx-stage ${className}`.trim()}>
-      <div className="lrx-stage__vignette" />
+      <div className="lrx-stage__vignette" aria-hidden="true" />
+      <p className="lrx-stage__hint" aria-hidden="true">
+        Night drive · move pointer to look
+      </p>
       {allow ? (
         <SceneBoundary fallback={fallback}>
           <Suspense fallback={fallback}>
-            <LostRoadScene3D />
+            <LostRoadScene3D onReady={() => setReady(true)} />
           </Suspense>
+          {!ready ? fallback : null}
         </SceneBoundary>
       ) : (
         fallback
