@@ -2,7 +2,7 @@ import Link from "next/link";
 import { categoryHref } from "@/lib/categories";
 import { FAST_404_CATEGORIES } from "@/lib/missingProductHelpers";
 import { ServerProductCard } from "@/components/store/ServerProductCard";
-import { LostRoadStage } from "@/components/store/LostRoadStage";
+import { CarStageScene } from "@/components/store/CarStageScene";
 
 function whatsappUrl(message) {
   const digits = String(
@@ -21,10 +21,10 @@ function whatsappUrl(message) {
  * Shared empty/discontinued landing — no extra Mongo on the generic miss path.
  * Copy avoids Soft-404 trigger phrases ("404", "not found", "does not exist")
  * because Next.js embeds this tree in every page's RSC flight payload.
- *
- * Layout is a Server Component. The WebGL stage is a client island only —
- * 3D failures must not trip app/error.jsx for the whole route.
  * `kind`: "missing" | "unavailable"
+ *
+ * Note: WebGL/three was removed from this route after it tripped app/error.jsx
+ * on client hydration. CSS car stage stays (GPU-friendly, no route crash).
  */
 export function MissingProductView({
   kind = "missing",
@@ -53,13 +53,21 @@ export function MissingProductView({
       )
     : whatsappUrl();
 
-  const caption = unavailable
-    ? "Drag to explore · Tap car for a hop — then pick a new fitment"
-    : "Wrong turn? Drag to look · Tap the car · Then search below";
-
   return (
     <div className="lrx">
-      <LostRoadStage caption={caption} />
+      <div className="lrx__stage lrx__stage--css">
+        <div className="lrx__fallback lrx__fallback--solo">
+          <CarStageScene
+            size="lg"
+            caption={
+              unavailable
+                ? "This lane is closed — pick another fitment"
+                : "Wrong turn? We’ll get you back on the road"
+            }
+          />
+        </div>
+        <div className="lrx__vignette" aria-hidden="true" />
+      </div>
 
       <div className="lrx__panel">
         <p className="lrx__eyebrow">{unavailable ? "Unavailable" : "Quick help"}</p>
