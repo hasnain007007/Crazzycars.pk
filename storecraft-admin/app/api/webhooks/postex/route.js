@@ -243,10 +243,6 @@ export async function POST(request) {
 }
 
 export async function GET() {
-  return NextResponse.json({
-    success: true,
-    service: "postex-status-webhook",
-    header: "X-Webhook-Secret",
-    env: "POSTEX_WEBHOOK_SECRET",
-  });
+  // Do not advertise auth header / env names publicly.
+  return NextResponse.json({ success: false, error: "Method not allowed" }, { status: 405 });
 }
