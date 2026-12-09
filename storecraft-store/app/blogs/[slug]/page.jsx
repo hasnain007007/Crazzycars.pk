@@ -124,7 +124,7 @@ export const generateMetadata = withSafeMetadata(async function blogPostMetadata
     [...String(metaDescriptionRaw || "")].length > 160
       ? `${[...String(metaDescriptionRaw)].slice(0, 157).join("")}…`
       : String(metaDescriptionRaw || "");
-  const rawImg = post.featuredImage?.url || `${BASE_URL}/crazzycars-og-banner.png`;
+  const rawImg = post.featuredImage?.url || `${BASE_URL}/crazzycars-og-banner.jpg`;
   const ogImage = /^https?:\/\//i.test(rawImg)
     ? rawImg
     : `${BASE_URL}${rawImg.startsWith("/") ? "" : "/"}${rawImg}`;
@@ -149,9 +149,9 @@ export const generateMetadata = withSafeMetadata(async function blogPostMetadata
       images: [
         {
           url: ogImage,
-          width: usingDefaultOg ? 1648 : 1200,
-          height: usingDefaultOg ? 928 : 630,
-          ...(usingDefaultOg ? { type: "image/png" } : {}),
+          width: 1200,
+          height: usingDefaultOg ? 675 : 630,
+          ...(usingDefaultOg ? { type: "image/jpeg" } : {}),
           alt: metaTitle,
         },
       ],

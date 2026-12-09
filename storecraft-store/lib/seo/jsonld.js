@@ -681,7 +681,7 @@ export function organizationJsonLd(overrides = {}) {
       "@type": "ImageObject",
       url: overrides.logo || `${SITE}/logo.png`,
     },
-    image: overrides.image || overrides.ogImage || `${SITE}/crazzycars-og-banner.png`,
+    image: overrides.image || overrides.ogImage || `${SITE}/crazzycars-og-banner.jpg`,
     email,
     telephone,
     hasMerchantReturnPolicy: buildOrganizationReturnPolicy(SITE),

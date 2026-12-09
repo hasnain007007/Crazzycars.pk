@@ -99,10 +99,10 @@ export const generateMetadata = withSafeMetadata(async function cityMeta({ param
       url: canonical,
       images: [
         {
-          url: "/crazzycars-og-banner.png",
-          width: 1648,
-          height: 928,
-          type: "image/png",
+          url: "/crazzycars-og-banner.jpg",
+          width: 1200,
+          height: 675,
+          type: "image/jpeg",
         },
       ],
     },

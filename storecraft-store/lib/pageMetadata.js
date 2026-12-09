@@ -8,10 +8,10 @@ import { PK_OG_LOCALE, pakistanAlternates } from "@/lib/seo/pakistanAlternates";
  * Default Open Graph / Twitter image: static premium brand banner in /public.
  * Product / blog / category pages that pass their own `images` keep those.
  */
-export const DEFAULT_OG_IMAGE_PATH = "/crazzycars-og-banner.png";
-export const DEFAULT_OG_IMAGE_WIDTH = 1648;
-export const DEFAULT_OG_IMAGE_HEIGHT = 928;
-export const DEFAULT_OG_IMAGE_TYPE = "image/png";
+export const DEFAULT_OG_IMAGE_PATH = "/crazzycars-og-banner.jpg";
+export const DEFAULT_OG_IMAGE_WIDTH = 1200;
+export const DEFAULT_OG_IMAGE_HEIGHT = 675;
+export const DEFAULT_OG_IMAGE_TYPE = "image/jpeg";
 /** Static emergency image if a card cannot render (never point the route here in a loop). */
 export const FALLBACK_OG_IMAGE_PATH = "/og/default-1200x630.jpg";
 

@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 
 const storeRoot = new URL("../storecraft-store/", import.meta.url);
 // Fonts are read from <cwd>/public/og-fonts, as in the server (cwd = app root).
@@ -69,7 +69,10 @@ test("pages point og:image at JPEG cards, not square WebP", () => {
   assert.match(read("app/[slug]/page.jsx"), /\/og\/p\/\$\{slugKey\}\.jpg\?v=/);
   assert.match(read("app/categories/[slug]/page.jsx"), /\/og\/c\/\$\{slugStr\}\.jpg/);
   assert.match(read("app/cars/[slug]/page.jsx"), /\/og\/car\/\$\{vehicle\.slug\}\.jpg/);
-  assert.match(read("lib/pageMetadata.js"), /DEFAULT_OG_IMAGE_PATH = "\/og\/site\/home\.jpg"/);
+  assert.match(read("lib/pageMetadata.js"), /DEFAULT_OG_IMAGE_PATH = "\/crazzycars-og-banner\.jpg"/);
+  // WhatsApp drops previews for heavy images: keep the default banner small.
+  const banner = statSync(new URL("public/crazzycars-og-banner.jpg", storeRoot));
+  assert.ok(banner.size < 300 * 1024, `default share banner is ${banner.size} bytes`);
   // The route's fallback must not be the dynamic default (redirect loop).
   assert.match(read("app/og/[kind]/[slug]/route.js"), /absoluteUrl\(FALLBACK_OG_IMAGE_PATH\)/);
 });

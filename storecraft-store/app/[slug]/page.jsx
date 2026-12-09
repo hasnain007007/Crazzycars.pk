@@ -493,9 +493,9 @@ export const generateMetadata = withSafeMetadata(async function buildSlugMetadat
     page.seo?.ogImage ||
     page.featuredImage?.url ||
     page.image?.url ||
-    `${BASE_URL}/crazzycars-og-banner.png`;
+    `${BASE_URL}/crazzycars-og-banner.jpg`;
   const pageOgAbs = /^https?:\/\//i.test(pageOg) ? pageOg : `${BASE_URL}${pageOg.startsWith("/") ? "" : "/"}${pageOg}`;
-  const usingDefaultOg = pageOgAbs === `${BASE_URL}/crazzycars-og-banner.png`;
+  const usingDefaultOg = pageOgAbs === `${BASE_URL}/crazzycars-og-banner.jpg`;
   return {
     title: pageTitleMeta,
     description: pageDesc,
@@ -511,9 +511,9 @@ export const generateMetadata = withSafeMetadata(async function buildSlugMetadat
       images: [
         {
           url: pageOgAbs,
-          width: usingDefaultOg ? 1648 : 1200,
-          height: usingDefaultOg ? 928 : 630,
-          ...(usingDefaultOg ? { type: "image/png" } : {}),
+          width: 1200,
+          height: usingDefaultOg ? 675 : 630,
+          ...(usingDefaultOg ? { type: "image/jpeg" } : {}),
           alt: pageTitle,
         },
       ],

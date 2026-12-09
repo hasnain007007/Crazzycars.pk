@@ -126,7 +126,7 @@ export const generateMetadata = withSafeMetadata(async function rootMetadata() {
         ogSafe = "";
       }
     }
-    const ogImageUrl = ogSafe || absoluteUrl("/crazzycars-og-banner.png");
+    const ogImageUrl = ogSafe || absoluteUrl("/crazzycars-og-banner.jpg");
 
     const gsc = seo.googleSearchConsoleId?.trim();
     const verification = gsc ? { google: gsc } : {};
@@ -164,9 +164,9 @@ export const generateMetadata = withSafeMetadata(async function rootMetadata() {
         images: [
           {
             url: ogImageUrl,
-            width: 1648,
-            height: 928,
-            type: "image/png",
+            width: 1200,
+            height: 675,
+            type: "image/jpeg",
             alt: storeName,
           },
         ],
@@ -200,17 +200,17 @@ export const generateMetadata = withSafeMetadata(async function rootMetadata() {
         siteName: BRAND_NAME,
         images: [
           {
-            url: absoluteUrl("/crazzycars-og-banner.png"),
-            width: 1648,
-            height: 928,
-            type: "image/png",
+            url: absoluteUrl("/crazzycars-og-banner.jpg"),
+            width: 1200,
+            height: 675,
+            type: "image/jpeg",
             alt: BRAND_NAME,
           },
         ],
       },
       twitter: {
         card: "summary_large_image",
-        images: [absoluteUrl("/crazzycars-og-banner.png")],
+        images: [absoluteUrl("/crazzycars-og-banner.jpg")],
       },
     });
   }
@@ -265,7 +265,7 @@ export default async function RootLayout({ children }) {
     `${baseUrl}/logo.png`;
   const orgImage =
     seo.ogImage?.trim() ||
-    `${baseUrl}/crazzycars-og-banner.png`;
+    `${baseUrl}/crazzycars-og-banner.jpg`;
 
   // NAP (address/geo/hours/shop phone/sameAs) is forced from STORE_NAP inside buildOrgLd.
   const organizationJsonLd = buildOrgLd({

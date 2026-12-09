@@ -15,7 +15,7 @@ const CATEGORY_COVERS = {
   "buying guides": "/media/categories/universal-accessories-349174b469.webp",
 };
 
-const DEFAULT_COVER = "/crazzycars-og-banner.png";
+const DEFAULT_COVER = "/crazzycars-og-banner.jpg";
 
 function firstContentImage(html) {
   const m = String(html || "").match(/<img[^>]+src=["']([^"']+)["']/i);

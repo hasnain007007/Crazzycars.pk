@@ -36,10 +36,10 @@ export const metadata = sanitizeMetadata({
     type: "website",
     images: [
       {
-        url: absoluteUrl("/crazzycars-og-banner.png"),
-        width: 1648,
-        height: 928,
-        type: "image/png",
+        url: absoluteUrl("/crazzycars-og-banner.jpg"),
+        width: 1200,
+        height: 675,
+        type: "image/jpeg",
         alt: BRAND,
       },
     ],
@@ -48,7 +48,7 @@ export const metadata = sanitizeMetadata({
     card: "summary_large_image",
     title: titleMeta.absolute,
     description: META_DESCRIPTION,
-    images: [absoluteUrl("/crazzycars-og-banner.png")],
+    images: [absoluteUrl("/crazzycars-og-banner.jpg")],
   },
 });
 
