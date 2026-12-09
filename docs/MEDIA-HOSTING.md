@@ -60,3 +60,17 @@ Do **not** `--apply` from a laptop unless you also sync `MEDIA_ROOT` onto the VP
 ## Local development
 
 Defaults to `{app}/media` under each package cwd. Run store on `:3000` so `/media` resolves; set `NEXT_PUBLIC_STORE_URL=http://localhost:3000` in admin.
+
+## Fast public delivery (nginx sidecar)
+
+Product thumbs must not go through the Next.js `/api/media` route under load.
+On the VPS, Traefik routes `Host(crazzycars.pk) && PathPrefix(/media)` (priority 100) to the `crazzycars-media` nginx container serving `/data/crazzycars/media`.
+
+Config copies live in `deploy/nginx/crazzycars-media.conf` and `deploy/traefik/crazzycars.yml`.
+
+```bash
+docker run -d --name crazzycars-media --restart unless-stopped --network coolify \
+  -v /data/crazzycars/media:/usr/share/nginx/html:ro \
+  -v /data/crazzycars/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro \
+  nginx:alpine
+```

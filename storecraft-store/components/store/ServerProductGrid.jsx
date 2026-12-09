@@ -13,8 +13,8 @@ export function ServerProductGrid({
   view = "grid",
   id = "server-product-listing",
   emptyMessage = "No products found.",
-  /** How many leading cards get fetchPriority=high / eager. Category pages pass 0 (hero is sole LCP). */
-  priorityCount = 2,
+  /** How many leading cards get fetchPriority=high / eager (first ~2–4 mobile rows). */
+  priorityCount = 8,
 }) {
   const viewMeta = LISTING_VIEWS.find((v) => v.id === view) || LISTING_VIEWS[0];
   const rows = Array.isArray(products) ? products : [];

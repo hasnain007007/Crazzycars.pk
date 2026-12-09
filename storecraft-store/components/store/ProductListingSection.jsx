@@ -1,4 +1,6 @@
 import { listingPageHref, listingToUrlState } from "@/lib/listingQuery";
+import { cardImageUrl } from "@/lib/cloudinaryImage";
+import { getProductCardImage, normalizeProductForCard } from "@/lib/productCardShape";
 import { ListingToolbarClient } from "@/components/store/ListingToolbarClient";
 import { ServerListingPagination } from "@/components/store/ServerListingPagination";
 import { ServerProductGrid } from "@/components/store/ServerProductGrid";
@@ -18,7 +20,8 @@ export function ProductListingSection({
   showTitle = true,
   emptyMessage,
   layout = "page",
-  priorityCount = 2,
+  /** First N cards eager — mobile grids need ~6–8 or thumbs stay blank while lazy waits. */
+  priorityCount = 8,
   children,
 }) {
   const urlState = urlStateProp || listingToUrlState(listing);
@@ -27,11 +30,23 @@ export function ProductListingSection({
   const prevHref = listing.page > 1 ? listingPageHref(pathname, urlState, listing.page - 1) : null;
   const nextHref =
     listing.page < totalPages ? listingPageHref(pathname, urlState, listing.page + 1) : null;
+  const nPriority = Math.max(0, Number(priorityCount) || 0);
+  const preloadHrefs = (Array.isArray(products) ? products : [])
+    .slice(0, Math.min(6, nPriority || 6))
+    .map((p) => {
+      const card = normalizeProductForCard(p);
+      const raw = card ? getProductCardImage(card) : "";
+      return cardImageUrl(raw, 400) || raw || "";
+    })
+    .filter(Boolean);
 
   return (
     <div className={wrapClass}>
       {prevHref ? <link rel="prev" href={prevHref} /> : null}
       {nextHref ? <link rel="next" href={nextHref} /> : null}
+      {preloadHrefs.map((href) => (
+        <link key={href} rel="preload" as="image" href={href} fetchPriority="high" />
+      ))}
       <ListingToolbarClient
         pathname={pathname}
         urlState={urlState}
@@ -48,7 +63,7 @@ export function ProductListingSection({
         categoryName={categoryName || title}
         view={listing.view}
         emptyMessage={emptyMessage}
-        priorityCount={priorityCount}
+        priorityCount={nPriority}
       />
       <ServerListingPagination
         pathname={pathname}

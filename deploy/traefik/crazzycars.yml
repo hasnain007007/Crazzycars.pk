@@ -1,9 +1,3 @@
-# Coolify Traefik dynamic config for crazzycars.pk / admin.crazzycars.pk
-# Live path on VPS: /data/coolify/proxy/dynamic/crazzycars.yml
-#
-# Compress is required here: storecraft-store runs with Next compress:false so
-# patch-html-css-defer.cjs can rewrite HTML. Without this middleware, HTML/JS/CSS
-# ship uncompressed (~361 KB home vs ~50 KB gzip) and PSI LCP regresses hard.
 http:
   routers:
     crazzycars-www-http:
@@ -20,11 +14,25 @@ http:
       tls:
         certResolver: letsencrypt
       priority: 200
+    crazzycars-media-https:
+      rule: "Host(`crazzycars.pk`) && PathPrefix(`/media`)"
+      entryPoints: [https]
+      service: crazzycars-media
+      tls:
+        certResolver: letsencrypt
+      priority: 100
+    crazzycars-media-http:
+      rule: "Host(`crazzycars.pk`) && PathPrefix(`/media`)"
+      entryPoints: [http]
+      service: crazzycars-media
+      middlewares: [redirect-to-https]
+      priority: 100
     crazzycars-store-http:
       rule: "Host(`crazzycars.pk`)"
       entryPoints: [http]
       service: crazzycars-store
       middlewares: [redirect-to-https]
+      priority: 1
     crazzycars-store-https:
       rule: "Host(`crazzycars.pk`)"
       entryPoints: [https]
@@ -32,6 +40,7 @@ http:
       service: crazzycars-store
       tls:
         certResolver: letsencrypt
+      priority: 1
     crazzycars-admin-http:
       rule: "Host(`admin.crazzycars.pk`)"
       entryPoints: [http]
@@ -65,3 +74,7 @@ http:
       loadBalancer:
         servers:
           - url: "http://crazzycars-admin:3000"
+    crazzycars-media:
+      loadBalancer:
+        servers:
+          - url: "http://crazzycars-media:80"
