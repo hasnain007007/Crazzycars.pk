@@ -36,8 +36,11 @@ function fakePage() {
     return l;
   };
   const critical = { disabled: false };
+  const docListeners = {};
   const document = {
     readyState: "loading",
+    // 8 Dec 2026: the script now also waits for DOMContentLoaded (+ a 1.2s safety timer).
+    addEventListener: (ev, fn) => (docListeners[ev] ||= []).push(fn),
     documentElement: {},
     getElementById: (id) => (id === "cc-critical" ? critical : null),
     querySelectorAll(sel) {
@@ -56,6 +59,8 @@ function fakePage() {
     },
     requestAnimationFrame: (fn) => fn(),
     addEventListener: (ev, fn) => (winListeners[ev] ||= []).push(fn),
+    // Timers are recorded, not run, so each test controls exactly which fallback fires.
+    setTimeout: () => 0,
   };
   return {
     ctx,
