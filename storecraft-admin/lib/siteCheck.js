@@ -151,6 +151,8 @@ export async function mapLimit(items, n, fn) {
 }
 
 const num = (v) => {
+  // Number(null) and Number("") are 0: an unset sale price must not read as "Rs 0".
+  if (v === null || v === undefined || v === "") return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 };
@@ -173,7 +175,8 @@ export function analyseProducts(products) {
     const imgs = Array.isArray(p.media?.images) ? p.media.images.filter((i) => i?.url) : [];
     const sale = num(p.pricing?.salePrice);
     const regular = num(p.pricing?.regularPrice);
-    const price = sale ?? regular ?? num(p.pricing?.price);
+    // A sale price of 0 means "no sale" (the shop then charges the regular price).
+    const price = (sale > 0 ? sale : null) ?? regular ?? num(p.pricing?.price);
     if (active && !imgs.length) add("error", "Live product without photo", p, "Shows “Photo coming soon”.");
     if (!active && /^draft$/i.test(String(p.status || ""))) {
       add("warn", "Draft (not on sale)", p, imgs.length ? `${imgs.length} photo(s) — check them, then activate.` : "No photo yet.");

@@ -27,6 +27,9 @@ test("product analysis", () => {
     { _id: "3", articleNo: "C", status: "active", media: { images: [{ url: "/x.webp" }] }, pricing: { salePrice: 5000, regularPrice: 4000 }, categories: [] },
     { _id: "4", articleNo: "D", status: "draft", media: { images: [] }, pricing: { salePrice: 100 } },
     { _id: "5", articleNo: "E", status: "active", media: { images: [{ url: "/y" }] }, pricing: { salePrice: 100 }, categories: ["c"] },
+    // No sale running (null / 0) → the regular price is the price, not "Rs 0".
+    { _id: "6", articleNo: "F", status: "active", media: { images: [{ url: "/y" }] }, pricing: { salePrice: null, regularPrice: 6499 }, categories: ["c"] },
+    { _id: "7", articleNo: "G", status: "active", media: { images: [{ url: "/y" }] }, pricing: { salePrice: 0, regularPrice: 6499 }, categories: ["c"] },
   ]);
   const by = (sku) => issues.filter((i) => i.sku === sku).map((i) => i.check);
   assert.deepEqual(by("A"), ["Live product without photo"]);
@@ -34,6 +37,8 @@ test("product analysis", () => {
   assert.deepEqual(by("C"), ["Sale price above regular price", "No category"]);
   assert.deepEqual(by("D"), ["Draft (not on sale)"]);
   assert.deepEqual(by("E"), []);
+  assert.deepEqual(by("F"), []);
+  assert.deepEqual(by("G"), []);
 });
 
 test("sitemap and media URL helpers", () => {
