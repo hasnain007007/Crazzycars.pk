@@ -4,7 +4,7 @@
  * Coolify: mount the same persistent volume on store + admin at MEDIA_ROOT
  * (default /app/media). Public URLs are {STORE_URL}/media/...
  */
-import { mkdir, writeFile, access, stat, unlink } from "fs/promises";
+import { mkdir, writeFile, access, stat, unlink, rename } from "fs/promises";
 import { constants as fsConstants } from "fs";
 import path from "path";
 import { randomBytes } from "crypto";
@@ -206,7 +206,7 @@ async function writePdpLargeBeside(absMasterPath, folder) {
  * Cap stored master at 2400 px; convert PNG→WebP when there is no real alpha.
  * Returns { buffer, filename } (filename may change extension to .webp).
  */
-export async function prepareMasterBuffer(buffer, filename) {
+export async function prepareMasterBuffer(buffer, filename, { alphaToWebp = false } = {}) {
   const sharp = (await import("sharp")).default;
   let name = String(filename || "upload.webp");
   let pipeline = sharp(buffer, { failOn: "none" }).rotate();
@@ -223,11 +223,13 @@ export async function prepareMasterBuffer(buffer, filename) {
   }
 
   const isPng = /\.png$/i.test(name) || String(meta.format || "").toLowerCase() === "png";
-  if (isPng && !hasAlpha) {
-    const out = await pipeline.webp({ quality: 82, effort: 4 }).toBuffer();
+  // Product photos: WebP keeps transparency too, and a cut-out PNG (2–4 MB) is ~10× lighter.
+  // Other folders keep transparent PNGs (logos also go into emails, where WebP is not safe).
+  if (isPng && (!hasAlpha || alphaToWebp)) {
+    const out = await pipeline.webp({ quality: 82, alphaQuality: 90, effort: 4 }).toBuffer();
     name = name.replace(/\.png$/i, ".webp");
     if (!/\.webp$/i.test(name)) name = `${name.replace(/\.[^.]+$/, "")}.webp`;
-    return { buffer: out, filename: name, converted: "png_to_webp", hasAlpha: false };
+    return { buffer: out, filename: name, converted: hasAlpha ? "png_alpha_to_webp" : "png_to_webp", hasAlpha };
   }
 
   // Still re-encode when we resized, to strip metadata and persist the cap.
@@ -240,8 +242,8 @@ export async function prepareMasterBuffer(buffer, filename) {
       const out = await pipeline.jpeg({ quality: 85, mozjpeg: true }).toBuffer();
       return { buffer: out, filename: name, converted: "resize_jpeg", hasAlpha };
     }
-    // PNG with real transparency — keep PNG, just resized.
-    if (isPng && hasAlpha) {
+    // PNG with real transparency outside products — keep PNG, just resized.
+    if (isPng) {
       const out = await pipeline.png({ compressionLevel: 9 }).toBuffer();
       return { buffer: out, filename: name, converted: "resize_png_alpha", hasAlpha: true };
     }
@@ -258,9 +260,45 @@ async function fileSize(abs) {
   }
 }
 
+/** Originals above this get a lighter JPEG beside them (Google Shopping, Meta catalog, image search). */
+export const HEAVY_ORIGINAL_BYTES = 300 * 1024;
+const LIGHTER_ORIGINAL_MAX_PX = 1600;
+
+/**
+ * Heavy PNG / WebP original → `<same name>.jpg` beside it (≤1600 px, mozjpeg q85, white behind any
+ * transparency). The old file is left as it is, so orders, carts and old links keep working, and the
+ * -400/-800/-1200 copies share the same name stem so they stay valid. Kept only if clearly lighter.
+ * @returns {Promise<{ abs: string, bytes: number, created: boolean } | null>}
+ */
+async function writeLighterOriginal(absMasterPath, masterBytes) {
+  if (!/\.(png|webp)$/i.test(absMasterPath) || DERIV_NAME_RE.test(absMasterPath)) return null;
+  const outAbs = absMasterPath.replace(/\.(png|webp)$/i, ".jpg");
+  const limit = masterBytes * 0.6;
+  const existing = await fileSize(outAbs);
+  if (existing) return existing <= limit ? { abs: outAbs, bytes: existing, created: false } : null;
+  try {
+    const sharp = (await import("sharp")).default;
+    const out = await sharp(absMasterPath, { failOn: "none" })
+      .rotate()
+      .resize(LIGHTER_ORIGINAL_MAX_PX, LIGHTER_ORIGINAL_MAX_PX, { fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#ffffff" })
+      .jpeg({ quality: 85, mozjpeg: true, progressive: true })
+      .toBuffer();
+    if (out.length > limit) return null;
+    const tmp = `${outAbs}.tmp-${randomBytes(4).toString("hex")}`;
+    await writeFile(tmp, out);
+    await rename(tmp, outAbs);
+    return { abs: outAbs, bytes: out.length, created: true };
+  } catch (err) {
+    console.warn("[mediaStorage] lighter original failed:", err?.message || err);
+    return null;
+  }
+}
+
 /**
  * Website Check › "Make photos lighter": build the smaller copies an older product photo is
- * missing (-400 card, -sm, -800 product page). Never changes or deletes the original.
+ * missing (-400 card, -sm, -800 product page), and for a heavy original also a lighter JPEG
+ * beside it (`lighterUrl`; the caller points the product at it). Never changes or deletes a file.
  * @param {string} url  /media/products/... or https://store/media/products/...
  */
 export async function optimiseProductPhoto(url) {
@@ -282,7 +320,18 @@ export async function optimiseProductPhoto(url) {
     (await fileSize(`${stem}-1200.webp`)) ||
     (await fileSize(`${stem}-800.webp`)) ||
     masterBytes;
-  return { url, status: built.length ? "built" : "ok", built, masterBytes, pageBytes };
+  let lighterUrl = "";
+  let lighterBytes = 0;
+  if (masterBytes > HEAVY_ORIGINAL_BYTES) {
+    const lighter = await writeLighterOriginal(abs, masterBytes);
+    if (lighter) {
+      // Same form as the input (absolute or /media/...), extension swapped, query dropped.
+      lighterUrl = String(url).split("?")[0].replace(/\.(png|webp)$/i, ".jpg");
+      lighterBytes = lighter.bytes;
+      if (lighter.created) built.push("original");
+    }
+  }
+  return { url, status: built.length ? "built" : "ok", built, masterBytes, pageBytes, lighterUrl, lighterBytes };
 }
 
 export async function writeMediaFile({ folder, filename, buffer, processImage = false }) {
@@ -297,7 +346,9 @@ export async function writeMediaFile({ folder, filename, buffer, processImage = 
   let outBuffer = buffer;
   let processMeta = null;
   if (processImage) {
-    const prepared = await prepareMasterBuffer(buffer, safeName);
+    const prepared = await prepareMasterBuffer(buffer, safeName, {
+      alphaToWebp: /^products(\/|$)/i.test(safeFolder),
+    });
     outBuffer = prepared.buffer;
     // Preserve unique stem; only swap extension when PNG→WebP.
     if (prepared.filename !== safeName) {

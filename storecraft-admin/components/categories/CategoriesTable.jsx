@@ -4,6 +4,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { thumbProps } from "@/lib/mediaThumb";
 
 function StatusBadge({ status }) {
   const active = status === "active";
@@ -114,7 +115,7 @@ export function CategoriesTable({ rows, loading, onDelete }) {
                 <td className="px-4 py-2">
                   {row.image?.url ? (
                     <div className="relative h-10 w-10 overflow-hidden rounded-md border border-[#e5e7eb] bg-[#f9fafb]">
-                      <Image src={row.image.url} alt="" width={40} height={40} className="object-cover" unoptimized />
+                      <Image {...thumbProps(row.image.url)} alt="" width={40} height={40} className="object-cover" unoptimized />
                     </div>
                   ) : (
                     <span className="text-xs text-[#9ca3af]">—</span>

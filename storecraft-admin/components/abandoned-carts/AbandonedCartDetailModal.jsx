@@ -1,6 +1,7 @@
 "use client";
 
 import { formatAdminPrice } from "@/lib/currency";
+import { thumbProps } from "@/lib/mediaThumb";
 import {
   abandonedCartCustomerName,
   abandonedCartDisplayName,
@@ -244,7 +245,7 @@ export function AbandonedCartDetailModal({
                             <div className="flex items-start gap-2">
                               {item.image ? (
                                 <img
-                                  src={item.image}
+                                  {...thumbProps(item.image)}
                                   alt=""
                                   className="h-10 w-10 shrink-0 rounded-md object-cover"
                                 />

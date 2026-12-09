@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { formatAdminPrice, roundRupees } from "@/lib/currency";
+import { thumbProps } from "@/lib/mediaThumb";
 
 function formatMoney(n) {
   return formatAdminPrice(Number(n) || 0);
@@ -650,7 +651,7 @@ export function OrderItemsEditor({ order, onUpdated, onDraftPricingChange }) {
                       <div className="h-10 w-10 shrink-0 overflow-hidden rounded bg-slate-100 dark:bg-slate-800">
                         {productImage(product) ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={productImage(product)} alt="" className="h-full w-full object-cover" />
+                          <img {...thumbProps(productImage(product))} alt="" className="h-full w-full object-cover" />
                         ) : null}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -762,7 +763,7 @@ export function OrderItemsEditor({ order, onUpdated, onDraftPricingChange }) {
                     <div className="h-10 w-10 overflow-hidden rounded-md bg-slate-100 dark:bg-slate-800">
                       {item.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={item.image} alt="" className="h-full w-full object-cover" />
+                        <img {...thumbProps(item.image)} alt="" className="h-full w-full object-cover" />
                       ) : (
                         <span className="flex h-full items-center justify-center text-[10px] text-slate-400">—</span>
                       )}

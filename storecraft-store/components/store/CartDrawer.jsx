@@ -22,6 +22,7 @@ import { useCustomer } from "@/lib/customerAuth";
 import { normalizeWhatsAppPhone } from "@/lib/pkPhone";
 import { readPendingCoupon, validateCoupon, writePendingCoupon } from "@/lib/pendingCoupon";
 import { EmptyArt } from "@/components/store/EmptyArt";
+import { thumbImgProps } from "@/lib/thumbImg";
 
 function lineKey(x) {
   const m = x?.customMeasurements && typeof x.customMeasurements === "object" ? x.customMeasurements : {};
@@ -348,7 +349,7 @@ export function CartDrawer() {
                       {imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={imageUrl}
+                          {...thumbImgProps(imageUrl)}
                           alt=""
                           width={72}
                           height={72}

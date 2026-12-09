@@ -4,6 +4,7 @@
 "use client";
 
 import Link from "next/link";
+import { thumbProps } from "@/lib/mediaThumb";
 
 export function StockAlertDropdown({ open, onClose, data }) {
   if (!open) return null;
@@ -33,7 +34,7 @@ export function StockAlertDropdown({ open, onClose, data }) {
                 <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md bg-slate-100 dark:bg-slate-800">
                   {item.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element -- admin arbitrary CDN URLs
-                    <img src={item.imageUrl} alt="" className="h-full w-full object-cover" />
+                    <img {...thumbProps(item.imageUrl)} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <span className="flex h-full items-center justify-center text-[10px] text-slate-400">—</span>
                   )}

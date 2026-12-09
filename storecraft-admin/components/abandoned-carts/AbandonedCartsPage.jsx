@@ -12,6 +12,7 @@ import { BulkWhatsAppButton } from "@/components/abandoned-carts/BulkWhatsAppBut
 import { WhatsAppQueueButton } from "@/components/abandoned-carts/WhatsAppQueue";
 import { normalizeWhatsAppPhone } from "@/lib/pkPhone";
 import { getStorefrontBaseUrl } from "@/lib/storefrontUrl";
+import { thumbProps } from "@/lib/mediaThumb";
 
 function formatWhen(d) {
   if (!d) return "—";
@@ -749,7 +750,7 @@ export function AbandonedCartsPage() {
                         >
                           {i.image ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={itemImageUrl(i.image)} alt="" className="h-full w-full object-cover" loading="lazy" />
+                            <img {...thumbProps(itemImageUrl(i.image))} alt="" className="h-full w-full object-cover" loading="lazy" />
                           ) : null}
                         </span>
                       ))}

@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ImageUploader } from "@/components/ui/ImageUploader";
 import VideoUploader from "@/components/ui/VideoUploader";
 import { normalizeProductImageWatermark } from "@/lib/productImageWatermark";
+import { thumbProps } from "@/lib/mediaThumb";
 
 const MAX_IMAGES = 20;
 
@@ -172,7 +173,7 @@ export default function TabMedia({
             {list.map((img, i) => (
               <li key={img.url || i} className="flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={img.url} alt="" className="h-10 w-10 shrink-0 rounded object-cover" />
+                <img {...thumbProps(img.url)} alt="" className="h-10 w-10 shrink-0 rounded object-cover" />
                 <input
                   type="text"
                   list="image-view-options"

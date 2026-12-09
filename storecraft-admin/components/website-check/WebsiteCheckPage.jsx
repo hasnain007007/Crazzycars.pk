@@ -193,7 +193,7 @@ export function WebsiteCheckPage() {
       const plan = await call("GET");
       const urls = [...new Set(plan.images.map((i) => i.url))];
       const batches = chunk(urls, OPTIMISE_BATCH);
-      const totals = { built: 0, missing: 0, before: 0, after: 0 };
+      const totals = { built: 0, missing: 0, before: 0, after: 0, originals: 0, origBefore: 0, origAfter: 0 };
       for (const [i, batch] of batches.entries()) {
         if (stopRef.current) break;
         const r = await call("POST", { part: "optimise", urls: batch }).catch(() => ({ results: [] }));
@@ -204,9 +204,14 @@ export function WebsiteCheckPage() {
             totals.before += x.masterBytes;
             totals.after += x.pageBytes || x.masterBytes;
           }
+          if (x.lighterUrl && x.productsUpdated > 0) {
+            totals.originals += 1;
+            totals.origBefore += x.masterBytes;
+            totals.origAfter += x.lighterBytes;
+          }
         }
         setProgress({
-          step: `Photos ${Math.min((i + 1) * OPTIMISE_BATCH, urls.length)} / ${urls.length} · ${totals.built} made lighter`,
+          step: `Photos ${Math.min((i + 1) * OPTIMISE_BATCH, urls.length)} / ${urls.length} · ${totals.built} made lighter · ${totals.originals} originals compressed`,
           done: i + 1,
           total: batches.length,
         });
@@ -214,7 +219,9 @@ export function WebsiteCheckPage() {
       const mb = (n) => (n / 1024 / 1024).toFixed(1);
       setOptimised({ ...totals, at: new Date().toISOString(), photos: urls.length });
       toast.success(
-        `${totals.built} photos got lighter copies. Product pages: ${mb(totals.before)} MB → ${mb(totals.after)} MB of photos.`
+        totals.originals
+          ? `${totals.originals} original photos compressed: ${mb(totals.origBefore)} MB → ${mb(totals.origAfter)} MB.`
+          : `${totals.built} photos got lighter copies. Product pages: ${mb(totals.before)} MB → ${mb(totals.after)} MB of photos.`
       );
     } catch (e) {
       toast.error(e.message || "Could not optimise photos.");
@@ -250,7 +257,7 @@ export function WebsiteCheckPage() {
             type="button"
             onClick={optimisePhotos}
             disabled={running}
-            title="Makes small and medium copies of heavy product photos so pages load faster. Originals are kept."
+            title="Makes small and medium copies of heavy product photos, and compresses heavy originals into a lighter JPEG. Old files are kept on the server."
             className="rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-800 hover:bg-zinc-50 disabled:opacity-60"
           >
             Make photos lighter
@@ -283,8 +290,11 @@ export function WebsiteCheckPage() {
           <b>Photos made lighter.</b> {optimised.built} of {optimised.photos} product photos got smaller copies
           {optimised.missing ? ` · ${optimised.missing} photo files were not found on the server` : ""}. Product-page
           photos now total {(optimised.after / 1024 / 1024).toFixed(1)} MB instead of{" "}
-          {(optimised.before / 1024 / 1024).toFixed(1)} MB. Originals are unchanged. Pages show the new copies within
-          about 10 minutes.
+          {(optimised.before / 1024 / 1024).toFixed(1)} MB.
+          {optimised.originals
+            ? ` ${optimised.originals} heavy original photos were compressed (${(optimised.origBefore / 1024 / 1024).toFixed(1)} MB → ${(optimised.origAfter / 1024 / 1024).toFixed(1)} MB) and their products now use the lighter version; the old files are kept on the server.`
+            : ""}{" "}
+          Pages show the new photos within about 10 minutes.
         </div>
       ) : null}
 

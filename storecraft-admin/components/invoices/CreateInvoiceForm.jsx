@@ -13,6 +13,7 @@ import { customerPrefillFromOrder } from "@/lib/invoicePrefillFromOrder";
 import { downloadInvoicePdf, printInvoice } from "@/lib/downloadInvoicePdf";
 import { InvoicePreviewFrame } from "@/components/invoices/InvoicePreviewFrame";
 import { useInvoiceProductCatalog } from "@/components/invoices/useInvoiceProductCatalog";
+import { thumbProps } from "@/lib/mediaThumb";
 
 function lineTotal(qty, unitPrice) {
   return roundRupees(
@@ -622,7 +623,7 @@ export function CreateInvoiceForm() {
                         {productImage(p) ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
-                            src={productImage(p)}
+                            {...thumbProps(productImage(p))}
                             alt=""
                             className="h-10 w-10 shrink-0 rounded-lg object-cover bg-slate-100"
                             loading="lazy"

@@ -12,6 +12,7 @@ import { getFitmentBadge } from "@/lib/vehicleCompatibility";
 import { formatAdminPrice } from "@/lib/currency";
 import { getStorefrontBaseUrl } from "@/lib/storefrontUrl";
 import { ProductQrCompact } from "./QRCodeGenerator";
+import { thumbProps } from "@/lib/mediaThumb";
 
 function thumbUrl(p) {
   const imgs = p.media?.images || [];
@@ -202,7 +203,7 @@ export function ProductsTable({
                   <td className="px-2 py-2">
                     <div className="relative h-12 w-12 overflow-hidden rounded-lg border border-[#e5e7eb] bg-[#f3f4f6]">
                       {img ? (
-                        <Image src={img} alt="" fill className="object-cover" unoptimized sizes="48px" />
+                        <Image {...thumbProps(img)} alt="" fill className="object-cover" unoptimized sizes="48px" />
                       ) : (
                         <div className="flex h-full items-center justify-center text-[10px] text-[#9ca3af]">—</div>
                       )}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatPrice } from "@/lib/currency";
 import { EmptyArt } from "@/components/store/EmptyArt";
+import { thumbImgProps } from "@/lib/thumbImg";
 import {
   LEGACY_WISHLIST_CHANGE_EVENT,
   LEGACY_WISHLIST_KEY,
@@ -104,7 +105,7 @@ export default function WishlistPage() {
                   {item.image ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
-                      src={item.image}
+                      {...thumbImgProps(item.image)}
                       alt={item.name || ""}
                       style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     />

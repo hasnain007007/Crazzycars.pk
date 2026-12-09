@@ -11,6 +11,7 @@ import { useDropzone } from "react-dropzone";
 import { processImageToWebp } from "@/lib/client/processImageToWebp";
 import { FullScreenImageEditor } from "@/components/ui/FullScreenImageEditor";
 import { WatermarkCssOverlay } from "@/components/ui/WatermarkCssOverlay";
+import { thumbProps } from "@/lib/mediaThumb";
 
 /** Always use the browser HTMLImageElement — never shadow with next/image. */
 function createHtmlImage() {
@@ -949,7 +950,7 @@ function PreviewCard({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={url}
+          {...thumbProps(url, 800)}
           alt="Preview"
           style={{
             width: "100%",

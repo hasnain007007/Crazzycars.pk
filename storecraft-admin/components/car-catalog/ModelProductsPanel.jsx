@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { formatAdminPrice } from "@/lib/currency";
+import { thumbProps } from "@/lib/mediaThumb";
 
 function thumbUrl(p) {
   const imgs = p.media?.images || [];
@@ -389,7 +390,7 @@ export function ModelProductsPanel({ makeId, modelId, makeName, modelName, onClo
                           />
                           <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded bg-slate-100">
                             {thumb ? (
-                              <Image src={thumb} alt="" fill sizes="36px" className="object-cover" unoptimized />
+                              <Image {...thumbProps(thumb)} alt="" fill sizes="36px" className="object-cover" unoptimized />
                             ) : null}
                           </div>
                           <div className="min-w-0 flex-1">
@@ -515,7 +516,7 @@ export function ModelProductsPanel({ makeId, modelId, makeName, modelName, onClo
                           <div className="flex items-center gap-2.5">
                             <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md bg-slate-100">
                               {thumb ? (
-                                <Image src={thumb} alt="" fill sizes="40px" className="object-cover" unoptimized />
+                                <Image {...thumbProps(thumb)} alt="" fill sizes="40px" className="object-cover" unoptimized />
                               ) : null}
                             </div>
                             <div className="min-w-0">

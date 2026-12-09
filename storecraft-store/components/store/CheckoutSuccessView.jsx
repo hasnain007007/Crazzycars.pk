@@ -24,6 +24,7 @@ import DeliveryScene from "@/components/store/DeliveryScene";
 import GoogleReviewCard from "@/components/store/GoogleReviewCard";
 import { CarLoader } from "@/components/store/EmptyArt";
 import FounderThanksNote from "@/components/store/FounderThanksNote";
+import { thumbImgProps } from "@/lib/thumbImg";
 
 function CodDeliveryChargeBox({ order, storePayment, whatsapp, pakistaniPaymentMethods }) {
   const pm = String(order?.paymentMethod || "").toLowerCase();
@@ -465,7 +466,7 @@ export default function CheckoutSuccessView() {
                     <span className="osp-items__img">
                       {it.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={it.image} alt="" width={48} height={48} loading="lazy" decoding="async" />
+                        <img {...thumbImgProps(it.image)} alt="" width={48} height={48} loading="lazy" decoding="async" />
                       ) : null}
                       <b>{it.quantity}</b>
                     </span>

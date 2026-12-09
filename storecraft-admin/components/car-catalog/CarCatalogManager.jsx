@@ -8,6 +8,7 @@ import { ModelProductsPanel } from "@/components/car-catalog/ModelProductsPanel"
 import { formatModelCardSubtitle } from "@/lib/carCatalogDisplay";
 import { MODEL_BODY_STYLES } from "@/lib/carCatalogNormalize";
 import { slugify, yearsFromRange } from "@/lib/carCatalogUtils";
+import { thumbProps } from "@/lib/mediaThumb";
 
 const COUNTRY_FLAGS = {
   Japan: "🇯🇵",
@@ -859,7 +860,7 @@ export default function CarCatalogManager() {
               <div key={model._id || i} className="flex gap-3 rounded-lg border border-slate-200 p-3">
                 <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-slate-100">
                   {model.image ? (
-                    <Image src={model.image} alt="" fill className="object-cover" unoptimized />
+                    <Image {...thumbProps(model.image)} alt="" fill className="object-cover" unoptimized />
                   ) : (
                     <div className="flex h-full items-center justify-center text-2xl font-bold text-slate-400">
                       {form.name.charAt(0)}

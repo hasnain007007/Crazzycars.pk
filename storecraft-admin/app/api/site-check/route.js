@@ -15,6 +15,7 @@ import {
   storeBaseUrl,
 } from "@/lib/siteCheck";
 import { optimiseProductPhoto } from "@/lib/mediaStorage";
+import { pointProductsAtLighter } from "@/lib/productPhotoRepoint";
 
 /**
  * Admin › Website Check. Read-only. The page calls it part by part:
@@ -23,8 +24,9 @@ import { optimiseProductPhoto } from "@/lib/mediaStorage";
  *   POST { part: "images", images } → ≤ 150 photos
  *   POST { part: "catalog" }      → product data
  *   POST { part: "functions" }    → coupon, delivery, tracking, product APIs, tracking setup
- *   POST { part: "optimise", urls } → ≤ 20 product photos: build missing smaller copies
- *                                      (the only part that writes; originals are never touched)
+ *   POST { part: "optimise", urls } → ≤ 20 product photos: build missing smaller copies, and a
+ *                                      lighter JPEG for heavy originals, then point those products
+ *                                      at it (the only part that writes; no file is changed or deleted)
  */
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -176,6 +178,10 @@ export async function POST(request) {
       const urls = (Array.isArray(body.urls) ? body.urls : []).slice(0, 20).map(String);
       // sharp is CPU-heavy: 2 at a time keeps the shop responsive while this runs.
       const results = await mapLimit(urls, 2, (u) => optimiseProductPhoto(u));
+      await dbConnect();
+      for (const r of results) {
+        if (r?.lighterUrl) r.productsUpdated = await pointProductsAtLighter(Product, r.url, r.lighterUrl);
+      }
       return json({ success: true, results });
     }
     if (part === "functions") {

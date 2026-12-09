@@ -6,6 +6,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { thumbProps } from "@/lib/mediaThumb";
 
 const DEFAULT_ADDONS = [
   { name: "Spoiler paint", price: 1500, required: false },
@@ -369,7 +370,7 @@ export function ProductBulkSpreadsheet({ selectedIds, onClose, onSaved }) {
                           <div className="flex gap-3">
                             <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded border border-[#e5e7eb] bg-[#f3f4f6]">
                               {thumb ? (
-                                <Image src={thumb} alt="" fill className="object-cover" sizes="40px" unoptimized />
+                                <Image {...thumbProps(thumb)} alt="" fill className="object-cover" sizes="40px" unoptimized />
                               ) : null}
                             </div>
                             <div className="min-w-0">

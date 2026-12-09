@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { formatAdminPrice } from "@/lib/currency";
+import { thumbProps } from "@/lib/mediaThumb";
 
 function thumbUrl(p) {
   const imgs = p.media?.images || [];
@@ -364,7 +365,7 @@ export function CategoryProductsTab({ categoryId }) {
                         }}
                       >
                         {thumb ? (
-                          <Image src={thumb} alt="" fill sizes="40px" style={{ objectFit: "cover" }} unoptimized />
+                          <Image {...thumbProps(thumb)} alt="" fill sizes="40px" style={{ objectFit: "cover" }} unoptimized />
                         ) : null}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
@@ -481,7 +482,7 @@ export function CategoryProductsTab({ categoryId }) {
                           }}
                         >
                           {thumb ? (
-                            <Image src={thumb} alt="" fill sizes="40px" style={{ objectFit: "cover" }} unoptimized />
+                            <Image {...thumbProps(thumb)} alt="" fill sizes="40px" style={{ objectFit: "cover" }} unoptimized />
                           ) : null}
                         </div>
                         <div style={{ minWidth: 0 }}>

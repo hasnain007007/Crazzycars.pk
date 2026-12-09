@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { ImageUploader } from "@/components/ui/ImageUploader";
 import VideoUploader from "@/components/ui/VideoUploader";
+import { thumbProps } from "@/lib/mediaThumb";
 
 const emptyForm = (sortOrder = 0) => ({
   title: "",
@@ -451,7 +452,7 @@ export default function FeaturedMediaManager() {
                 {item.thumbnailUrl || item.mediaUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={item.thumbnailUrl || item.mediaUrl}
+                    {...thumbProps(item.thumbnailUrl || item.mediaUrl)}
                     alt={item.title || "Media"}
                     style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
                   />

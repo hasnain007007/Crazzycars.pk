@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { thumbProps } from "@/lib/mediaThumb";
 
 function tokenHeaders() {
   const token =
@@ -178,7 +179,7 @@ export default function BlogPostsTable() {
                       <td style={td}>
                         {post.featuredImage?.url ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={post.featuredImage.url} alt={post.featuredImage.altText || post.title} style={{ width: 60, height: 60, borderRadius: 8, objectFit: "cover" }} />
+                          <img {...thumbProps(post.featuredImage.url)} alt={post.featuredImage.altText || post.title} style={{ width: 60, height: 60, borderRadius: 8, objectFit: "cover" }} />
                         ) : (
                           <div style={{ width: 60, height: 60, borderRadius: 8, background: "#f3f4f6", display: "grid", placeItems: "center" }}>📝</div>
                         )}

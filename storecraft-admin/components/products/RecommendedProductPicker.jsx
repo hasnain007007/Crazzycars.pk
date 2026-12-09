@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { thumbProps } from "@/lib/mediaThumb";
 
 const MAX = 6;
 
@@ -104,7 +105,7 @@ export function RecommendedProductPicker({
           >
             {p.image ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={p.image} alt="" className="h-9 w-9 rounded object-cover" />
+              <img {...thumbProps(p.image)} alt="" className="h-9 w-9 rounded object-cover" />
             ) : (
               <span className="flex h-9 w-9 items-center justify-center rounded bg-[#f3f4f6] text-xs text-[#9ca3af]">
                 —

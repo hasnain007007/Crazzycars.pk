@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { CsvImportExportBar } from "@/components/ui/CsvImportExportBar";
+import { thumbProps } from "@/lib/mediaThumb";
 
 function statusBadge(status) {
   const active = status === "active";
@@ -372,7 +373,7 @@ export default function CategoriesPage() {
                       <td style={tdStyle}>
                         {row.image?.url ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={row.image.url} alt={row.image?.altText || row.name} style={{ width: 40, height: 40, borderRadius: 8, objectFit: "cover" }} />
+                          <img {...thumbProps(row.image.url)} alt={row.image?.altText || row.name} style={{ width: 40, height: 40, borderRadius: 8, objectFit: "cover" }} />
                         ) : (
                           <div style={{ width: 40, height: 40, borderRadius: 8, background: "#f3f4f6", display: "grid", placeItems: "center" }}>🏷️</div>
                         )}

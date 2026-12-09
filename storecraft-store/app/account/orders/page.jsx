@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useCustomer } from "@/lib/customerAuth";
+import { thumbImgProps } from "@/lib/thumbImg";
 
 const STATUS_COLORS = {
   placed: { bg: "#dbeafe", color: "#1e40af" },
@@ -285,7 +286,7 @@ export default function OrdersPage() {
                   >
                     {item.image ? (
                       <img
-                        src={item.image}
+                        {...thumbImgProps(item.image)}
                         alt={item.name || ""}
                         style={{
                           width: "100%",

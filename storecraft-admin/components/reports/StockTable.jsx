@@ -8,6 +8,7 @@ import { Fragment, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { AddStockForm } from "./AddStockForm";
 import { RequestPurchaseModal } from "./RequestPurchaseModal";
+import { thumbProps } from "@/lib/mediaThumb";
 
 function StatusBadge({ status, trackInventory }) {
   if (!trackInventory) {
@@ -230,7 +231,7 @@ export function StockTable({ products, onProductUpdated }) {
                         {p.imageUrl ? (
                           <>
                             {/* eslint-disable-next-line @next/next/no-img-element -- admin arbitrary CDN URLs */}
-                            <img src={p.imageUrl} alt="" className="h-full w-full object-cover" />
+                            <img {...thumbProps(p.imageUrl)} alt="" className="h-full w-full object-cover" />
                           </>
                         ) : (
                           <span className="flex h-full items-center justify-center text-[10px] text-slate-400">

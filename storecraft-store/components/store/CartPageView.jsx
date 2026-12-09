@@ -6,6 +6,7 @@ import { useCheckoutMessages } from "@/context/StoreSettingsContext";
 import { formatPrice } from "@/lib/currency";
 import { productPath } from "@/lib/productPath";
 import { EmptyArt } from "@/components/store/EmptyArt";
+import { thumbImgProps } from "@/lib/thumbImg";
 
 function lineIdentity(item, index) {
   return String(item?._id || item?.id || item?.itemId || item?.productId || index);
@@ -64,7 +65,7 @@ export function CartPageView() {
                     >
                       {imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={imageUrl} alt="" className="h-full w-full object-cover" />
+                        <img {...thumbImgProps(imageUrl)} alt="" className="h-full w-full object-cover" />
                       ) : null}
                     </Link>
                     <div className="min-w-0 flex-1">
