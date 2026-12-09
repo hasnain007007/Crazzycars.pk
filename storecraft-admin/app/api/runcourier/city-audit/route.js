@@ -9,6 +9,8 @@ import {
   fetchRunCourierCities,
   fetchRunCourierCitiesForVendor,
   getRunCourierCityList,
+  isLeopardSelectApi,
+  leopardVendorCandidates,
   matchVendorCity,
   pickPreferredCoveringCourier,
   resolveRunCourierApiVendor,
@@ -50,12 +52,24 @@ async function buildCoverage({ destination, selectedApi, settingsCourier }) {
   let selectedCovers = null;
   let selectedCity = "";
   if (apiVendor) {
-    const vendorCities = await fetchRunCourierCitiesForVendor(apiVendor, settingsCourier).catch(
-      () => []
-    );
-    if (vendorCities.length) {
-      selectedCity = matchVendorCity(dest, vendorCities) || "";
-      selectedCovers = Boolean(selectedCity);
+    // For Leopards, try every Leopard Digi/direct vendor before saying "does not cover"
+    // (one gateway list can miss a town another Leopard account still serves).
+    const vendorsToTry = isLeopardSelectApi(selectedApi)
+      ? [apiVendor, ...leopardVendorCandidates(carrierRows).filter((v) => v !== apiVendor)]
+      : [apiVendor];
+    for (const vendor of vendorsToTry) {
+      const vendorCities = await fetchRunCourierCitiesForVendor(vendor, settingsCourier).catch(
+        () => []
+      );
+      if (!vendorCities.length) continue;
+      const hit = matchVendorCity(dest, vendorCities) || "";
+      if (hit) {
+        selectedCity = hit;
+        selectedCovers = true;
+        break;
+      }
+      // At least one list loaded with no match → provisional miss (keep scanning siblings).
+      if (selectedCovers == null) selectedCovers = false;
     }
   }
 

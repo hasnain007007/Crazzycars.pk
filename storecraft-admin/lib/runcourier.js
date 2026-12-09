@@ -682,6 +682,11 @@ const RUN_COURIER_CITY_ALIASES = {
   "bagh a.k": "Bagh (ajk)",
   "bagh (a.k)": "Bagh (ajk)",
   "bagh azad kashmir": "Bagh (ajk)",
+  // Okara / Depalpur tehsil — keep exact portal spelling when present.
+  "haveli lakha": "Haveli Lakha",
+  havelilakha: "Haveli Lakha",
+  "haveli lakha okara": "Haveli Lakha",
+  "haveli lakha depalpur": "Haveli Lakha",
   // AJK Mirpur — portal spelling is "Mir Pur A.k." (M&P / combined list).
   mirpur: "Mir Pur A.k.",
   "mir pur": "Mir Pur A.k.",
@@ -1411,15 +1416,27 @@ export async function createRunCourierShipment({ order, settings }, { bookingOpt
   let autoFallback = null;
   const wantedDest = destRawForAudit || apiBody.destination;
   if (apiVendor) {
-    const vendorCities = await fetchRunCourierCitiesForVendor(apiVendor, settingsCourier).catch(() => []);
-    if (vendorCities.length) {
+    const vendorsToTry = isLeopardSelectApi(selectedApi)
+      ? [apiVendor, ...leopardVendorCandidates(carrierRows).filter((v) => v !== apiVendor)]
+      : [apiVendor];
+    let matched = false;
+    let lastVendorCities = [];
+    for (const vendor of vendorsToTry) {
+      const vendorCities = await fetchRunCourierCitiesForVendor(vendor, settingsCourier).catch(() => []);
+      if (!vendorCities.length) continue;
+      lastVendorCities = vendorCities;
       const vendorCity =
         matchVendorCity(wantedDest, vendorCities) || matchVendorCity(apiBody.destination, vendorCities);
       if (vendorCity) {
         apiBody.destination = vendorCity;
-      } else {
-        notOnCourierList = { wanted: wantedDest, vendorCities };
+        apiVendor = vendor;
+        apiBody.api_vendor = vendor;
+        matched = true;
+        break;
       }
+    }
+    if (!matched && lastVendorCities.length) {
+      notOnCourierList = { wanted: wantedDest, vendorCities: lastVendorCities };
     }
   }
 

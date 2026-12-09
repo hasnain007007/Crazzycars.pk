@@ -2305,6 +2305,7 @@ export function OrderDetail({ orderId }) {
                       </button>
                     ) : (
                       <RunCourierBookingPanel
+                        key={`rc-book-${order?.id || order?._id || "new"}`}
                         order={order}
                         orderTotal={effectiveTotal}
                         courierSettings={courierSettings}
@@ -2527,6 +2528,7 @@ export function OrderDetail({ orderId }) {
                   {showPostexForm ? postexBookingSection : null}
                   {showRunCourierForm ? (
                     <RunCourierBookingPanel
+                      key={`rc-rebook-${order?.id || order?._id || "new"}-${runCourierRebook ? "1" : "0"}`}
                       order={order}
                       orderTotal={effectiveTotal}
                       courierSettings={courierSettings}

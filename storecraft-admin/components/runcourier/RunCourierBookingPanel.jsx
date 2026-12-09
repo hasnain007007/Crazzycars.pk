@@ -147,6 +147,8 @@ export default function RunCourierBookingPanel({
   }, [order, orderTotal, courierSettings.runCourierDefaultApi, order?.runCourierApi, carriers]);
 
   // Live city audit + per-courier coverage whenever destination/origin/courier changes.
+  // Never silently rewrite Select API (that was flipping Leopards → M&P on Haveli Lakha).
+  // Advise only; admin must pick another courier themselves, or untick lock and book for server fallback.
   useEffect(() => {
     const dest = String(cityName || "").trim();
     if (!dest) {
@@ -155,10 +157,11 @@ export default function RunCourierBookingPanel({
       return;
     }
     const t = setTimeout(() => {
+      const currentApi = pickRunCourierSelectApi(selectedApi, carriers);
       const qs = new URLSearchParams({
         destination: dest,
         origin: originCity,
-        selectedApi: pickRunCourierSelectApi(selectedApi, carriers),
+        selectedApi: currentApi,
       });
       fetch(`/api/runcourier/city-audit?${qs}`, { credentials: "include" })
         .then((r) => r.json())
@@ -169,20 +172,36 @@ export default function RunCourierBookingPanel({
           }
           setCityAudit(json);
           const cov = json.coverage;
-          if (!cov || lockCourier) return;
+          if (!cov) {
+            setCoverageNote("");
+            return;
+          }
+          if (cov.selectedCovers === true) {
+            setCoverageNote("");
+            return;
+          }
           if (cov.selectedCovers === false && cov.suggestedApi) {
             const next = pickRunCourierSelectApi(cov.suggestedApi, carriers);
-            const prevLabel = runCourierApiLabel(selectedApi);
+            const prevLabel = runCourierApiLabel(currentApi);
             const nextLabel = runCourierApiLabel(next);
-            if (next && next !== pickRunCourierSelectApi(selectedApi, carriers)) {
-              setSelectedApi(next);
+            if (next && next !== currentApi) {
               setCoverageNote(
-                `${prevLabel} does not cover this city — switched to ${nextLabel}${
-                  cov.suggestedCity ? ` (${cov.suggestedCity})` : ""
-                }.`
+                lockCourier
+                  ? `${prevLabel} may not list this city. ${nextLabel} does${
+                      cov.suggestedCity ? ` (${cov.suggestedCity})` : ""
+                    }. Stay on ${prevLabel} to book it, or pick ${nextLabel} above.`
+                  : `${prevLabel} may not list this city. Suggested: ${nextLabel}${
+                      cov.suggestedCity ? ` (${cov.suggestedCity})` : ""
+                    }. Pick it above to switch — Select API was left on ${prevLabel}.`
+              );
+            } else {
+              setCoverageNote(
+                `${runCourierApiLabel(currentApi)} may not list this city on Run Courier.`
               );
             }
+            return;
           }
+          setCoverageNote("");
         })
         .catch(() => setCityAudit(null));
     }, 280);
@@ -521,7 +540,7 @@ export default function RunCourierBookingPanel({
               ))}
             </select>
             {coverageNote ? (
-              <p style={{ margin: "6px 0 0", fontSize: 12, color: "#047857" }}>{coverageNote}</p>
+              <p style={{ margin: "6px 0 0", fontSize: 12, color: "#B45309" }}>{coverageNote}</p>
             ) : null}
             <label
               style={{
