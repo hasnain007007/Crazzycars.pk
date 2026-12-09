@@ -485,7 +485,7 @@ export default async function CategoryPage({ params, searchParams }) {
           categoryName={data.category?.name}
           showTitle={false}
           emptyMessage="No products found in this category."
-          priorityCount={8}
+          priorityCount={12}
         />
         {introRestHtml ? (
           <div
@@ -540,7 +540,7 @@ export default async function CategoryPage({ params, searchParams }) {
           categoryName={collection.title}
           showTitle={false}
           emptyMessage="No products found in this category."
-          priorityCount={8}
+          priorityCount={12}
         />
       </div>
     );

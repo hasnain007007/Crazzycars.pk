@@ -20,8 +20,8 @@ export function ProductListingSection({
   showTitle = true,
   emptyMessage,
   layout = "page",
-  /** First N cards eager — mobile grids need ~6–8 or thumbs stay blank while lazy waits. */
-  priorityCount = 8,
+  /** First N cards eager. -400.webp thumbs are ~15–30KB; prefer paint over lazy gaps. */
+  priorityCount = 12,
   children,
 }) {
   const urlState = urlStateProp || listingToUrlState(listing);
@@ -30,9 +30,14 @@ export function ProductListingSection({
   const prevHref = listing.page > 1 ? listingPageHref(pathname, urlState, listing.page - 1) : null;
   const nextHref =
     listing.page < totalPages ? listingPageHref(pathname, urlState, listing.page + 1) : null;
-  const nPriority = Math.max(0, Number(priorityCount) || 0);
-  const preloadHrefs = (Array.isArray(products) ? products : [])
-    .slice(0, Math.min(6, nPriority || 6))
+  const rows = Array.isArray(products) ? products : [];
+  // Short vehicle/category hubs: eager-load the whole page of thumbs (avoids blank cards).
+  const nPriority =
+    rows.length > 0 && rows.length <= 24
+      ? Math.max(Number(priorityCount) || 0, rows.length)
+      : Math.max(0, Number(priorityCount) || 0);
+  const preloadHrefs = rows
+    .slice(0, Math.min(8, nPriority || 8))
     .map((p) => {
       const card = normalizeProductForCard(p);
       const raw = card ? getProductCardImage(card) : "";

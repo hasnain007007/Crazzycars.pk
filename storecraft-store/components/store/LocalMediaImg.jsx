@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
 import { isLocalMedia, localMediaDerivative } from "@/lib/cloudinaryImage";
 
 /**
  * Swap a failed thumb to a mid-size derivative — never a multi-MB PNG/JPEG master.
  * Prefer explicit width/height + sizes for CLS; keep plain <img> for /media
  * (avoids /_next/image 400s).
+ *
+ * Do NOT start at reduced opacity — SSR + delayed hydration made thumbs look blank
+ * even after the bytes arrived (opacity 0.35 until client onLoad).
  */
 export function applyMasterFallback(img) {
   const current = String(img.getAttribute("src") || "")
@@ -59,7 +61,6 @@ export default function LocalMediaImg({
   draggable,
   onLoad,
 }) {
-  const [painted, setPainted] = useState(false);
   // Prefer a mid derivative as the recovery target so onError never fetches a 2MB+ master.
   const rawMaster = String(master || src || "")
     .trim()
@@ -76,12 +77,7 @@ export default function LocalMediaImg({
       alt={alt}
       title={title}
       className={className}
-      style={{
-        ...style,
-        opacity: painted ? 1 : 0.35,
-        transition: "opacity 180ms ease-out",
-        backgroundColor: "#F3F4F6",
-      }}
+      style={style}
       loading={loading}
       decoding={decoding}
       fetchPriority={fetchPriority}
@@ -90,19 +86,11 @@ export default function LocalMediaImg({
       height={height}
       draggable={draggable}
       data-master={masterUrl}
-      onLoad={(e) => {
-        setPainted(true);
-        onLoad?.(e);
-      }}
+      onLoad={onLoad}
       // A thumb that failed before hydration (e.g. a 404 the browser cached) fires its
       // error event before React listens, so check once the element is attached too.
       ref={(img) => {
-        if (!img) return;
-        if (img.complete && img.naturalWidth > 0) {
-          setPainted(true);
-          return;
-        }
-        if (img.complete && img.naturalWidth === 0 && img.getAttribute("src")) {
+        if (img && img.complete && img.naturalWidth === 0 && img.getAttribute("src")) {
           applyMasterFallback(img);
         }
       }}
