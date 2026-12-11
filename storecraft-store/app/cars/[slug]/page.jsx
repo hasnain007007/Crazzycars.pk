@@ -510,6 +510,9 @@ export default async function VehicleSlugPage({ params, searchParams }) {
                 <img
                   src={heroImage}
                   alt={`${vehicle.displayName} accessories in Pakistan`}
+                  // /media/cars/* heroes are 1000 × 1000
+                  width={1000}
+                  height={1000}
                   className="h-full w-full object-cover"
                 />
               ) : (

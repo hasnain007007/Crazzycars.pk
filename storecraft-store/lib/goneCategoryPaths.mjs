@@ -24,8 +24,33 @@ export const GONE_NON_CAR_CATEGORY_PATHS = [
   "/categories/roof-racks-rails",
 ];
 
+/**
+ * GSC 404 audit 10 Dec 2026: deleted homeware / handbag products from the
+ * pre-rebrand catalogue. Their categories above are already 410 and there is
+ * no car-accessory equivalent, so these return 410 too (not a misleading 301).
+ * @type {readonly string[]}
+ */
+export const GONE_NON_CAR_PRODUCT_PATHS = [
+  "/airtight-food-storage-5pc",
+  "/ceramic-dinner-plate-set-6pc",
+  "/clear-tsa-travel-pouch-set",
+  "/desktop-makeup-storage-caddy",
+  "/evening-clutch-with-chain",
+  "/glass-spice-jars-rack",
+  "/hanging-toiletry-bag-waterproof",
+  "/mini-cosmetic-bag-mirror",
+  "/mini-crossbody-handbag-tan",
+  "/non-stick-frying-pan-28cm",
+  "/quilted-makeup-pouch-rose",
+  "/silicone-kitchen-utensil-set",
+  "/stainless-saucepan-set",
+  "/vanity-organizer-drawers",
+  "/vegetable-chopper-container",
+  "/wooden-serving-tray",
+];
+
 const GONE = new Set(
-  GONE_NON_CAR_CATEGORY_PATHS.map((p) => p.replace(/\/+$/, "").toLowerCase())
+  [...GONE_NON_CAR_CATEGORY_PATHS, ...GONE_NON_CAR_PRODUCT_PATHS].map((p) => p.replace(/\/+$/, "").toLowerCase())
 );
 
 /**

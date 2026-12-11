@@ -1,6 +1,7 @@
 /**
  * Server-rendered, crawlable related links under a product:
- * "More for your {car}" (same car page) and "Same category". Plain <a> lists, no JS.
+ * "Same style for other cars", "More for your {car}" (same car page) and "Same category".
+ * Plain <a> lists, no JS.
  */
 import Link from "next/link";
 import { displayProductName } from "@/lib/displayProductName";
@@ -30,10 +31,11 @@ function LinkList({ title, href, hrefLabel, items }) {
   );
 }
 
-export function ProductRelatedLinks({ car, carProducts, category, categoryProducts }) {
-  if (!carProducts?.length && !categoryProducts?.length) return null;
+export function ProductRelatedLinks({ sameStyleProducts, car, carProducts, category, categoryProducts }) {
+  if (!sameStyleProducts?.length && !carProducts?.length && !categoryProducts?.length) return null;
   return (
     <div className="store-container" style={{ padding: "8px 16px 32px", display: "grid", gap: 28 }}>
+      <LinkList title="Same style for other cars" items={sameStyleProducts} />
       <LinkList
         title={car ? `More for your ${car.label}` : "More for your car"}
         href={car ? `/cars/${car.slug}` : null}

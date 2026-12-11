@@ -839,28 +839,20 @@ async function main() {
             `${pathname} telephone="${org.telephone}" expected "${STORE_NAP.shopPhoneE164}"`
           );
         }
-        const hours = [].concat(org.openingHoursSpecification || []);
-        const flatDays = new Set();
-        let hoursOk = hours.length > 0;
-        for (const h of hours) {
-          const opens = String(h?.opens || "").trim();
-          const closes = String(h?.closes || "").trim();
-          if (opens !== "00:00" || closes !== "23:59") hoursOk = false;
-          for (const d of [].concat(h?.dayOfWeek || [])) flatDays.add(String(d));
-        }
-        const need = [
-          "Monday",
-          "Tuesday",
-          "Wednesday",
-          "Thursday",
-          "Friday",
-          "Saturday",
-          "Sunday",
-        ];
-        if (!hoursOk || need.some((d) => !flatDays.has(d))) {
+        // Must match the owner-confirmed walk-in hours in STORE_NAP
+        // (Mon–Sat 11:00–21:00, Sunday closed — 11 Dec 2026).
+        const norm = (list) =>
+          JSON.stringify(
+            [].concat(list || []).map((h) => ({
+              dayOfWeek: [].concat(h?.dayOfWeek || []).map(String),
+              opens: String(h?.opens || "").trim(),
+              closes: String(h?.closes || "").trim(),
+            }))
+          );
+        if (norm(org.openingHoursSpecification) !== norm(STORE_NAP.openingHoursSpec)) {
           failCheck(
             results.C22,
-            `${pathname} openingHoursSpecification not 00:00–23:59 all 7 days`
+            `${pathname} openingHoursSpecification does not match STORE_NAP (${STORE_NAP.hoursDisplay})`
           );
         }
       }

@@ -3,6 +3,8 @@
  */
 import { STORE_POLICY } from "../../config/store-policy.js";
 import { shippingFeePkr } from "../shippingFee.js";
+import { productIsShopPaidFreight } from "../bulkyShipping.js";
+import { publicShippingRatePkr } from "../../config/business-facts.js";
 
 /**
  * Organization-level return policy (defective / wrong-item only).
@@ -48,7 +50,9 @@ export function buildMerchantReturnPolicies(siteUrl) {
  * @param {object} [product]
  */
 export function buildOfferShippingDetails(product) {
-  const fee = shippingFeePkr(product);
+  // Body kits: config/business-facts.js decides Rs 0 vs omitted (owner question).
+  const fee = publicShippingRatePkr(shippingFeePkr(product), productIsShopPaidFreight(product));
+  if (fee == null) return undefined;
   return {
     "@type": "OfferShippingDetails",
     shippingRate: {

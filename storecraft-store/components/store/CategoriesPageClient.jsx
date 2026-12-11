@@ -54,6 +54,9 @@ function CategoriesPageInner({ initialCategories }) {
                     <img
                       src={categoryImageUrl(cat.image.url, 400)}
                       alt={cat.image?.altText || cat.name}
+                      // -400 category derivatives are 400 × 400
+                      width={400}
+                      height={400}
                       title={cat.image?.title || cat.name}
                       className="category-image"
                       loading="lazy"

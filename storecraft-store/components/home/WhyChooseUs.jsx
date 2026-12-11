@@ -36,6 +36,9 @@ export default function WhyChooseUs({
           <img
             src={visual}
             alt="CrazzyCars.pk — car accessories from Gujranwala"
+            // -800 derivative shown in a 100% × 240px box (globals.css .shop-band__visual)
+            width={800}
+            height={240}
             loading="lazy"
             decoding="async"
           />

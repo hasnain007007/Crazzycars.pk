@@ -2,11 +2,10 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { normalizeStoreEmail } from '@/lib/storeContact'
+import { BUSINESS_FACTS } from '@/config/business-facts'
 import { resolveStoreLogoUrl, trimmedLogoUrl } from '@/lib/storeLogo'
 import { rewriteStorePath } from '@/lib/categoryHandleAliases'
 import { STORE_NAP } from '@/config/store-nap'
-import { STORE_CONTACT } from '@/config/store-policy'
 import { FooterCategoriesColumn } from "./FooterCategoriesColumn"
 import { FOUNDER, FOUNDER_PATH, founderInitials } from '@/config/founder'
 
@@ -277,13 +276,12 @@ export default function StoreFooterMedico({ settings, initialCategoryTree = null
     )
   }
   const footer = settings?.footer || {}
-  const footerEmail = normalizeStoreEmail(
-    footer.contactEmail || footer.email || footer.contact?.email || settings?.general?.email || settings?.email
-  )
+  // One public email (config/business-facts.js) — Settings may still hold support@.
+  const footerEmail = BUSINESS_FACTS.email
   // Owner request (26 Nov 2026): footer shows the WhatsApp/order line 03284010007.
   // Google Business Profile NAP (shop line) stays in STORE_NAP for structured data.
-  const footerPhone = STORE_CONTACT.whatsapp || "03284010007"
-  const footerPhoneTel = String(STORE_CONTACT.phoneE164 || "+923284010007").replace(/[^+\d]/g, "")
+  const footerPhone = BUSINESS_FACTS.whatsapp.local
+  const footerPhoneTel = BUSINESS_FACTS.whatsapp.e164
   const socialLinksRaw = Array.isArray(footer.socialLinks) && footer.socialLinks.length > 0
     ? footer.socialLinks.filter((s) => s?.url)
     : Object.entries(footer.social || {})

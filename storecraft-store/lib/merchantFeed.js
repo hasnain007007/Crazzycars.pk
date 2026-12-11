@@ -4,9 +4,10 @@
  */
 import { getSiteUrl } from "@/lib/siteUrl";
 import { toPlainText } from "@/lib/sanitizeHtml";
-import { productAllowsCod, isBodyKitProduct } from "@/lib/codEligibility";
-import { productIsBulkyForShipping } from "@/lib/bulkyShipping";
-import { STORE_POLICY } from "@/config/store-policy";
+import { productAllowsCod } from "@/lib/codEligibility";
+import { productIsBulkyForShipping, productIsShopPaidFreight } from "@/lib/bulkyShipping";
+import { getShippingRate } from "@/lib/shippingFee";
+import { publicShippingRatePkr } from "@/config/business-facts";
 
 function escapeXml(value) {
   return String(value ?? "")
@@ -219,17 +220,20 @@ export function productToMerchantItem(product, opts = {}) {
 
   const bulky = productIsBulkyForShipping(product);
   const shippingFee = Number(opts.shippingFeePKR);
-  const defaultFee = bulky
-    ? Number(STORE_POLICY?.shipping?.bulkyFeePKR) || 500
-    : isBodyKitProduct(product)
-      ? 0
-      : Number(STORE_POLICY?.shipping?.standardFeePKR) || 250;
+  // Same fee as checkout + Product JSON-LD (lib/shippingFee.js); body kits follow
+  // config/business-facts.js (Rs 0 or left out — owner question).
+  const defaultFee = publicShippingRatePkr(
+    getShippingRate(product),
+    productIsShopPaidFreight(product)
+  );
   // Prefer per-product fee; only honor opts.shippingFeePKR when caller opts in explicitly
   // and does not intend a blanket override for every SKU.
   const shippingPrice =
     opts.forceShippingFeePKR === true && Number.isFinite(shippingFee) && shippingFee >= 0
       ? `${shippingFee.toFixed(2)} PKR`
-      : `${Number(defaultFee).toFixed(2)} PKR`;
+      : defaultFee == null
+        ? ""
+        : `${Number(defaultFee).toFixed(2)} PKR`;
   const cod = productAllowsCod(product);
 
   const hasVariants =

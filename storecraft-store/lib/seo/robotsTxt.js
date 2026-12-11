@@ -51,3 +51,21 @@ export const ROBOTS_FILTER_QUERY_DISALLOWS = [
 export function buildRobotsDisallowList() {
   return [...ROBOTS_PRIVATE_PATHS, ...ROBOTS_FILTER_QUERY_DISALLOWS];
 }
+
+/** Paths every crawler (search + AI) may fetch, on top of "/". */
+export const ROBOTS_ALLOW = ["/", "/llms.txt", "/ai.txt", "/feed/", "/ai/catalog", "/.well-known/"];
+
+/**
+ * Indexable robots.txt (SEO audit 10 Dec 2026): ONE `*` group. The site used to
+ * repeat the same rules for 19 named bots (GPTBot, ClaudeBot, Googlebot, …),
+ * 16.6 KB in all. Named bots with no group of their own follow `*`, so they keep
+ * exactly the same access. Add a named group only when its rules DIFFER from `*`.
+ * No `Host:` line (Yandex-only, ignored by Google).
+ * @param {string} siteUrl canonical origin, e.g. https://crazzycars.pk
+ */
+export function buildIndexableRobots(siteUrl) {
+  return {
+    rules: [{ userAgent: "*", allow: [...ROBOTS_ALLOW], disallow: buildRobotsDisallowList() }],
+    sitemap: `${String(siteUrl || "").replace(/\/+$/, "")}/sitemap.xml`,
+  };
+}

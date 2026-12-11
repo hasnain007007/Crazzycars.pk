@@ -16,6 +16,7 @@ import { loadVehicleBySlug } from "@/lib/vehiclePageData";
 import { buildVehiclePageProductFilter } from "@/lib/productVehicleQuery";
 import { WEBSITE_PRODUCT_FILTER } from "@/lib/productVisibility";
 import { ProductRelatedLinks } from "@/components/store/ProductRelatedLinks";
+import { pickSameStyle, sameStyleSlugFilter } from "@/lib/styleFamily.mjs";
 import Page from "@/lib/models/Page.model";
 import { loadStoreCategoryDetail } from "@/lib/storeCategoryData";
 import { resolveCategoryHandle } from "@/lib/resolveCategoryHandle";
@@ -138,11 +139,24 @@ function relatedFromRecommended(product) {
   });
 }
 
-/** Crawlable link lists: up to 8 products for the product's car page + 8 from its category. */
+/**
+ * Crawlable link lists: same style for other cars (up to 8), up to 8 products for
+ * the product's car page, + 8 from its category.
+ */
 async function loadRelatedLinks(product, carLinks) {
   const notSelf = { _id: { $ne: product._id } };
-  const out = { car: null, carProducts: [], category: null, categoryProducts: [] };
+  const out = { sameStyleProducts: [], car: null, carProducts: [], category: null, categoryProducts: [] };
   try {
+    // SEO audit 10 Dec 2026: per-car splitters/side skirts had no internal links.
+    const styleSlug = sameStyleSlugFilter(product.slug);
+    if (styleSlug) {
+      const rows = await Product.find({ ...WEBSITE_PRODUCT_FILTER, slug: styleSlug, ...notSelf })
+        .select("name slug")
+        .sort({ featured: -1, createdAt: -1 })
+        .limit(24)
+        .lean();
+      out.sameStyleProducts = pickSameStyle(product.slug, rows);
+    }
     const firstCar = (carLinks || []).find((c) => c?.slug);
     if (firstCar) {
       const vehicle = await loadVehicleBySlug(firstCar.slug);
@@ -164,6 +178,7 @@ async function loadRelatedLinks(product, carLinks) {
         .sort({ featured: -1, createdAt: -1 })
         .limit(16)
         .lean();
+      for (const p of out.sameStyleProducts) carSlugs.add(p.slug);
       out.categoryProducts = rows.filter((p) => !carSlugs.has(p.slug)).slice(0, 8);
     }
   } catch (e) {

@@ -17,7 +17,7 @@ import {
   specsFromProduct,
 } from "../product-specs.mjs";
 import { STORE_NAP } from "../../config/store-nap.js";
-import { STORE_CONTACT } from "../../config/store-policy.js";
+import { BUSINESS_FACTS } from "../../config/business-facts.js";
 import { FOUNDER, FOUNDER_PATH, founderLdId, founderSameAs } from "../../config/founder.js";
 import { toPlainTextWithTableSeparators } from "../sanitizeHtml.js";
 
@@ -236,7 +236,8 @@ function buildMerchantOffer({
       "@id": `${SITE}/#org`,
       name: "CrazzyCars.pk", // BRAND_NAME — keep literal to avoid circular import in mjs callers
       url: SITE,
-      telephone: "+92-328-4010007",
+      // Shop line (E.164) — same as Organization.telephone (config/business-facts.js).
+      telephone: BUSINESS_FACTS.telephone,
     };
     offer.acceptedPaymentMethod = [
       "https://schema.org/Cash",
@@ -641,22 +642,18 @@ const DEFAULT_SAME_AS = [...STORE_NAP.sameAs];
  * Google Business Profile NAP (STORE_NAP) always wins for address/geo/hours/
  * shop telephone/sameAs — Mongo Settings may still hold stale values until an
  * owner-approved Settings $set (see nap-settings dry-run).
- * Overrides may still supply logo, email, map, foundingDate, priceRange, WhatsApp digits.
+ * Phone, WhatsApp, email and hours come only from config/business-facts.js.
+ * Overrides may still supply logo, map, foundingDate, priceRange.
  */
 export function organizationJsonLd(overrides = {}) {
   const SITE = site();
   const orgId = `${SITE}/#org`;
   // GBP shop line (CALL) — not the WhatsApp ordering number.
-  const telephone = STORE_NAP.shopPhoneE164;
-  const email = String(overrides.email || "").trim() || STORE_CONTACT.email;
-  const whatsappDigits = String(
-    overrides.whatsapp || STORE_CONTACT.phoneE164 || ""
-  ).replace(/\D/g, "");
-  // Normalise local 03… → 923… for E.164 + wa.me
-  let waCore = whatsappDigits.replace(/^\+/, "");
-  if (waCore.startsWith("0")) waCore = `92${waCore.slice(1)}`;
-  if (!waCore.startsWith("92") && waCore.length === 10) waCore = `92${waCore}`;
-  const whatsappE164 = waCore ? `+${waCore}` : STORE_CONTACT.phoneE164;
+  const telephone = BUSINESS_FACTS.telephone;
+  // One public email (config/business-facts.js) — Mongo Settings may hold an old support@ address.
+  const email = BUSINESS_FACTS.email;
+  // WhatsApp ordering line — separate ContactPoint (config/business-facts.js).
+  const whatsappE164 = BUSINESS_FACTS.whatsapp.e164;
 
   const address = {
     "@type": "PostalAddress",
@@ -697,7 +694,7 @@ export function organizationJsonLd(overrides = {}) {
         "@type": "ContactPoint",
         contactType: "customer support",
         telephone: whatsappE164,
-        url: `https://wa.me/${whatsappE164.replace(/\D/g, "")}`,
+        url: BUSINESS_FACTS.whatsapp.waMe,
         availableLanguage: ["ur", "en"],
         areaServed: "PK",
       },
@@ -708,7 +705,7 @@ export function organizationJsonLd(overrides = {}) {
       latitude: STORE_NAP.latitude,
       longitude: STORE_NAP.longitude,
     },
-    openingHoursSpecification: STORE_NAP.openingHoursSpec.map((h) => ({
+    openingHoursSpecification: BUSINESS_FACTS.hours.walkIn.map((h) => ({
       "@type": "OpeningHoursSpecification",
       dayOfWeek: h.dayOfWeek,
       opens: h.opens,

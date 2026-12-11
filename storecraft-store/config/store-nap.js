@@ -20,8 +20,9 @@ export const STORE_NAP = {
   shopPhoneDisplay: "+92 330 7767799",
   shopPhoneLocal: "03307767799",
   /**
-   * Opening hours — Open 24 hours, 7 days.
-   * schema.org: opens 00:00 / closes 23:59 for each day.
+   * Walk-in shop hours — confirmed by the owner 11 Dec 2026:
+   * Monday to Saturday 11:00–21:00, Sunday closed. (WhatsApp orders are
+   * taken 24/7; that is plain text in BUSINESS_FACTS, not opening hours.)
    */
   openingHoursSpec: [
     {
@@ -32,13 +33,12 @@ export const STORE_NAP = {
         "Thursday",
         "Friday",
         "Saturday",
-        "Sunday",
       ],
-      opens: "00:00",
-      closes: "23:59",
+      opens: "11:00",
+      closes: "21:00",
     },
   ],
-  hoursDisplay: "Open 24 hours, 7 days",
+  hoursDisplay: "Mon–Sat 11am–9pm, Sunday closed",
   /** Canonical social URLs (must 200; no opaque share links). */
   // Order matters: [0] Facebook, [1] Instagram, [2] TikTok (ContactPageView indexes them).
   // facebook.com/crazzycars.pk is an OLD duplicate page (0 followers, owner's personal

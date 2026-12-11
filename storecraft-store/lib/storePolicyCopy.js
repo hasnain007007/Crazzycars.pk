@@ -1,4 +1,5 @@
 import { STORE_POLICY } from "../config/store-policy.js";
+import { BUSINESS_FACTS } from "../config/business-facts.js";
 import {
   COD_ADVANCE_AMOUNT,
   COD_ADVANCE_TIERS,
@@ -85,7 +86,7 @@ export function prepaidDeliveryBoxLine() {
   return `${PREPAID_LINE}. WhatsApp ${STORE_POLICY.contact.whatsapp} for fitment help.`;
 }
 
-/** Body kits — courier settled by the customer at the receiving shop (Rs 0 on order). */
+/** Body kits — courier settled by the customer at the receiving shop (Rs 0 on order). See BUSINESS_FACTS.delivery.bodyKit. */
 export function bodyKitShopPaidFreightLine() {
   return "No delivery charge on this order — courier is paid at the receiving shop.";
 }
@@ -441,7 +442,7 @@ export function getShippingPolicySections() {
     {
       heading: "Spoilers and body kits",
       paragraphs: [
-        "Roof and trunk spoilers use a special courier fee shown at checkout. Body kits cannot use Daewoo Express and stay on standard delivery.",
+        `Roof and trunk spoilers use a special courier fee shown at checkout. ${BUSINESS_FACTS.delivery.bodyKit.summary} Body kits cannot use Daewoo Express.`,
       ],
     },
     {
