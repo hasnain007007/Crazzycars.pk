@@ -154,7 +154,7 @@ export async function GET() {
       if (!doc) continue;
       let productsForHub = [];
       try {
-        productsForHub = await loadProductsForVehicle(doc, { limit: 1 });
+        productsForHub = await loadProductsForVehicle(doc, { limit: 500 }); // same as hub page (limit applies before title filter)
       } catch {
         productsForHub = [];
       }

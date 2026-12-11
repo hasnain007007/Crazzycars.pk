@@ -59,7 +59,7 @@ export function SalesTrendChart({ data, rangeLabel, chartMode, loading = false }
   const showChart = hasRevenue && rows.length > 0;
 
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="dash-card p-5">
       <div className="flex items-baseline justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Sales trend</h3>

@@ -21,7 +21,7 @@ async function load() {
   listeners.forEach((fn) => fn(latest));
 }
 
-function useLivePresence() {
+export function useLivePresence() {
   const [data, setData] = useState(latest);
   useEffect(() => {
     listeners.add(setData);
@@ -113,7 +113,7 @@ export function LiveVisitorsPanel() {
   return (
     <section
       id="live-visitors"
-      className="scroll-mt-20 rounded-xl border border-border-hairline bg-bg-panel p-5 shadow-none"
+      className="scroll-mt-20 dash-card p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

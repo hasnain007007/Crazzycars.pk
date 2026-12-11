@@ -219,6 +219,35 @@ export default function TabVehicleFitment({ value, onChange, segment = "car" }) 
     [vc, onChange]
   );
 
+  // Older rows were saved with a model + years but no Car Catalog generation link, so
+  // they showed as "unmatched" even when only one generation fits. Once the catalog
+  // loads, link those rows (exact / single-overlap only — ambiguous rows stay flagged
+  // for a manual pick). Keeps a descriptive label the owner typed, e.g. "Local facelift".
+  // Idempotent: a linked row is skipped next time, so this settles after one patch.
+  useEffect(() => {
+    if (catalogLoading) return;
+    if (!Object.keys(catalog.carData || {}).length) return;
+    let changed = false;
+    const vehicles = vc.vehicles.map((row) => {
+      if (!row.make || !row.model || row.generationId) return row;
+      const list = catalog.carData[row.make] || [];
+      if (!list.length) return row;
+      const res = resolveGenerationFromRow(row, list);
+      if (res.unmatched || !res.generationId) return row;
+      changed = true;
+      return {
+        ...row,
+        generationId: res.generationId,
+        generationLabel:
+          String(row.generationLabel || "").trim() ||
+          res.generationLabel ||
+          generationLabelForEntry(res.entry),
+        _generationUnmatched: false,
+      };
+    });
+    if (changed) patch({ vehicles });
+  }, [catalog.carData, catalogLoading, vc.vehicles, patch]);
+
   const makeOptions = useMemo(
     () => ["All Makes", ...(catalog.makes || [])],
     [catalog.makes]

@@ -11,6 +11,14 @@ import { productPath } from "@/lib/productPath";
 import { categoryHref } from "@/lib/categories";
 import { CITY_LANDING_SLUGS, cityPath, mergeCityLanding } from "@/lib/cityLandingPages";
 import { findNeighborsByOrder, neighborsFromList } from "@/lib/findNeighbors";
+import { DELETED_URL_REDIRECTS, isRedirectSourcePath } from "@/lib/deletedUrlRedirects.mjs";
+import { VEHICLE_SLUGS_MUST_404, resolveVehicleSlugRedirect } from "@/lib/vehicleSlugRedirects.mjs";
+import { loadProductsForVehicle } from "@/lib/vehiclePageData";
+
+/** Category slugs whose /categories/<slug> permanently redirects (merged categories). */
+const REDIRECTED_CATEGORY_SLUGS = DELETED_URL_REDIRECTS.filter((r) =>
+  r.source.startsWith("/categories/")
+).map((r) => r.source.slice("/categories/".length).toLowerCase());
 
 export async function loadProductNeighbors(product) {
   if (!product?._id) return { prev: null, next: null };
@@ -36,8 +44,9 @@ export async function loadBlogNeighbors(post) {
 
 export async function loadCategoryNeighbors(category) {
   if (!category?._id) return { prev: null, next: null };
+  // A merged category still "active" in the DB 308s away — linking to it is a wasted hop.
   return findNeighborsByOrder(Category, category, {
-    where: { status: "active" },
+    where: { status: "active", slug: { $nin: REDIRECTED_CATEGORY_SLUGS } },
     orderBy: { level: 1, sortOrder: 1, name: 1 },
     labelField: "name",
     hrefForDoc: (doc) => categoryHref(doc.slug),
@@ -45,15 +54,54 @@ export async function loadCategoryNeighbors(category) {
   });
 }
 
+function vehicleHubLinkable(slug) {
+  const path = `/cars/${slug}`;
+  return (
+    Boolean(slug) &&
+    !VEHICLE_SLUGS_MUST_404.includes(path) &&
+    !resolveVehicleSlugRedirect(path) &&
+    !isRedirectSourcePath(path)
+  );
+}
+
+/**
+ * Prev/next car hubs. Skips hubs that 404 (no products after title-model filtering —
+ * same rule as sitemap-cars) or redirect, so the nav never links to a dead page.
+ */
 export async function loadVehicleNeighbors(vehicle) {
   if (!vehicle?._id) return { prev: null, next: null };
-  return findNeighborsByOrder(Vehicle, vehicle, {
-    where: { isActive: true },
-    orderBy: { make: 1, model: 1, yearFrom: 1 },
-    labelField: "displayName",
-    hrefForDoc: (doc) => `/cars/${doc.slug}`,
-    extraSelect: "slug displayName",
-  });
+  const all = await Vehicle.find({ isActive: true })
+    .sort({ make: 1, model: 1, yearFrom: 1, _id: 1 })
+    .lean(); // full doc: loadProductsForVehicle needs the vehicle's fitment fields
+  const idx = all.findIndex((v) => String(v._id) === String(vehicle._id));
+  if (idx < 0) return { prev: null, next: null };
+
+  const live = new Map();
+  const isLive = async (v) => {
+    const key = String(v._id);
+    if (!live.has(key)) {
+      let ok = vehicleHubLinkable(String(v.slug || "").trim());
+      if (ok) {
+        try {
+          ok = (await loadProductsForVehicle(v, { limit: 500 })).length > 0; // same as hub page
+        } catch {
+          ok = false;
+        }
+      }
+      live.set(key, ok);
+    }
+    return live.get(key);
+  };
+  const walk = async (step) => {
+    for (let i = idx + step; i >= 0 && i < all.length; i += step) {
+      if (await isLive(all[i])) return all[i];
+    }
+    return null;
+  };
+  const toLink = (v) =>
+    v ? { id: String(v._id), name: String(v.displayName || v.model || "Car").trim(), href: `/cars/${v.slug}` } : null;
+  const [prev, next] = await Promise.all([walk(-1), walk(1)]);
+  return { prev: toLink(prev), next: toLink(next) };
 }
 
 export async function loadCmsPageNeighbors(page, { hrefPrefix = "" } = {}) {

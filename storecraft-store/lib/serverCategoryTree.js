@@ -11,6 +11,8 @@ import {
   pruneCategoryTreeWithoutProducts,
   serializeCategoryTreeNode,
 } from "@/lib/storeCategoryData";
+import { pruneRedirectedCategories } from "@/lib/emptyLeafCategory";
+import { isRedirectSourcePath } from "@/lib/deletedUrlRedirects.mjs";
 import {
   getCachedCategoryTreePayload,
   setCachedCategoryTreePayload,
@@ -28,9 +30,12 @@ export const fetchCategoryTreeServer = cache(async () => {
     ]);
     // Website menus are the car store; bike categories appear only in the app until /bikes ships.
     const payload = filterCategoryTreeBySegment(
-      pruneCategoryTreeWithoutProducts(
-        (Array.isArray(tree) ? tree : []).map(serializeCategoryTreeNode),
-        withProducts
+      pruneRedirectedCategories(
+        pruneCategoryTreeWithoutProducts(
+          (Array.isArray(tree) ? tree : []).map(serializeCategoryTreeNode),
+          withProducts
+        ),
+        isRedirectSourcePath
       ),
       "car"
     );

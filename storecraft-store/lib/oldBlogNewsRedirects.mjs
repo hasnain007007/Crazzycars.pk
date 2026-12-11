@@ -111,8 +111,10 @@ export const OLD_BLOG_NEWS_REDIRECTS = [
   },
   // T10b (2026-11-10): renamed / unpublished blog slugs → live destinations
   {
+    // The target post is unpublished (TODO M4c) — sending visitors there 404'd.
+    // Shipping Policy carries the same delivery-charge detail. Restore when republished.
     source: "/blogs/crazzycars-delivery-charges-regular-vs-bulky-pakistan",
-    destination: "/blogs/delivery-charges-regular-vs-bulky-pakistan",
+    destination: "/shipping-policy",
     permanent: true,
   },
   {

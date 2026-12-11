@@ -4,6 +4,7 @@ import { buildLegacyRedirects } from "./lib/legacyHandleMaps.mjs";
 import { DELETED_URL_REDIRECTS } from "./lib/deletedUrlRedirects.mjs";
 import { OLD_BLOG_NEWS_REDIRECTS } from "./lib/oldBlogNewsRedirects.mjs";
 import { VEHICLE_SLUG_REDIRECTS } from "./lib/vehicleSlugRedirects.mjs";
+import { collapseRedirectChains } from "./lib/redirectChains.mjs";
 
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
@@ -11,7 +12,8 @@ const withBundleAnalyzer = bundleAnalyzer({
 
 const nextConfig = {
   async redirects() {
-    return [
+    // One hop only: alias → old category → merged category becomes alias → merged category.
+    return collapseRedirectChains([
       // Deleted catalogue / car URLs → live parents (SEO audit 16 Oct 2026).
       ...DELETED_URL_REDIRECTS,
       // Explicit /cars slug variants → live hubs (T10a, 2026-11-10).
@@ -173,7 +175,7 @@ const nextConfig = {
         destination: "/track-order",
         permanent: false,
       },
-    ];
+    ]);
   },
   // Required for Docker/Coolify (output: .next/standalone)
   output: "standalone",

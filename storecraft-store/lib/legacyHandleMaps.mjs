@@ -4,6 +4,7 @@
  */
 
 import { COLLECTIONS_REDIRECT_MAP } from "./collectionRedirectMap.mjs";
+import { resolveDeletedPath } from "./deletedUrlRedirects.mjs";
 
 export const CATEGORY_HANDLE_ALIASES = {
   "body-kit": "body-kits-extensions",
@@ -177,6 +178,13 @@ export function rewriteStorePath(href) {
   if (handle) {
     const dest = resolveLegacyDestination(handle);
     if (dest) next = dest;
+  }
+  // Merged / deleted pages (e.g. /categories/car-organizers → /categories/interior):
+  // link straight to the live page instead of through a 308.
+  for (let i = 0; i < 3; i++) {
+    const moved = resolveDeletedPath(next);
+    if (!moved || moved === next) break;
+    next = moved;
   }
 
   return `${next}${qs}${hash}`;

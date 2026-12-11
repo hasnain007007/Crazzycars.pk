@@ -9,7 +9,7 @@ export function AccountHubView() {
   const [customer, setCustomer] = useState(undefined);
 
   useEffect(() => {
-    fetch("/api/customer/me", { credentials: "include" })
+    fetch("/api/customer/me?soft=1", { credentials: "include" })
       .then((r) => r.json())
       .then((j) => {
         if (j.success) setCustomer(j.customer);

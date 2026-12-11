@@ -10,9 +10,10 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { formatAdminPrice } from "@/lib/currency";
-import { PK_OUTLINE, projectToMap } from "@/lib/pkGeo";
+import { projectToMap } from "@/lib/pkGeo";
+import { PK_PROVINCES } from "@/lib/pkProvinces";
 
-const panel = "rounded-xl border border-border-hairline bg-bg-panel p-5 shadow-none";
+const panel = "dash-card p-5";
 const title = { color: "var(--text-primary)" };
 const muted = { color: "var(--text-muted)" };
 
@@ -39,7 +40,7 @@ export function ActionCenterCard({ actions, carts, loading }) {
         </span>
       </div>
       <p className="text-xs" style={muted}>
-        The jobs that turn into money — tap to open the right list
+        What needs doing today. Tap any box to open the list.
       </p>
       <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {list.map((a) => {
@@ -101,12 +102,18 @@ export function PakistanOrdersMap({ map, rangeLabel, loading }) {
   const [hover, setHover] = useState(null);
   const cities = (map?.cities || []).filter((c) => c.lat != null);
   const max = cities.reduce((m, c) => Math.max(m, c.orders), 1);
-  const outline = useMemo(
+  const outlines = useMemo(
     () =>
-      PK_OUTLINE.map(([lng, lat], i) => {
-        const [x, y] = projectToMap(lat, lng, W, H);
-        return `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
-      }).join(" ") + " Z",
+      PK_PROVINCES.map((p) => ({
+        id: p.id,
+        d:
+          p.ring
+            .map(([lng, lat], i) => {
+              const [x, y] = projectToMap(lat, lng, W, H);
+              return `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+            })
+            .join(" ") + " Z",
+      })),
     []
   );
   const top = [...cities].slice(0, 6);
@@ -138,7 +145,9 @@ export function PakistanOrdersMap({ map, rangeLabel, loading }) {
       <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="relative">
           <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Orders by city on a map of Pakistan">
-            <path d={outline} fill="var(--border-hairline)" stroke="var(--text-muted)" strokeOpacity=".35" strokeWidth="1.2" />
+            {outlines.map((o) => (
+              <path key={o.id} d={o.d} fill="var(--border-hairline)" stroke="var(--text-muted)" strokeOpacity=".45" strokeWidth="1" />
+            ))}
             {cities
               .slice()
               .reverse()
@@ -223,6 +232,14 @@ export function PakistanOrdersMap({ map, rangeLabel, loading }) {
 
 /* ───────────────────────── Funnel ───────────────────────── */
 
+const FUNNEL_COLORS = [
+  "linear-gradient(90deg,#0ea5e9,#38bdf8)",
+  "linear-gradient(90deg,#0d9488,#2dd4bf)",
+  "linear-gradient(90deg,#7c3aed,#a78bfa)",
+  "linear-gradient(90deg,#ca8a04,#f6c453)",
+  "linear-gradient(90deg,#059669,#34d399)",
+];
+
 export function SalesFunnelCard({ funnel, repeat, rangeLabel }) {
   const steps = Array.isArray(funnel) ? funnel : [];
   const top = Math.max(1, steps[0]?.value || 1);
@@ -237,7 +254,7 @@ export function SalesFunnelCard({ funnel, repeat, rangeLabel }) {
         </span>
       </div>
       <p className="text-xs" style={muted}>
-        Where shoppers drop off — fix the biggest drop first
+        Where customers leave before ordering. The biggest gap is the one to fix first.
       </p>
       <ul className="mt-4 space-y-2.5">
         {steps.map((s, i) => {
@@ -253,8 +270,15 @@ export function SalesFunnelCard({ funnel, repeat, rangeLabel }) {
                   {stepRate != null ? ` · ${stepRate}% of previous` : ""}
                 </span>
               </div>
-              <div className="mt-1 h-2 overflow-hidden rounded-full" style={{ background: "var(--border-hairline)" }}>
-                <div className="h-full rounded-full" style={{ width: `${width}%`, background: "var(--accent-line)", opacity: 1 - i * 0.12 }} />
+              <div className="mt-1.5 h-2.5 overflow-hidden rounded-full" style={{ background: "var(--border-hairline)" }}>
+                <div
+                  className="dash-grow h-full rounded-full"
+                  style={{
+                    width: `${width}%`,
+                    background: FUNNEL_COLORS[i % FUNNEL_COLORS.length],
+                    animationDelay: `${i * 90}ms`,
+                  }}
+                />
               </div>
             </li>
           );
@@ -276,6 +300,20 @@ export function SalesFunnelCard({ funnel, repeat, rangeLabel }) {
 /* ───────────────────────── Heatmap ───────────────────────── */
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const HEAT_STOPS = [
+  [20, 184, 166],
+  [52, 211, 153],
+  [246, 196, 83],
+  [249, 115, 22],
+];
+/** Teal (few orders) → emerald → gold → orange (busiest). */
+function heatCell(t) {
+  const x = Math.min(1, Math.max(0, t)) * (HEAT_STOPS.length - 1);
+  const i = Math.min(HEAT_STOPS.length - 2, Math.floor(x));
+  const f = x - i;
+  const c = HEAT_STOPS[i].map((v, k) => Math.round(v + (HEAT_STOPS[i + 1][k] - v) * f));
+  return `rgba(${c[0]},${c[1]},${c[2]},${0.35 + 0.65 * t})`;
+}
 
 export function OrderHeatmapCard({ heatmap, rangeLabel }) {
   const grid = Array.isArray(heatmap) && heatmap.length === 7 ? heatmap : Array.from({ length: 7 }, () => Array(24).fill(0));
@@ -310,11 +348,17 @@ export function OrderHeatmapCard({ heatmap, rangeLabel }) {
       </div>
       <p className="text-xs" style={muted}>
         {any
-          ? `Busiest: ${DAYS[bestDay]}s around ${hourLabel(bestHour)} — post ads & send WhatsApp just before.`
+          ? `Most orders come on ${DAYS[bestDay]}s around ${hourLabel(bestHour)}. Run ads and send WhatsApp messages a little before that.`
           : "No orders in this period."}
       </p>
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[520px] border-separate" style={{ borderSpacing: 2 }}>
+        <table className="w-full min-w-[560px] table-fixed border-separate" style={{ borderSpacing: 3 }}>
+          <colgroup>
+            <col style={{ width: 34 }} />
+            {Array.from({ length: 24 }, (_, h) => (
+              <col key={h} />
+            ))}
+          </colgroup>
           <tbody>
             {grid.map((row, d) => (
               <tr key={DAYS[d]}>
@@ -325,11 +369,11 @@ export function OrderHeatmapCard({ heatmap, rangeLabel }) {
                   <td
                     key={h}
                     title={`${DAYS[d]} ${hourLabel(h)}: ${n} order${n === 1 ? "" : "s"}`}
-                    className="h-4 rounded-[3px]"
+                    className="h-5 rounded-[4px] transition-transform hover:scale-125"
                     style={{
-                      background: n ? "var(--accent-line)" : "var(--border-hairline)",
-                      opacity: n ? 0.25 + 0.75 * (n / (max || 1)) : 1,
+                      background: n ? heatCell(n / (max || 1)) : "var(--border-hairline)",
                       outline: best && best.d === d && best.h === h ? "2px solid var(--text-primary)" : "none",
+                      outlineOffset: 1,
                     }}
                   />
                 ))}
@@ -338,7 +382,7 @@ export function OrderHeatmapCard({ heatmap, rangeLabel }) {
             <tr>
               <th />
               {Array.from({ length: 24 }, (_, h) => (
-                <td key={h} className="text-center text-[9px]" style={muted}>
+                <td key={h} className="overflow-visible whitespace-nowrap pt-1 text-left text-[9px]" style={muted}>
                   {h % 3 === 0 ? hourLabel(h) : ""}
                 </td>
               ))}
@@ -346,6 +390,13 @@ export function OrderHeatmapCard({ heatmap, rangeLabel }) {
           </tbody>
         </table>
       </div>
+      {any ? (
+        <div className="mt-3 flex items-center justify-end gap-2 text-[10px]" style={muted}>
+          fewer
+          <span className="h-2 w-28 rounded-full" style={{ background: "linear-gradient(90deg,rgba(20,184,166,.45),#34d399,#f6c453,#f97316)" }} />
+          busiest
+        </div>
+      ) : null}
     </div>
   );
 }

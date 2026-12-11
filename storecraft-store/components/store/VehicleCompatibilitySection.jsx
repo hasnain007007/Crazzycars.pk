@@ -39,7 +39,7 @@ export function VehicleCompatibilitySection({ product, carLinks = [] }) {
         <p className="mt-1 text-sm text-[#555555]">{vc.universalNote}</p>
         {vc.vehicles.length ? (
           <>
-            <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-[#888888]">
+            <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-[#5F5F5F]">
               Exceptions
             </p>
             <FitmentTable rows={shown} carLinks={links} />
@@ -128,7 +128,7 @@ function FitmentTable({ rows, carLinks = [] }) {
   return (
     <table className="min-w-[320px] w-full text-left text-sm">
       <thead>
-        <tr className="border-b border-[#EEEEEE] text-xs text-[#888888]">
+        <tr className="border-b border-[#EEEEEE] text-xs text-[#5F5F5F]">
           <th className="py-2 pr-3 font-semibold">Make</th>
           <th className="py-2 pr-3 font-semibold">Model</th>
           <th className="py-2 pr-3 font-semibold">Years</th>

@@ -630,7 +630,7 @@ export function CheckoutView() {
   }, [refreshCoupon]);
 
   useEffect(() => {
-    fetch("/api/customer/me", { credentials: "include" })
+    fetch("/api/customer/me?soft=1", { credentials: "include" })
       .then((r) => r.json())
       .then((j) => {
         if (!j.success || !j.customer) return;

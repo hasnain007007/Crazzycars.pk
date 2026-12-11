@@ -4,6 +4,7 @@
  */
 import sanitizeHtml from "sanitize-html";
 import { scrubPolicyConflictHtml } from "./scrubPolicyConflictCopy.js";
+import { transformContentLink } from "./contentLinks.mjs";
 
 const ALLOWED_TAGS = [
   "h1",
@@ -96,7 +97,8 @@ export function sanitizeProductHtml(dirty) {
     // Drop Shopify/editor junk attributes (data-*, style, class, etc.)
     allowedClasses: {},
     transformTags: {
-      a: sanitizeHtml.simpleTransform("a", { rel: "noopener noreferrer" }),
+      // Live URL for old/merged links; dead links become plain text.
+      a: transformContentLink,
       h1: "h2",
     },
   });
@@ -127,7 +129,8 @@ export function sanitizeCategoryHtml(dirty) {
     allowedSchemes: ["http", "https", "mailto"],
     allowedClasses: {},
     transformTags: {
-      a: sanitizeHtml.simpleTransform("a", { rel: "noopener noreferrer" }),
+      // Live URL for old/merged links; dead links become plain text.
+      a: transformContentLink,
       h1: "h2",
     },
   });
@@ -193,7 +196,8 @@ export function sanitizePageHtml(dirty) {
     allowedSchemes: ["http", "https", "mailto"],
     allowedClasses: {},
     transformTags: {
-      a: sanitizeHtml.simpleTransform("a", { rel: "noopener noreferrer" }),
+      // Live URL for old/merged links; dead links become plain text.
+      a: transformContentLink,
     },
   });
 }

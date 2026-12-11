@@ -8,6 +8,7 @@ import {
 import { isRedirectSourcePath } from "@/lib/deletedUrlRedirects.mjs";
 import { resolveOldBlogNewsPath } from "@/lib/oldBlogNewsRedirects.mjs";
 import { resolveBlogCover } from "@/lib/blogCover";
+import { ensureLiveLinkTargets } from "@/lib/liveLinkTargetsServer";
 
 function isBlogIndexEligible(slug) {
   const s = String(slug || "").trim();
@@ -80,6 +81,7 @@ export async function loadBlogIndexBootstrap({ page = 1, limit = 12 } = {}) {
 }
 
 export async function loadBlogPostPageData(slugStr) {
+  await ensureLiveLinkTargets(); // content links to dead car hubs / posts become text
   const [post, relatedRows, recentRows, allRows] = await Promise.all([
     BlogPost.findOneAndUpdate({ slug: slugStr, status: "published" }, { $inc: { views: 1 } }, { new: true })
       .select(

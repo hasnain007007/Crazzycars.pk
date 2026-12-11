@@ -37,7 +37,9 @@ test("smart API: to-do links, funnel order, map + heatmap + repeat; separate fro
   assert.match(api, /if \(!user\) return NextResponse\.json\(\{ success: false, error: "Unauthorized" \}, \{ status: 401 \}\)/);
   const view = read("storecraft-admin/components/dashboard/DashboardView.jsx");
   assert.match(view, /fetch\(`\/api\/dashboard\/smart\?\$\{queryString\}`/);
-  assert.match(view, /<PakistanOrdersMap /);
+  assert.match(view, /<LiveMapSection map=\{smart\?\.map\}/);
+  // the flat SVG map stays as the no-WebGL fallback
+  assert.match(read("storecraft-admin/components/dashboard/LiveMapSection.jsx"), /if \(!webgl\) return <PakistanOrdersMap /);
   assert.match(view, /<ActionCenterCard /);
 });
 

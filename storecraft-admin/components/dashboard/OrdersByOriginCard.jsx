@@ -8,7 +8,7 @@ export function OrdersByOriginCard({ data, rangeLabel }) {
   const total = rows.reduce((s, r) => s + (Number(r.count) || 0), 0) || 0;
 
   return (
-    <div className="rounded-xl border border-border-hairline bg-bg-panel p-5 shadow-none">
+    <div className="dash-card p-5">
       <h3
         className="text-[10px] font-semibold uppercase tracking-[0.14em]"
         style={{ color: "var(--text-muted)" }}

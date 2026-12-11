@@ -20,13 +20,13 @@ export function CourierCard({ data }) {
 
   const tiles = [
     { label: "Orders", value: data?.ordersReceived, color: "var(--text-primary)" },
-    { label: "Dispatched", value: data?.ordersDispatched, color: "#085041" },
-    { label: "Delivered", value: delivered, color: "#0C5132" },
-    { label: "Returned", value: returned, color: "#7A2E0B" },
+    { label: "Dispatched", value: data?.ordersDispatched, color: "#0d9488" },
+    { label: "Delivered", value: delivered, color: "#059669" },
+    { label: "Returned", value: returned, color: "#ea580c" },
   ];
 
   return (
-    <div className="rounded-xl border border-border-hairline bg-bg-panel p-5 shadow-none" data-card="courier">
+    <div className="dash-card p-5" data-card="courier">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
           Courier
@@ -54,10 +54,10 @@ export function CourierCard({ data }) {
 
       <div className="mt-4 flex items-center justify-between text-xs" style={{ color: "var(--text-muted)" }}>
         <span>
-          Delivered <strong style={{ color: "#0C5132" }}>{pct(data?.deliveryRatio)}</strong>
+          Delivered <strong style={{ color: "#059669" }}>{pct(data?.deliveryRatio)}</strong>
         </span>
         <span>
-          Returned <strong style={{ color: "#7A2E0B" }}>{pct(data?.returnRatio)}</strong>
+          Returned <strong style={{ color: "#ea580c" }}>{pct(data?.returnRatio)}</strong>
         </span>
       </div>
       <div
@@ -68,14 +68,14 @@ export function CourierCard({ data }) {
       >
         {settled > 0 ? (
           <>
-            <div className="h-full" style={{ width: `${dPct}%`, background: "#008060" }} />
-            <div className="h-full" style={{ width: `${100 - dPct}%`, background: "#E67E22" }} />
+            <div className="dash-grow h-full" style={{ width: `${dPct}%`, background: "linear-gradient(90deg,#059669,#34d399)" }} />
+            <div className="h-full" style={{ width: `${100 - dPct}%`, background: "linear-gradient(90deg,#fb923c,#ea580c)" }} />
           </>
         ) : null}
       </div>
 
       {stuck > 0 ? (
-        <p className="mt-3 rounded-lg px-3 py-2 text-xs" style={{ background: "color-mix(in srgb, #E67E22 12%, transparent)", color: "#7A2E0B" }}>
+        <p className="mt-3 rounded-lg px-3 py-2 text-xs text-orange-900 dark:text-orange-200" style={{ background: "color-mix(in srgb, #E67E22 14%, transparent)" }}>
           {formatCount(stuck)} parcels have shown &ldquo;shipped&rdquo; for over 10 days. Mark them delivered or
           returned so these numbers are right.
         </p>

@@ -1291,7 +1291,7 @@ export function ProductDetailMedico({
                 </span>
               )}
               {displayHasSale ? (
-                <span className="rounded bg-red-500 px-2 py-1 text-xs font-semibold text-white">
+                <span className="rounded bg-red-700 px-2 py-1 text-xs font-semibold text-white">
                   -{displaySalePct}%
                 </span>
               ) : null}
@@ -1755,7 +1755,7 @@ export function ProductDetailMedico({
                           {badge.text}
                         </p>
                         {badge.subtext ? (
-                          <p style={{ fontSize: 8, color: "#888888", margin: 0, lineHeight: 1.2 }}>{badge.subtext}</p>
+                          <p style={{ fontSize: 9, color: "#5F5F5F", margin: 0, lineHeight: 1.2 }}>{badge.subtext}</p>
                         ) : null}
                       </div>
                     ))}

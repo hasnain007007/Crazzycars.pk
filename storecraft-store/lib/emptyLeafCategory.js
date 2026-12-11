@@ -26,6 +26,26 @@ export function pruneCategoryTreeWithoutProducts(nodes, withProductIds) {
   return (Array.isArray(nodes) ? nodes : []).map(keep).filter(Boolean);
 }
 
+/**
+ * Drop categories whose /categories/<slug> permanently redirects (merged into another
+ * category but still "active" in the DB) — menus must not link to a 308. Any children
+ * of a dropped node move up to its parent.
+ * @param {(path: string) => boolean} isRedirected
+ */
+export function pruneRedirectedCategories(nodes, isRedirected) {
+  const out = [];
+  for (const node of Array.isArray(nodes) ? nodes : []) {
+    if (!node) continue;
+    const children = pruneRedirectedCategories(node.children, isRedirected);
+    if (node.slug && isRedirected(`/categories/${node.slug}`)) {
+      out.push(...children);
+    } else {
+      out.push({ ...node, children });
+    }
+  }
+  return out;
+}
+
 export function collectCategorySlugs(nodes, out = new Set()) {
   for (const node of Array.isArray(nodes) ? nodes : []) {
     if (node?.slug) out.add(String(node.slug));

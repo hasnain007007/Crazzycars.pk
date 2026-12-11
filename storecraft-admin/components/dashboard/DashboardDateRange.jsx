@@ -6,7 +6,12 @@ import { DASHBOARD_RANGES } from "@/lib/dashboardRanges";
 /**
  * Clean period control: select + optional custom dates (no pill clutter).
  */
-export function DashboardDateRange({ rangeId, from, to, onChange, loading }) {
+const LIGHT =
+  "border-slate-200 bg-white text-slate-800 focus:border-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
+const DARK = "border-white/15 bg-white/10 text-white backdrop-blur focus:border-teal-300/60 [color-scheme:dark]";
+
+export function DashboardDateRange({ rangeId, from, to, onChange, loading, variant = "light" }) {
+  const skin = variant === "dark" ? DARK : LIGHT;
   const [draftFrom, setDraftFrom] = useState(from || "");
   const [draftTo, setDraftTo] = useState(to || "");
 
@@ -38,10 +43,10 @@ export function DashboardDateRange({ rangeId, from, to, onChange, loading }) {
         value={rangeId}
         disabled={loading}
         onChange={(e) => onSelect(e.target.value)}
-        className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 outline-none focus:border-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        className={`h-9 rounded-lg border px-3 text-sm font-medium outline-none ${skin}`}
       >
         {DASHBOARD_RANGES.map((r) => (
-          <option key={r.id} value={r.id}>
+          <option key={r.id} value={r.id} className={variant === "dark" ? "bg-[#0b2027] text-white" : undefined}>
             {r.label}
           </option>
         ))}
@@ -53,20 +58,20 @@ export function DashboardDateRange({ rangeId, from, to, onChange, loading }) {
             type="date"
             value={draftFrom}
             onChange={(e) => setDraftFrom(e.target.value)}
-            className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-800 outline-none focus:border-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className={`h-9 rounded-lg border px-2 text-sm outline-none ${skin}`}
           />
-          <span className="text-xs text-slate-400">to</span>
+          <span className={`text-xs ${variant === "dark" ? "text-white/50" : "text-slate-400"}`}>to</span>
           <input
             type="date"
             value={draftTo}
             onChange={(e) => setDraftTo(e.target.value)}
-            className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-800 outline-none focus:border-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className={`h-9 rounded-lg border px-2 text-sm outline-none ${skin}`}
           />
           <button
             type="button"
             onClick={applyCustom}
             disabled={loading || !draftFrom || !draftTo}
-            className="h-9 rounded-lg bg-slate-900 px-3 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-slate-900"
+            className={`h-9 rounded-lg px-3 text-sm font-medium disabled:opacity-50 ${variant === "dark" ? "bg-gradient-to-b from-teal-300 to-emerald-400 text-[#05201b]" : "bg-slate-900 text-white dark:bg-white dark:text-slate-900"}`}
           >
             Apply
           </button>

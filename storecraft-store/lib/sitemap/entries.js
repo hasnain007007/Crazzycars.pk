@@ -295,7 +295,9 @@ export async function fetchSitemapContext(headers) {
   const carLiveFlags = await Promise.all(
     carCandidates.map(async (v) => {
       try {
-        const kept = await loadProductsForVehicle(v, { limit: 1 });
+        // Same limit as the hub page: the limit applies before title-model filtering, so
+        // { limit: 1 } could drop a live hub whose newest product is a reject.
+        const kept = await loadProductsForVehicle(v, { limit: 500 });
         return kept.length > 0;
       } catch {
         return false;

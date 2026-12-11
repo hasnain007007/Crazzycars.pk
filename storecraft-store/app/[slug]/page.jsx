@@ -10,6 +10,7 @@ import { sanitizePageHtml } from "@/lib/sanitizeHtml";
 const PageView = nextDynamic(() => import("@/components/store/PageView"), { ssr: true });
 import { blogsForProduct } from "@/lib/seo/blogInternalLinks.mjs";
 import { dbConnect } from "@/lib/db";
+import { ensureLiveLinkTargets } from "@/lib/liveLinkTargetsServer";
 import Product from "@/lib/models/Product.model";
 import { loadVehicleBySlug } from "@/lib/vehiclePageData";
 import { buildVehiclePageProductFilter } from "@/lib/productVehicleQuery";
@@ -224,6 +225,8 @@ async function loadRelatedProducts(product) {
  */
 const loadContent = cache(async (slug) => {
   await dbConnect();
+  // Description HTML drops links to dead car hubs / unpublished posts (lib/contentLinks).
+  await ensureLiveLinkTargets();
   const slugStr = String(slug || "").trim();
 
   const deletedDest = resolveDeletedFlatSlug(slugStr);

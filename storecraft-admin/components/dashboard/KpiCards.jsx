@@ -8,33 +8,32 @@
  * Colors come from theme tokens (--bg-panel, --accent-money, …) so the
  * existing html.dark / sialkot-theme toggle switches light ↔ graphite.
  */
+import {
+  BadgePercent,
+  CalendarRange,
+  CircleDollarSign,
+  HandCoins,
+  PackageCheck,
+  Receipt,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
 import { formatAdminPrice } from "@/lib/currency";
+import { AnimatedNumber } from "./AnimatedNumber";
 
 /** @typedef {"money" | "attention" | "line"} TrendTone */
-
-const TONE_VAR = {
-  money: "var(--accent-money)",
-  attention: "var(--accent-attention)",
-  line: "var(--accent-line)",
-};
 
 function TrendTick({ value, tone = "money", label = "vs prior" }) {
   if (value == null || value === "") return null;
   const n = Number(value);
   if (!Number.isFinite(n)) return null;
   const up = n >= 0;
-  const color = TONE_VAR[tone] || TONE_VAR.money;
 
   return (
     <div className="mt-2.5 flex items-center gap-2" title={`${up ? "+" : ""}${n}% ${label}`}>
       <span
-        className="block h-0.5 w-9 shrink-0 rounded-[1px]"
-        style={{ background: color, transform: up ? "skewX(-18deg)" : "skewX(18deg)" }}
-        aria-hidden
-      />
-      <span
-        className="font-gauge text-[11px] font-medium tracking-tight"
-        style={{ color }}
+        className="font-gauge rounded-full px-1.5 py-0.5 text-[11px] font-semibold tracking-tight"
+        style={{ color: up ? "#059669" : "#dc2626", background: up ? "rgba(16,185,129,.12)" : "rgba(239,68,68,.10)" }}
       >
         <span aria-hidden>{up ? "↑" : "↓"}</span>
         {Math.abs(n).toLocaleString("en-PK", { maximumFractionDigits: 1 })}%
@@ -46,67 +45,88 @@ function TrendTick({ value, tone = "money", label = "vs prior" }) {
   );
 }
 
-function GaugeValue({ children, money = false, color = "var(--text-primary)" }) {
-  if (!money || typeof children !== "string") {
+const ACCENT = {
+  money: "#c9962b",
+  attention: "#d0573f",
+  line: "#14b8a6",
+  sky: "#0ea5e9",
+  violet: "#8b5cf6",
+};
+
+function parseMoney(text) {
+  const m = typeof text === "string" ? text.match(/^(Rs\.\s*)([\d,.\-]+.*)$/) : null;
+  return m ? { prefix: m[1].trim(), rest: m[2] } : null;
+}
+
+function GaugeValue({ value, numeric, money = false, color }) {
+  const cls = "font-gauge text-[1.65rem] font-semibold leading-none tracking-tight sm:text-[1.85rem]";
+  if (numeric != null && Number.isFinite(Number(numeric))) {
+    const fmt = money ? (n) => roundShow(n) : (n) => Math.round(n).toLocaleString("en-PK");
     return (
-      <span
-        className="font-gauge text-[1.65rem] font-semibold leading-none tracking-tight sm:text-[1.85rem]"
-        style={{ color }}
-      >
-        {children}
+      <span className="inline-flex items-baseline gap-1.5 leading-none">
+        {money ? (
+          <span className="text-sm font-medium" style={{ color: "var(--text-muted)" }}>
+            Rs.
+          </span>
+        ) : null}
+        <span className={cls} style={{ color }}>
+          <AnimatedNumber value={Number(numeric)} format={fmt} />
+        </span>
       </span>
     );
   }
-
-  const m = children.match(/^(Rs\.\s*)([\d,.\-]+.*)$/);
+  const m = money ? parseMoney(value) : null;
   if (!m) {
     return (
-      <span
-        className="font-gauge text-[1.65rem] font-semibold leading-none tracking-tight sm:text-[1.85rem]"
-        style={{ color }}
-      >
-        {children}
+      <span className={cls} style={{ color }}>
+        {value}
       </span>
     );
   }
-
   return (
     <span className="inline-flex items-baseline gap-1.5 leading-none">
       <span className="text-sm font-medium" style={{ color: "var(--text-muted)" }}>
-        {m[1].trim()}
+        {m.prefix}
       </span>
-      <span
-        className="font-gauge text-[1.65rem] font-semibold tracking-tight sm:text-[1.85rem]"
-        style={{ color }}
-      >
-        {m[2]}
+      <span className={cls} style={{ color }}>
+        {m.rest}
       </span>
     </span>
   );
 }
 
-function HeroCard({ label, value, trend, trendLabel, tone = "money", hint, money = false }) {
+function roundShow(n) {
+  return Math.max(0, Math.round(Number(n) || 0)).toLocaleString("en-PK");
+}
+
+function HeroCard({ label, value, numeric, trend, trendLabel, tone = "money", hint, money = false, icon: Icon, accent }) {
+  const color = accent || ACCENT[tone] || ACCENT.line;
   const valueColor =
-    tone === "attention"
-      ? "var(--accent-attention)"
-      : tone === "money" && money
-        ? "var(--accent-money)"
-        : "var(--text-primary)";
+    tone === "attention" ? "var(--accent-attention)" : tone === "money" && money ? "var(--accent-money)" : "var(--text-primary)";
 
   return (
-    <div
-      className="rounded-xl border border-border-hairline bg-bg-panel p-5 shadow-none"
-    >
-      <p
-        className="text-[10px] font-semibold uppercase tracking-[0.14em]"
-        style={{ color: "var(--text-muted)" }}
-      >
-        {label}
-      </p>
-      <div className="mt-3">
-        <GaugeValue money={money} color={valueColor}>
-          {value}
-        </GaugeValue>
+    <div className="dash-card dash-rise group overflow-hidden p-5">
+      <span
+        className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-[0.13] blur-2xl transition-opacity duration-300 group-hover:opacity-25"
+        style={{ background: color }}
+        aria-hidden
+      />
+      <span className="pointer-events-none absolute inset-x-5 top-0 h-[2px] rounded-b-full" style={{ background: `linear-gradient(90deg, ${color}, transparent)` }} aria-hidden />
+      <div className="flex items-center gap-2.5">
+        {Icon ? (
+          <span
+            className="flex h-8 w-8 items-center justify-center rounded-xl"
+            style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}
+          >
+            <Icon size={15} strokeWidth={2.2} />
+          </span>
+        ) : null}
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--text-muted)" }}>
+          {label}
+        </p>
+      </div>
+      <div className="mt-3.5">
+        <GaugeValue value={value} numeric={numeric} money={money} color={valueColor} />
       </div>
       <TrendTick value={trend} tone={tone} label={trendLabel} />
       {hint ? (
@@ -128,14 +148,7 @@ function formatRate(n) {
 }
 
 function GroupLabel({ children }) {
-  return (
-    <p
-      className="col-span-full mt-2 text-[11px] font-semibold uppercase tracking-[0.12em] first:mt-0"
-      style={{ color: "var(--text-muted)" }}
-    >
-      {children}
-    </p>
-  );
+  return <p className="dash-section-title col-span-full mt-2 first:mt-0">{children}</p>;
 }
 
 export function KpiCards({ data }) {
@@ -153,46 +166,11 @@ export function KpiCards({ data }) {
       className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
       data-kpi-source="storecraft-admin/components/dashboard/KpiCards.jsx"
     >
-      <GroupLabel>Today</GroupLabel>
-      <HeroCard
-        label="Sales today"
-        value={formatAdminPrice(d.todaySales)}
-        trend={d.todaySalesGrowth}
-        trendLabel="vs yesterday"
-        tone="money"
-        money
-        hint={`Order value booked today${
-          Number(d.todayPaidSales) > 0 ? ` · ${formatAdminPrice(d.todayPaidSales)} already collected` : ""
-        }`}
-      />
-      <HeroCard
-        label="Orders today"
-        value={formatCount(d.todayOrders)}
-        trend={d.todayOrdersGrowth}
-        trendLabel="vs yesterday"
-        tone="line"
-        hint={`${formatCount(d.pendingOrders)} waiting for confirmation`}
-      />
-      <HeroCard
-        label="Visitors today"
-        value={formatCount(d.todayVisitors)}
-        trend={d.todayVisitorsGrowth}
-        trendLabel="vs yesterday"
-        tone="line"
-        hint={`${formatCount(d.yesterdayVisitors)} yesterday · unique visitors on the website`}
-      />
-      <HeroCard
-        label="Conversion today"
-        value={formatRate(d.todayConversionRate)}
-        tone="line"
-        hint={`${formatCount(d.todayOrders)} orders ÷ ${formatCount(d.todayVisitors)} visitors${
-          d.yesterdayConversionRate != null ? ` · yesterday ${formatRate(d.yesterdayConversionRate)}` : ""
-        }`}
-      />
-
       <GroupLabel>{rangeLabel}</GroupLabel>
       <HeroCard
         label="Sales"
+        icon={TrendingUp}
+        numeric={d.periodBooked}
         value={formatAdminPrice(d.periodBooked)}
         trend={hasPrior ? d.periodBookedGrowth : null}
         trendLabel={priorLabel}
@@ -202,6 +180,8 @@ export function KpiCards({ data }) {
       />
       <HeroCard
         label="Average order"
+        icon={Receipt}
+        numeric={d.avgOrderValue}
         value={formatAdminPrice(d.avgOrderValue)}
         tone="line"
         money
@@ -211,6 +191,8 @@ export function KpiCards({ data }) {
       />
       <HeroCard
         label="Collected"
+        icon={HandCoins}
+        numeric={d.periodCollected}
         value={formatAdminPrice(d.periodCollected)}
         tone="money"
         money
@@ -218,6 +200,8 @@ export function KpiCards({ data }) {
       />
       <HeroCard
         label="Still to collect"
+        icon={Wallet}
+        numeric={d.periodToCollect}
         value={formatAdminPrice(d.periodToCollect)}
         tone="attention"
         money
@@ -227,6 +211,8 @@ export function KpiCards({ data }) {
       <GroupLabel>This month &amp; health</GroupLabel>
       <HeroCard
         label="Sales this month"
+        icon={CalendarRange}
+        numeric={d.monthlyRevenue}
         value={formatAdminPrice(d.monthlyRevenue)}
         trend={d.monthlyGrowth}
         trendLabel="vs same days last month"
@@ -236,6 +222,8 @@ export function KpiCards({ data }) {
       />
       <HeroCard
         label="Conversion rate"
+        icon={BadgePercent}
+        accent="#0ea5e9"
         value={formatRate(d.periodConversionRate)}
         trend={d.periodConversionGrowth}
         trendLabel={priorLabel}
@@ -250,6 +238,8 @@ export function KpiCards({ data }) {
       />
       <HeroCard
         label="Gross profit"
+        icon={CircleDollarSign}
+        numeric={coverage == null ? null : d.totalProfit}
         value={coverage == null ? "—" : formatAdminPrice(d.totalProfit)}
         trend={coverage == null ? null : d.profitGrowth}
         trendLabel={priorLabel}
@@ -263,6 +253,8 @@ export function KpiCards({ data }) {
       />
       <HeroCard
         label="Delivery success"
+        icon={PackageCheck}
+        accent="#10b981"
         value={formatRate(d.deliveryRatio)}
         tone={d.returnRatio != null && d.returnRatio >= 15 ? "attention" : "line"}
         hint={`${formatCount(d.ordersDelivered)} delivered · ${formatCount(d.ordersReturned)} returned${

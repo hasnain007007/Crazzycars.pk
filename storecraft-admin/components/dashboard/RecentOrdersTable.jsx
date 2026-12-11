@@ -24,7 +24,7 @@ export function RecentOrdersTable({ orders }) {
   const rows = orders || [];
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="dash-card overflow-hidden">
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
         <div>
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Recent orders</h3>

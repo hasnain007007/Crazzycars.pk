@@ -14,7 +14,7 @@ const BAR_COLORS = {
 export function PaymentMethodsCard({ methods }) {
   const rows = methods || [];
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="dash-card p-5">
       <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Payment methods</h3>
       <p className="text-xs text-slate-400">How customers chose to pay (orders in period)</p>
       {!rows.length ? (

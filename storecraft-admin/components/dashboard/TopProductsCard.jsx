@@ -8,7 +8,7 @@ export function TopProductsCard({ products, rangeLabel }) {
   const rows = products || [];
   const maxUnits = Math.max(1, ...rows.map((r) => Number(r.units) || 0));
   return (
-    <div className="rounded-xl border border-border-hairline bg-bg-panel p-5 shadow-none">
+    <div className="dash-card p-5">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
           Top products

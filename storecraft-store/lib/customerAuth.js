@@ -22,7 +22,7 @@ export function CustomerProvider({ children }) {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/customer/me", {
+      const res = await fetch("/api/customer/me?soft=1", {
         credentials: "include",
         cache: "no-store",
       });
@@ -48,16 +48,11 @@ export function CustomerProvider({ children }) {
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const hasSession =
-          typeof document !== "undefined" &&
-          /(?:^|;\s*)(customer_token|store_token)=/.test(document.cookie || "");
-        if (!hasSession) {
-          setCustomer(null);
-          setLoading(false);
-          return;
-        }
-
-        const res = await fetch("/api/customer/me", {
+        // The session cookie is httpOnly, so document.cookie can never see it — a cookie
+        // check here made every signed-in customer look signed out after a reload (and
+        // bounced them from /account pages to login). Ask the server; ?soft=1 answers a
+        // guest with 200 { customer: null } instead of a console-logged 401.
+        const res = await fetch("/api/customer/me?soft=1", {
           credentials: "include",
           cache: "no-store",
         });
@@ -102,16 +97,13 @@ export function CustomerProvider({ children }) {
 
   const login = useCallback(async (email, password) => {
     try {
-      console.log("[CustomerAuth] login called");
       const res = await fetch("/api/customer/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({ email, password }),
       });
-      console.log("[CustomerAuth] login response status:", res.status);
       const data = await res.json();
-      console.log("[CustomerAuth] login response data:", data);
       if (data.success) {
         if (data.customer) setCustomer(data.customer);
         return { success: true, customer: data.customer };
@@ -125,21 +117,13 @@ export function CustomerProvider({ children }) {
 
   const register = useCallback(async (formData) => {
     try {
-      console.log("[CustomerAuth] register called with:", {
-        firstName: formData?.firstName,
-        lastName: formData?.lastName,
-        email: formData?.email,
-        hasPassword: !!formData?.password,
-      });
       const res = await fetch("/api/customer/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify(formData),
       });
-      console.log("[CustomerAuth] register response status:", res.status);
       const data = await res.json();
-      console.log("[CustomerAuth] register response data:", data);
       if (data.success) {
         if (data.customer) setCustomer(data.customer);
         return { success: true, customer: data.customer };

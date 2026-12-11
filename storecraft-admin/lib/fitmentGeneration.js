@@ -139,10 +139,15 @@ export function resolveGenerationId(make, model, yearFrom, yearTo, catalogModels
     return unmatchedResult();
   }
 
-  const byLabel = list.filter((e) => catalogEntryMatchesModelLabel(e, model));
+  let byLabel = list.filter((e) => catalogEntryMatchesModelLabel(e, model));
   if (!byLabel.length) {
     return unmatchedResult();
   }
+  // "Yaris" also prefix-matches "Yaris Cross" (and "Tucson" → "Tucson Hybrid"). When
+  // some entries carry exactly the row's model name, those are the car — drop the
+  // longer-named siblings so they don't make the row look ambiguous.
+  const exactBase = byLabel.filter((e) => norm(entryBaseModel(e)) === norm(model));
+  if (exactBase.length) byLabel = exactBase;
 
   const yFrom = yearFrom != null && yearFrom !== "" ? Number(yearFrom) : null;
   const yTo = yearTo != null && yearTo !== "" ? Number(yearTo) : null;

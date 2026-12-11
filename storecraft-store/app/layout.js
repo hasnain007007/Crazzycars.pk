@@ -15,6 +15,7 @@ import { CustomerProvider } from "@/lib/customerAuth";
 import { getPublicStoreSettings } from "@/lib/serverSettings";
 import { isShopifyEnabled } from "@/lib/shopify";
 import { fetchCategoryTreeServer } from "@/lib/serverCategoryTree";
+import { ensureLiveLinkTargets } from "@/lib/liveLinkTargetsServer";
 import { collectCategorySlugs, filterLinksToLiveCategories } from "@/lib/emptyLeafCategory";
 import { getSiteUrl, isIndexableEnvironment, absoluteUrl } from "@/lib/siteUrl";
 import { buildFaviconMetadata } from "@/lib/faviconUrl";
@@ -238,7 +239,7 @@ export default async function RootLayout({ children }) {
     console.error("RootLayout settings error:", e);
   }
 
-  const categoryTree = await fetchCategoryTreeServer();
+  const [categoryTree] = await Promise.all([fetchCategoryTreeServer(), ensureLiveLinkTargets()]);
   const liveCategorySlugs = collectCategorySlugs(categoryTree);
   if (settings?.footer) {
     settings = {
