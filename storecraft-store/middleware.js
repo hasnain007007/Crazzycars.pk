@@ -130,7 +130,8 @@ export async function middleware(request) {
     });
   }
 
-  // S3: dead non-car legacy categories (zero clicks) → 410. Redirecting fragrance paths stay 308.
+  // S3: dead non-car legacy categories (zero clicks) + deleted homeware products → 410.
+  // Redirecting fragrance paths stay 308.
   if (isGoneNonCarCategoryPath(lower)) {
     return new NextResponse("Gone", {
       status: 410,

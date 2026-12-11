@@ -107,7 +107,28 @@ export const DELETED_URL_REDIRECTS = [
   { source: "/cars/1-genx120", destination: "/cars/toyota-mark-x-2004-1-genx120", permanent: true },
   { source: "/cars/tucson-hybrid-2025-nx4", destination: "/cars/hyundai-tucson-2020-2024", permanent: true },
   { source: "/cars/hyundai-tucson-hybrid-2024-tucson-hybrid-2025-nx4", destination: "/cars/hyundai-tucson-2020-2024", permanent: true },
-  { source: "/cars/hyundai-tucson-hybrid-2020-elantra-hybrid-2025-nx4", destination: "/cars/hyundai-elantra-hybrid-2025-present", permanent: true },
+  { source: "/cars/hyundai-tucson-hybrid-2020-elantra-hybrid-2025-nx4", destination: "/cars/hyundai-elantra-hybrid-2025-present", permanent: true },  // GSC "Not found (404)" audit 10 Dec 2026 — products/posts deleted without a redirect.
+  // Target order: same part for the same car → that car's /cars page → category.
+  // Every destination verified 200 on crazzycars.pk on 11 Dec 2026.
+  { source: "/hyundai-tucson-2020-2024-finned-black-front-splitter", destination: "/hyundai-tucson-2020-2024-carbon-look-batman-front-splitter", permanent: true },
+  { source: "/hyundai-tucson-2020-2024-red-centre-front-splitter", destination: "/hyundai-tucson-2020-2024-carbon-look-batman-front-splitter", permanent: true },
+  { source: "/hyundai-tucson-2020-2024-red-line-side-skirts-4-piece-set", destination: "/hyundai-tucson-2020-2024-carbon-look-side-skirts", permanent: true },
+  { source: "/hyundai-sonata-2020-2024-smooth-black-front-splitter", destination: "/hyundai-sonata-2020-2024-carbon-look-batman-front-splitter", permanent: true },
+  { source: "/hyundai-sonata-2020-2024-winged-finned-front-splitter", destination: "/hyundai-sonata-2020-2024-carbon-look-batman-front-splitter", permanent: true },
+  { source: "/hyundai-sonata-2020-2024-red-line-side-skirts-4-piece-set", destination: "/hyundai-sonata-2020-2024-carbon-look-side-skirts", permanent: true },
+  { source: "/hyundai-sonata-n-line-cut-style-rear-bumper-splitter-pair", destination: "/cars/hyundai-sonata-2020-2024", permanent: true },
+  { source: "/hyundai-elantra-2016-2020-white-centre-front-splitter", destination: "/hyundai-elantra-2016-2020-carbon-look-batman-front-splitter", permanent: true },
+  { source: "/hyundai-elantra-2016-2020-black-side-skirts-4-piece-set", destination: "/hyundai-elantra-2016-2020-carbon-look-side-skirts", permanent: true },
+  { source: "/hyundai-elantra-hybrid-2025-present-black-side-skirts-4-piece-set", destination: "/hyundai-elantra-hybrid-2025-present-carbon-look-side-skirts", permanent: true },
+  { source: "/hyundai-elantra-hybrid-2025-present-simple-rear-bumper-lip-pair", destination: "/hyundai-elantra-hybrid-2025-present-carbon-look-batman-rear-splitter-pair", permanent: true },
+  { source: "/toyota-fortuner-diamond-tread-side-steps", destination: "/cars/toyota-fortuner-2020-present", permanent: true },
+  { source: "/honda-civic-x-2016-2021-carbon-fiber-tweeter-speaker-covers", destination: "/cars/honda-civic-x-2016-2021", permanent: true },
+  { source: "/honda-civic-x-2016-2021-carbon-fiber-center-console-climate-panel-trim", destination: "/cars/honda-civic-x-2016-2021", permanent: true },
+  { source: "/honda-civic-rebirth-2012-2015-carbon-fiber-steering-trim-kit", destination: "/honda-civic-rebirth-2012-2015-carbon-fiber-steering-trim", permanent: true },
+  { source: "/honda-civic-reborn-2007-2011-forged-carbon-gear-knob-cover", destination: "/honda-civic-reborn-2007-2011-carbon-gear-knob-cover", permanent: true },
+  { source: "/honda-civic-reborn-2007-2011-forged-carbon-gear-knob-cover-crazzycars-pk", destination: "/honda-civic-reborn-2007-2011-carbon-gear-knob-cover", permanent: true },
+  { source: "/blogs/match-year-variant-order-car-accessories-online-pakistan", destination: "/blogs/car-accessories-returns-wrong-item-pakistan", permanent: true },
+  { source: "/blogs/news/follow-crazzycars-pk-on-tiktok-instagram-and-facebook", destination: "/contact", permanent: true },
 ];
 
 /** Flat product rows (not /cars/ or /categories/) that permanently redirect. */
