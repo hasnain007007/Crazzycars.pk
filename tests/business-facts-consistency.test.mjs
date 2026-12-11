@@ -112,6 +112,19 @@ describe("business facts — hours", () => {
     assert.equal(ai.contact.hours, hoursLine());
     assert.ok(llms.includes(`- Hours: ${hoursLine()}`));
   });
+
+  it("uses the owner-confirmed hours: Mon–Sat 11:00–21:00, Sunday closed, WhatsApp 24/7", () => {
+    assert.equal(BUSINESS_FACTS.hours.confirmedByOwner, true);
+    const spec = org.openingHoursSpecification;
+    assert.equal(spec.length, 1);
+    assert.deepEqual(spec[0].dayOfWeek, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]);
+    assert.equal(spec[0].opens, "11:00");
+    assert.equal(spec[0].closes, "21:00");
+    assert.ok(!spec.some((h) => [].concat(h.dayOfWeek).includes("Sunday")));
+    assert.equal(hoursLine(), "Mon–Sat 11am–9pm, Sunday closed (walk-in) · WhatsApp orders 24/7");
+    assert.doesNotMatch(llms, /Open 24 hours/);
+    assert.doesNotMatch(JSON.stringify(ai), /Open 24 hours/);
+  });
 });
 
 describe("business facts — delivery", () => {
@@ -141,7 +154,8 @@ describe("business facts — delivery", () => {
 
   it("body-kit Google rate follows the single switch", () => {
     const mode = BUSINESS_FACTS.delivery.bodyKit.googleShippingRate;
-    assert.ok(mode === "zero" || mode === "omit");
+    // Owner confirmed 11 Dec 2026: customer pays freight → never publish Rs 0.
+    assert.equal(mode, "omit");
     assert.equal(ldShipping(bodyKit), mode === "omit" ? null : 0);
     assert.equal(publicShippingRatePkr(250, false), 250);
   });

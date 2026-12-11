@@ -43,13 +43,8 @@ export const BUSINESS_FACTS = Object.freeze({
   email: STORE_CONTACT.email,
 
   hours: Object.freeze({
-    /**
-     * AWAITING OWNER (asked 11 Dec 2026): real walk-in shop hours.
-     * Until the owner answers, this keeps the current published value
-     * ("Open 24 hours, 7 days"). When answered: set the real days/times in
-     * STORE_NAP.openingHoursSpec + hoursDisplay and flip `confirmedByOwner`.
-     */
-    confirmedByOwner: false,
+    /** Owner confirmed 11 Dec 2026: Mon–Sat 11:00–21:00, Sunday closed. */
+    confirmedByOwner: true,
     walkIn: STORE_NAP.openingHoursSpec,
     walkInDisplay: STORE_NAP.hoursDisplay,
     /** Shown as plain text next to the walk-in hours. */
@@ -69,13 +64,14 @@ export const BUSINESS_FACTS = Object.freeze({
       summary:
         "Body kits: no delivery charge at checkout. The customer pays the courier's freight when collecting the parcel at the courier's receiving shop, so delivery is not free.",
       /**
-       * AWAITING OWNER (asked 11 Dec 2026): what Google data (Product JSON-LD
-       * shippingDetails + merchant feed g:shipping) says for body kits.
-       *  - "zero": Rs 0 (current behaviour — reads as FREE delivery to Google)
-       *  - "omit": leave the shipping rate out for body kits (recommended,
-       *    because the customer does pay freight, just not to us)
+       * What Google data (Product JSON-LD shippingDetails + merchant feed
+       * g:shipping) says for body kits. Owner confirmed 11 Dec 2026: the
+       * customer pays freight, so the rate is left out ("omit") rather than
+       * published as Rs 0, which Google reads as free delivery.
+       *  - "omit": leave the shipping rate out for body kits (current)
+       *  - "zero": publish Rs 0 (old behaviour)
        */
-      googleShippingRate: "zero",
+      googleShippingRate: "omit",
     }),
   }),
 });
@@ -97,7 +93,5 @@ export function publicShippingRatePkr(checkoutFeePkr, isShopPaidFreight) {
 /** One line used by llms.txt, ai.json and the contact page. */
 export function hoursLine() {
   const h = BUSINESS_FACTS.hours;
-  return h.walkInDisplay === "Open 24 hours, 7 days"
-    ? h.walkInDisplay
-    : `${h.walkInDisplay} (walk-in) · ${h.whatsappOrders}`;
+  return `${h.walkInDisplay} (walk-in) · ${h.whatsappOrders}`;
 }

@@ -90,7 +90,7 @@ describe("product JSON-LD", () => {
     assert.equal(ld.offers.shippingDetails.shippingRate.value, "500.00");
   });
 
-  test("body kits emit Rs 0 shipping (shop-paid freight) in Offer", () => {
+  test("body kits leave the shipping rate out of the Offer (customer pays freight; owner 11 Dec 2026)", () => {
     const ld = productJsonLd({
       name: "Full Body Kit Fibreglass",
       slug: "test-body-kit",
@@ -101,7 +101,8 @@ describe("product JSON-LD", () => {
       price: 50000,
       stock: 2,
     });
-    assert.equal(ld.offers.shippingDetails.shippingRate.value, "0.00");
+    assert.equal(ld.offers.shippingDetails, undefined);
+    assert.doesNotMatch(JSON.stringify(ld), /"value":"0\.00"/);
   });
 
   test("seed / empty-orderId reviews do not appear in AggregateRating", () => {
