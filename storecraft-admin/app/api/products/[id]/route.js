@@ -126,6 +126,12 @@ export async function PUT(request, context) {
 
     const body = await request.json();
 
+    // Snapshot the publish-gate result before any edits. A product that is already
+    // live with the same issue must stay editable (e.g. price changes); the gate only
+    // blocks going live, or a save that newly introduces placeholder text.
+    const wasActive = existing.status === "active";
+    const gateBefore = wasActive ? validateProductActivePublishGate(existing) : null;
+
     /** Single-flag toggles from products list (Featured / Hot Deal) */
     const keys = Object.keys(body || {});
     if (keys.length === 1 && (keys[0] === "featured" || keys[0] === "isDeal")) {
@@ -458,7 +464,9 @@ export async function PUT(request, context) {
 
     if (existing.status === "active") {
       const publishGate = validateProductActivePublishGate(existing);
-      if (!publishGate.ok) {
+      const alreadyLiveWithSameIssue =
+        wasActive && gateBefore && !gateBefore.ok && gateBefore.error === publishGate.error;
+      if (!publishGate.ok && !alreadyLiveWithSameIssue) {
         return NextResponse.json({ success: false, error: publishGate.error }, { status: 400 });
       }
     }
