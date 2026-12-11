@@ -138,6 +138,9 @@ export default function BlogPostView({ initialPost, initialRecent = [] }) {
             <img
               src={cardImageUrl(post.featuredImage.url, 1200) || post.featuredImage.url}
               alt={post.featuredImage.altText || post.title}
+              // Fixed 900 × 480 box (object-fit: cover)
+              width={900}
+              height={480}
               style={{ width: "100%", height: 480, objectFit: "cover", display: "block" }}
             />
           </div>
@@ -207,6 +210,8 @@ export default function BlogPostView({ initialPost, initialRecent = [] }) {
                           <img
                             src={img}
                             alt={p.name || "Product"}
+                            width={400}
+                            height={400}
                             loading="lazy"
                             style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                           />
@@ -336,6 +341,8 @@ export default function BlogPostView({ initialPost, initialRecent = [] }) {
                         <img
                           src={cardImageUrl(p.featuredImage.url, 400) || p.featuredImage.url}
                           alt={p.title}
+                          width={400}
+                          height={400}
                           loading="lazy"
                           style={{ width: "100%", height: "100%", objectFit: "cover" }}
                         />
