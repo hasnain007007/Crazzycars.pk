@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { normalizeMetaKeywords } from "@/lib/seoKeywords";
 import { richTextPlainLength } from "@/lib/richTextPlain";
+import { validateProductPricing } from "@/lib/productPriceRules";
 import { generateSlugFromProductName } from "@/lib/slugify";
 import { toDatetimeLocalValue } from "@/lib/datetimeLocal";
 import { isBodyKitProduct } from "@/lib/codEligibility";
@@ -589,6 +590,19 @@ export function ProductEditor({ mode, productId }) {
     if (signature === autosaveLastPayloadRef.current) return;
 
     if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+
+    // Don't autosave a half-typed price (e.g. new sale price entered before the new
+    // regular price). The Price box shows the problem inline; autosave resumes as
+    // soon as the pair is valid, so no error toasts pile up while typing.
+    const priceCheck = validateProductPricing({
+      regularPrice: payload.pricing.regularPrice,
+      salePrice: payload.pricing.salePrice,
+    });
+    if (!priceCheck.ok) {
+      setAutoSaveState("paused");
+      return;
+    }
+
     autosaveTimerRef.current = setTimeout(async () => {
       setAutoSaveState("saving");
       try {
@@ -601,10 +615,12 @@ export function ProductEditor({ mode, productId }) {
         const json = await res.json();
         if (!res.ok || !json.success) {
           setAutoSaveState("error");
-          if (json.error) toast.error(String(json.error));
+          // One toast id: a repeated autosave failure replaces the last toast instead of stacking.
+          if (json.error) toast.error(String(json.error), { id: "product-autosave-error" });
           return;
         }
         autosaveLastPayloadRef.current = signature;
+        toast.dismiss("product-autosave-error");
         if (json.data?.slug && json.data.slug !== form.slug) {
           setForm((prev) => ({ ...prev, slug: json.data.slug }));
         }
@@ -663,6 +679,15 @@ export function ProductEditor({ mode, productId }) {
       toast.error("Valid regular price is required");
       scrollToSection("product-section-options");
       return;
+    }
+    {
+      const p = buildApiPayload(form).pricing;
+      const priceCheck = validateProductPricing({ regularPrice: p.regularPrice, salePrice: p.salePrice });
+      if (!priceCheck.ok) {
+        toast.error(priceCheck.error, { id: "product-price-error" });
+        scrollToSection("product-section-options");
+        return;
+      }
     }
     if (form.pricing?.saleSchedule?.enabled) {
       const { startDate, endDate } = form.pricing.saleSchedule;
@@ -968,7 +993,9 @@ export function ProductEditor({ mode, productId }) {
                   ? "Auto-saving..."
                   : autoSaveState === "saved"
                     ? "Auto-saved"
-                    : autoSaveState === "error"
+                    : autoSaveState === "paused"
+                      ? "Autosave paused — fix the price shown in red in the Price box"
+                      : autoSaveState === "error"
                       ? "Autosave failed (you can still click Save Product)"
                       : "Autosave is on"}
               </p>

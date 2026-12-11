@@ -8,6 +8,7 @@ import { computeProductSaleState } from "@/lib/productSale";
 import { computeShippingForZone, pickShippingZone } from "@/lib/shippingZoneWeight";
 import { isBodyKitProduct } from "@/lib/codEligibility";
 import { formatAdminPrice } from "@/lib/currency";
+import { validateProductPricing } from "@/lib/productPriceRules";
 
 const WEIGHT_UNIT_OPTIONS = [
   { value: "g", label: "g (grams)" },
@@ -98,6 +99,17 @@ export function TabOptions({
       ? computeShippingForZone(previewZone, Math.round(baseWeightKg * 1000), orderTotalPreview).shippingCost
       : null;
 
+  const priceIssue = (() => {
+    const rp = form.pricing?.regularPrice;
+    if (rp === "" || rp === null || rp === undefined) return "";
+    const sp = form.pricing?.salePrice;
+    const check = validateProductPricing({
+      regularPrice: rp,
+      salePrice: sp === "" || sp === null || sp === undefined ? null : sp,
+    });
+    return check.ok ? "" : check.error;
+  })();
+
   return (
     <div className="space-y-6">
       <div className="rounded-xl border border-[#e5e7eb] bg-white p-4 shadow-sm">
@@ -117,11 +129,11 @@ export function TabOptions({
             <input
               type="number"
               min={0}
-              step="0.01"
+              step="1"
               value={form.pricing.regularPrice}
               onChange={(e) => updateFormData("pricing", { ...form.pricing, regularPrice: e.target.value })}
               className={`${fieldClass} pl-10 text-base font-medium`}
-              placeholder="0.00"
+              placeholder="0"
             />
           </div>
         </div>
@@ -136,7 +148,7 @@ export function TabOptions({
               <input
                 type="number"
                 min={0}
-                step="0.01"
+                step="1"
                 value={form.pricing.salePrice}
                 onChange={(e) => updateFormData("pricing", { ...form.pricing, salePrice: e.target.value })}
                 className="w-[7.5rem] rounded-md border border-[#e5e7eb] bg-white py-1 pl-7 pr-2 text-xs tabular-nums outline-none focus:border-[#1d6fb8]"
@@ -144,7 +156,7 @@ export function TabOptions({
                 title="Optional sale price — customer pays this when lower than Price"
               />
             </div>
-            {pctOff != null ? (
+            {pctOff != null && !priceIssue ? (
               <span className="font-semibold text-emerald-600">{pctOff}% off</span>
             ) : null}
           </div>
@@ -188,6 +200,12 @@ export function TabOptions({
             </div>
           )}
         </div>
+
+        {priceIssue ? (
+          <p role="alert" className="mt-2 rounded-md bg-red-50 px-2 py-1.5 text-xs font-medium text-red-700">
+            {priceIssue} Not saved yet — autosave resumes once this is fixed.
+          </p>
+        ) : null}
 
         {marginInfo.sell != null && marginInfo.cost != null ? (
           <p className="mt-2 text-[11px] text-[#6b7280]">

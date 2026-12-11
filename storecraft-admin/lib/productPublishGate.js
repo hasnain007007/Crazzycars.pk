@@ -21,12 +21,24 @@ export const OWNER_CONFIRM_BEFORE_PUBLISH = {
   "CC-0257": "CN7 roof-glass profile — owner confirmation required before publish",
 };
 
+/**
+ * Workflow tags the system adds itself (e.g. "published-from-draft" when a draft is
+ * activated). They record history, not listing copy, so the gate must not read them —
+ * otherwise every later save of that live product is blocked by its own marker.
+ */
+const SYSTEM_MARKER_TAG_RE = /^published-from-[a-z0-9-]+$/i;
+
+export function isSystemMarkerTag(tag) {
+  return SYSTEM_MARKER_TAG_RE.test(String(tag || "").trim());
+}
+
 function collectText(product) {
+  const tags = Array.isArray(product?.tags) ? product.tags : [];
   const parts = [
     product?.name,
     product?.shortDescription,
     product?.longDescription,
-    ...(Array.isArray(product?.tags) ? product.tags : []),
+    ...tags.filter((t) => !isSystemMarkerTag(t)),
   ];
   return parts
     .map((s) => String(s || "").trim())
