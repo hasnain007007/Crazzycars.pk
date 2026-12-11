@@ -1232,7 +1232,9 @@ body:has(.shop-band) .store-footer {
   color: rgba(255, 255, 255, 0.78);
   text-decoration: none;
   line-height: 1.5;
-  padding: 1px 0;
+  /* ≥24px tap target (WCAG 2.5.8); was 20px with 1px padding. */
+  padding: 3px 0;
+  min-height: 24px;
 }
 
 .store-footer .footer-link:hover {
@@ -1267,6 +1269,8 @@ body:has(.shop-band) .store-footer {
   color: rgba(255, 255, 255, 0.78);
   text-decoration: none;
   line-height: 1.5;
+  padding: 3px 0;
+  min-height: 24px;
 }
 
 .store-footer .footer-contact a:hover {
@@ -3135,7 +3139,8 @@ textarea::placeholder {
   font-size: 18px;
   font-weight: 700;
   line-height: 1;
-  color: #c41e1e;
+  /* #ff5a5a on the #111 band = 6.2:1 (brand #c41e1e was 3.2:1, below WCAG AA). */
+  color: #ff5a5a;
 }
 
 .home-stats__label {
@@ -7446,7 +7451,7 @@ textarea::placeholder {
 /* Prepaid-only product pages (body kits): no COD booking band. */
 body:has([data-prepaid-product]) .adv-band { display: none; }
 .adv-band { width: 100%; align-self: stretch; position: relative; overflow: hidden; color: #fff; background: linear-gradient(90deg, #8c0e13 0%, #c41e1e 50%, #8c0e13 100%); }
-.adv-band::after { content: ""; position: absolute; top: 0; bottom: 0; left: -30%; width: 20%; pointer-events: none; background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.14) 50%, rgba(255,255,255,0) 100%); transform: skewX(-20deg); animation: adv-band-shine 7s ease-in-out 1.5s infinite; }
+.adv-band::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 20%; pointer-events: none; background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.14) 50%, rgba(255,255,255,0) 100%); transform: translateX(-150%) skewX(-20deg); will-change: transform; animation: adv-band-shine 7s ease-in-out 1.5s infinite; }
 .adv-band__inner { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 18px; }
 .adv-band__icon { color: #fff; flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.28); }
 .adv-band__icon svg { width: 22px; height: 22px; }
@@ -7461,7 +7466,8 @@ body:has([data-prepaid-product]) .adv-band { display: none; }
 .adv-band__cta { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 18px; border-radius: 10px; background: #111; color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); animation: adv-band-nudge 7s ease-in-out 3s infinite; transition: background 0.15s ease; }
 .adv-band__cta:hover { background: #000; animation-play-state: paused; }
 .adv-band__cta:focus-visible { outline: 2px solid #fff; outline-offset: 2px; animation-play-state: paused; }
-@keyframes adv-band-shine { 0% { left: -30%; } 30% { left: 120%; } 100% { left: 120%; } }
+/* transform (not left) so the shine runs on the compositor and never triggers layout. Element is 20% of the band: -150% = -30% of band, 600% = 120%. */
+@keyframes adv-band-shine { 0% { transform: translateX(-150%) skewX(-20deg); } 30% { transform: translateX(600%) skewX(-20deg); } 100% { transform: translateX(600%) skewX(-20deg); } }
 @keyframes adv-band-nudge {
   0%, 84%, 100% { transform: translateX(0) rotate(0); }
   86% { transform: translateX(-3px) rotate(-2deg); }

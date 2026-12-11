@@ -9,7 +9,7 @@ import MerchantWidgetScripts from "@/components/store/MerchantWidgetScripts";
 import ThemeInjector from "@/components/store/ThemeInjector";
 import { StoreFooter } from "@/components/store/StoreFooter";
 import { StoreHeader } from "@/components/store/StoreHeader";
-import AdvancePayStrip from "@/components/store/AdvancePayStrip";
+import AdvancePayStrip, { AdvancePayBand } from "@/components/store/AdvancePayStrip";
 import { StoreProviders } from "@/components/store/StoreProviders";
 import { CustomerProvider } from "@/lib/customerAuth";
 import { getPublicStoreSettings } from "@/lib/serverSettings";
@@ -334,7 +334,8 @@ export default async function RootLayout({ children }) {
             <Suspense fallback={<div aria-hidden style={{ minHeight: 64 }} />}>
               <StoreHeader initialCategoryTree={categoryTree} />
             </Suspense>
-            <Suspense fallback={<div aria-hidden className="adv-band" style={{ minHeight: 48 }} />}>
+            {/* Fallback is the real band (default advance %), so hydration swaps text only — no CLS. */}
+            <Suspense fallback={<AdvancePayBand />}>
               <AdvancePayStrip />
             </Suspense>
             <main className="flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">{children}</main>

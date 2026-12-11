@@ -161,7 +161,7 @@ export function ServerProductCard({ product, categoryName, priority = false, var
             regular={regular}
             onSale={onSale}
             nowClass="cc-card-price text-[16px] font-bold text-[#111111] md:text-[15px]"
-            wasClass="text-[12px] line-through text-[#9CA3AF]"
+            wasClass="text-[12px] line-through text-[#6B7280]"
           />
         </div>
       </a>

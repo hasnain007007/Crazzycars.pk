@@ -159,7 +159,7 @@ export function HomeProductCard({ product }) {
           </span>
           {onSale && regular > 0 ? (
             <>
-              <span className="price text-sm text-[#9ca3af] line-through">{formatPrice(regular)}</span>
+              <span className="price text-sm text-[#6b7280] line-through">{formatPrice(regular)}</span>
               <span className="rounded-full bg-[rgba(201,168,76,0.12)] px-2 py-0.5 text-xs font-semibold text-[#D72323]">-{discount}%</span>
             </>
           ) : null}

@@ -70,7 +70,7 @@ function FlashProductCard({ product }) {
         <div className="mt-1 flex items-baseline gap-2">
           <span className="text-sm font-bold text-[#111111]">{formatPrice(sale)}</span>
           {onSale ? (
-            <span className="text-xs line-through" style={{ color: "#9CA3AF" }}>
+            <span className="text-xs line-through" style={{ color: "#6B7280" }}>
               {formatPrice(regular)}
             </span>
           ) : null}

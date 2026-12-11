@@ -527,7 +527,7 @@ export default function StoreFooterMedico({ settings, initialCategoryTree = null
                 <p
                   style={{
                     fontSize: 11,
-                    color: "rgba(255,255,255,0.4)",
+                    color: "rgba(255,255,255,0.7)",
                     margin: 0,
                   }}
                 >
@@ -536,7 +536,7 @@ export default function StoreFooterMedico({ settings, initialCategoryTree = null
                 <Link
                   href={FOUNDER_PATH}
                   className="footer-link"
-                  style={{ fontSize: 11, color: "rgba(255,255,255,0.45)", display: "inline" }}
+                  style={{ fontSize: 11, color: "rgba(255,255,255,0.7)", display: "inline" }}
                 >
                   Founded by {FOUNDER.name}
                 </Link>
@@ -545,7 +545,7 @@ export default function StoreFooterMedico({ settings, initialCategoryTree = null
                     key={i}
                     href={link.href}
                     className="footer-link"
-                    style={{ fontSize: 11, color: "rgba(255,255,255,0.45)", display: "inline" }}
+                    style={{ fontSize: 11, color: "rgba(255,255,255,0.7)", display: "inline" }}
                   >
                     {link.label}
                   </Link>

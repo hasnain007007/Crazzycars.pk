@@ -8,13 +8,13 @@ import { advancePaymentCopy } from "@/lib/storePolicyCopy";
 
 const HIDDEN_ON = ["/checkout", "/advance-payment"];
 
-/** Site-wide band under the header: COD booking advance tiers + link to /advance-payment. */
-export default function AdvancePayStrip() {
-  const pathname = usePathname() || "/";
-  const storePayment = useStorePayment();
-  if (HIDDEN_ON.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
-  const prepaidPercent =
-    Number(storePayment?.advancePaymentDiscountPercent) || PREPAID_DISCOUNT_PERCENT;
+/**
+ * The band itself, with no hooks, so the layout can server-render it as the Suspense
+ * fallback. A 48px placeholder used to stand in until the client band hydrated; the real
+ * band is ~62px on desktop and two rows on phones, so its arrival pushed the whole page
+ * down (CLS 0.52 desktop / 0.21 mobile on the homepage, 10 Dec 2026 audit).
+ */
+export function AdvancePayBand({ prepaidPercent = PREPAID_DISCOUNT_PERCENT }) {
   const c = advancePaymentCopy({ prepaidPercent, hasAccounts: true });
 
   return (
@@ -44,4 +44,14 @@ export default function AdvancePayStrip() {
       </div>
     </div>
   );
+}
+
+/** Site-wide band under the header: COD booking advance tiers + link to /advance-payment. */
+export default function AdvancePayStrip() {
+  const pathname = usePathname() || "/";
+  const storePayment = useStorePayment();
+  if (HIDDEN_ON.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
+  const prepaidPercent =
+    Number(storePayment?.advancePaymentDiscountPercent) || PREPAID_DISCOUNT_PERCENT;
+  return <AdvancePayBand prepaidPercent={prepaidPercent} />;
 }

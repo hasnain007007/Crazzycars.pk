@@ -59,6 +59,7 @@ import {
 } from "@/lib/seo/keywordStrategyFaqs";
 import { FaqSection } from "@/components/store/FaqSection";
 import { resolveProductCarLinks } from "@/lib/seo/resolveProductCarLinks";
+import { filterLiveCarLinks } from "@/lib/seo/liveCarLinks";
 import { productSeoDescription, productSeoTitle } from "@/lib/seo/productSeoMeta";
 import { displayProductName } from "@/lib/displayProductName";
 import { isBodyKitProduct, productAllowsCod } from "@/lib/codEligibility";
@@ -295,7 +296,8 @@ const loadContent = cache(async (slug) => {
     const relatedProducts = await loadRelatedProducts(product);
     let carLinks = [];
     try {
-      carLinks = await resolveProductCarLinks(product);
+      // Drop /cars/* hubs that 404 (inactive vehicle or no products on the hub).
+      carLinks = await filterLiveCarLinks(await resolveProductCarLinks(product));
     } catch (e) {
       console.error("resolveProductCarLinks:", e);
     }

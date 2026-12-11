@@ -83,7 +83,9 @@ function VehicleCard({ v }) {
     <Link
       href={v.href}
       data-vehicle-card
-      aria-label={label}
+      // No aria-label: the visible make/model/years text is the accessible name
+      // (an aria-label that differs from it fails WCAG 2.5.3 Label in Name).
+      title={label}
       className="sbv-card group flex w-[128px] shrink-0 flex-col items-center gap-1.5 text-inherit no-underline md:w-[156px]"
       style={{ scrollSnapAlign: "start", WebkitTapHighlightColor: "rgba(196, 30, 30, 0.15)" }}
       onPointerDown={onPointerDown}

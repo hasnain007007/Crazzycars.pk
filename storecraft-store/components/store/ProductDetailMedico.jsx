@@ -262,6 +262,9 @@ function AccordionSection({ id, title, icon, isOpen, onToggle, children, badge }
           transition: isOpen ? undefined : "max-height 0.35s ease",
         }}
         aria-hidden={!isOpen}
+        // inert: closed panels keep their links/buttons out of the tab order too
+        // (aria-hidden alone left focusable content hidden from screen readers).
+        inert={!isOpen}
       >
         <div style={{ paddingBottom: 24 }}>{children}</div>
       </div>
@@ -645,7 +648,7 @@ export function ProductDetailMedico({
 
     let stockStatus = "in_stock";
     let stockText = "In Stock";
-    let stockColor = "#16a34a";
+    let stockColor = "#15803d"; // 5.0:1 on white (#16a34a was 3.3:1)
     let btnLabel = "Add to Cart";
     let btnDisabled = false;
     let btnBg = "#111111";
@@ -1026,7 +1029,7 @@ export function ProductDetailMedico({
         }
       `}</style>
       <div data-pdp-crumb className="bg-[#F8F8F8] py-3 border-b border-[#E5E5E5]">
-        <div className="mx-auto max-w-7xl px-4 text-sm text-[#888888] leading-snug break-words">
+        <div className="mx-auto max-w-7xl px-4 text-sm text-[#666666] leading-snug break-words">
           <Link href="/">Home</Link> / <span>{displayName}</span>
         </div>
       </div>
@@ -1101,13 +1104,16 @@ export function ProductDetailMedico({
                   watermark={productImageWatermark}
                   className="h-full w-full"
                   // src=-800 fallback; srcset 800/1200 for retina/desktop sharpness.
-                  // sizes keep mobile PSI (412×1.75≈721) on 800w so LCP preload matches.
+                  // Phones: "300px" deliberately caps the pick at -800 for screens up to
+                  // ~2.6x (800/300). With "100vw" real phones (412px × 2.6–3) took -1200
+                  // (~190 KB) and mobile LCP was 5.6 s on Slow 4G (10 Dec 2026 audit).
+                  // The image still fills the width; 800px on a 412px slot stays sharp.
                   width={800}
                   crop="limit"
                   widths={[800, 1200]}
                   srcSet={selectedItem.srcSet || undefined}
                   responsive
-                  sizes="(max-width: 767px) 100vw, 560px"
+                  sizes="(max-width: 767px) 300px, 560px"
                   allowMasterFallback
                   loading={selectedIndex === 0 ? "eager" : "lazy"}
                   fetchPriority={selectedIndex === 0 ? "high" : "low"}
@@ -1262,7 +1268,7 @@ export function ProductDetailMedico({
                       fontFamily: "Arial, Helvetica, sans-serif",
                       fontSize: 18,
                       fontWeight: 700,
-                      color: "#888888",
+                      color: "#666666",
                       textDecoration: "line-through",
                       lineHeight: 1.2,
                     }}
@@ -1327,7 +1333,7 @@ export function ProductDetailMedico({
             <p
               style={{
                 fontSize: 13,
-                color: "#888888",
+                color: "#666666",
                 margin: "8px 0",
                 display: "flex",
                 alignItems: "center",

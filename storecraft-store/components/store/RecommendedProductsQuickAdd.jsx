@@ -150,7 +150,7 @@ export function RecommendedProductsQuickAdd({ products = [] }) {
                       style={{
                         marginLeft: 6,
                         fontWeight: 500,
-                        color: "#9ca3af",
+                        color: "#6b7280",
                         textDecoration: "line-through",
                       }}
                     >

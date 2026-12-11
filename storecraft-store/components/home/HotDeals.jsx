@@ -99,7 +99,7 @@ export default function HotDeals({ settings, initialProducts = null }) {
           {subtitle}
         </p>
         {!loading && hasDeals ? (
-          <p className="mt-1 text-xs font-medium" style={{ color: "#9CA3AF" }}>
+          <p className="mt-1 text-xs font-medium" style={{ color: "#6B7280" }}>
             Showing {products.length} Hot Deal product{products.length === 1 ? "" : "s"}
           </p>
         ) : null}
