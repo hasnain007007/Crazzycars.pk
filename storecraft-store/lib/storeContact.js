@@ -4,6 +4,9 @@ import { BRAND_NAME } from "./brand.js";
 export const STORE_DEFAULT_NAME = BRAND_NAME;
 export const STORE_CONTACT_EMAIL = "info@crazzycars.pk";
 
+/** Same-domain addresses that are not the public one (audit 10 Dec 2026: footer showed support@). */
+const NON_PUBLIC_SAME_DOMAIN = /@crazzycars\.pk$/i;
+
 const LEGACY_EMAILS = new Set([
   "support@chaingang.com",
   "support@chaingang.eu",
@@ -19,7 +22,12 @@ const LEGACY_EMAILS = new Set([
 /** Normalize legacy support addresses to the single public contact email. */
 export function normalizeStoreEmail(email) {
   const trimmed = String(email || "").trim();
-  if (!trimmed || LEGACY_EMAILS.has(trimmed.toLowerCase()) || /homefy/i.test(trimmed)) {
+  if (
+    !trimmed ||
+    LEGACY_EMAILS.has(trimmed.toLowerCase()) ||
+    /homefy/i.test(trimmed) ||
+    (NON_PUBLIC_SAME_DOMAIN.test(trimmed) && trimmed.toLowerCase() !== STORE_CONTACT_EMAIL)
+  ) {
     return STORE_CONTACT_EMAIL;
   }
   return trimmed;

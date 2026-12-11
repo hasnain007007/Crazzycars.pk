@@ -9,7 +9,7 @@ import { safeJsonLd } from "@/lib/safeJsonLd";
 import { resolveStoreLogoUrl } from "@/lib/storeLogo";
 import { getSiteUrl, absoluteUrl } from "@/lib/siteUrl";
 import { STORE_NAP } from "@/config/store-nap";
-import { STORE_CONTACT } from "@/config/store-policy";
+import { BUSINESS_FACTS } from "@/config/business-facts";
 
 export const generateMetadata = withSafeMetadata(async function contactMetadata() {
   const settings = await getServerStoreSettings();
@@ -51,11 +51,11 @@ export default async function ContactPage() {
     longitude: STORE_NAP.longitude,
     mapUrl: general.mapUrl || general.googleMapsUrl || STORE_NAP.mapUrl || "",
     googleReviewUrl: general.googleReviewUrl || "",
-    whatsapp: STORE_CONTACT.whatsapp || STORE_CONTACT.phoneE164,
+    whatsapp: BUSINESS_FACTS.whatsapp.local,
     priceRange: general.priceRange || "",
     sameAs: STORE_NAP.sameAs,
-    openingHours: STORE_NAP.openingHoursSpec,
-    hoursDisplay: STORE_NAP.hoursDisplay,
+    openingHours: BUSINESS_FACTS.hours.walkIn,
+    hoursDisplay: BUSINESS_FACTS.hours.walkInDisplay,
   };
 
   const baseUrl = getSiteUrl();
@@ -64,8 +64,6 @@ export default async function ContactPage() {
     name: BRAND_NAME,
     logo: logoUrl,
     image: absoluteUrl(DEFAULT_OG_IMAGE_PATH),
-    email: general.email || settings?.email || STORE_CONTACT.email,
-    whatsapp: STORE_CONTACT.whatsapp || STORE_CONTACT.phoneE164,
     mapUrl: localBusiness.mapUrl,
   });
 
@@ -78,8 +76,8 @@ export default async function ContactPage() {
       <ContactPageView
         contactPage={settings?.contactPage}
         general={{
-          email: settings?.email || general.email || STORE_CONTACT.email,
-          phone: STORE_NAP.shopPhoneDisplay,
+          email: BUSINESS_FACTS.email,
+          phone: BUSINESS_FACTS.telephoneDisplay,
           googleReviewUrl: general.googleReviewUrl || "",
         }}
         localBusiness={localBusiness}

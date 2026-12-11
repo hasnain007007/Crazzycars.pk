@@ -2,7 +2,7 @@ import Link from "next/link";
 import ContactForm from "@/components/store/ContactForm";
 import { BRAND_NAME } from "@/lib/brand";
 import { STORE_NAP } from "@/config/store-nap";
-import { STORE_CONTACT } from "@/config/store-policy";
+import { BUSINESS_FACTS, hoursLine } from "@/config/business-facts";
 import { whatsappWaMeDigits, formatWhatsAppDisplay } from "@/lib/freeDelivery";
 
 const DEFAULT_HERO = {
@@ -41,17 +41,11 @@ export default function ContactPageView({ contactPage, general = {}, localBusine
     hero.subtitle = DEFAULT_HERO.subtitle;
   }
 
-  const email = String(contact.email || general.email || STORE_CONTACT.email || "").trim();
-  // CALL number = GBP shop line (display). WhatsApp stays on STORE_CONTACT.
-  const phone = String(
-    general.phone || STORE_NAP.shopPhoneDisplay || ""
-  ).trim();
-  const whatsappDisplay = formatWhatsAppDisplay(
-    contact.whatsapp || localBusiness.whatsapp || STORE_CONTACT.whatsapp
-  );
-  const whatsappMe = whatsappWaMeDigits(
-    contact.whatsapp || localBusiness.whatsapp || STORE_CONTACT.whatsapp
-  );
+  // Email + CALL number from config/business-facts.js (Settings may hold stale values).
+  const email = BUSINESS_FACTS.email;
+  const phone = BUSINESS_FACTS.telephoneDisplay;
+  const whatsappDisplay = formatWhatsAppDisplay(BUSINESS_FACTS.whatsapp.local);
+  const whatsappMe = whatsappWaMeDigits(BUSINESS_FACTS.whatsapp.local);
   const responseTime = String(contact.responseTime || "We reply to all emails within 24 hours").trim();
 
   const street = STORE_NAP.streetAddress;
@@ -67,7 +61,7 @@ export default function ContactPageView({ contactPage, general = {}, localBusine
     .filter(Boolean);
 
   const hourLines = [
-    String(localBusiness.hoursDisplay || STORE_NAP.hoursDisplay || "").trim(),
+    hoursLine(),
   ].filter(Boolean);
 
   const social = contact.socialLinks && typeof contact.socialLinks === "object" ? contact.socialLinks : {};

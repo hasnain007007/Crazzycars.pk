@@ -4,9 +4,11 @@
  * and share attribution-tagged buy URLs so orders show up in AI analytics.
  */
 import { productAllowsCod, isBodyKitProduct } from "@/lib/codEligibility";
-import { productIsBulkyForShipping } from "@/lib/bulkyShipping";
-import { STORE_CONTACT, STORE_POLICY } from "@/config/store-policy";
+import { productIsBulkyForShipping, productIsShopPaidFreight } from "@/lib/bulkyShipping";
+import { getShippingRate } from "@/lib/shippingFee";
+import { STORE_POLICY } from "@/config/store-policy";
 import { STORE_NAP } from "@/config/store-nap";
+import { BUSINESS_FACTS, hoursLine } from "@/config/business-facts";
 import { returnsRefundRules } from "@/lib/storePolicyCopy";
 import {
   resolvePrimaryProductImageUrl,
@@ -206,11 +208,10 @@ export function productToAiCatalogItem(p, opts = {}) {
     shipping_policy_url: site ? `${site}/shipping-policy` : undefined,
     fitment,
     is_bulky: productIsBulkyForShipping(p),
-    shipping_fee_pkr_hint: productIsBulkyForShipping(p)
-      ? Number(STORE_POLICY?.shipping?.bulkyFeePKR) || 500
-      : isBodyKitProduct(p)
-        ? 0
-        : Number(STORE_POLICY?.shipping?.standardFeePKR) || 250,
+    // Fee charged at checkout (lib/shippingFee.js). Body kits: Rs 0 here, but the
+    // customer pays courier freight on collection — never "free delivery".
+    shipping_fee_pkr_hint: getShippingRate(p),
+    freight_paid_on_collection: productIsShopPaidFreight(p) || undefined,
   };
 }
 
@@ -224,14 +225,15 @@ export function aiStoreManifest(siteUrl) {
     currency: "PKR",
     market: "PK",
     contact: {
-      /** WhatsApp ordering line — see STORE_NAP for Google Business Profile CALL number. */
-      phone: STORE_CONTACT.phone,
-      phone_e164: STORE_CONTACT.phoneE164,
-      whatsapp: STORE_CONTACT.whatsapp,
-      whatsapp_link: `https://wa.me/${STORE_CONTACT.phoneE164.replace(/\D/g, "")}`,
-      shop_phone: STORE_NAP.shopPhoneDisplay,
-      shop_phone_e164: STORE_NAP.shopPhoneE164,
-      email: STORE_CONTACT.email,
+      // config/business-facts.js — `phone` is the shop line; WhatsApp is separate.
+      phone: BUSINESS_FACTS.telephoneDisplay,
+      phone_e164: BUSINESS_FACTS.telephone,
+      whatsapp: BUSINESS_FACTS.whatsapp.local,
+      whatsapp_e164: BUSINESS_FACTS.whatsapp.e164,
+      whatsapp_link: BUSINESS_FACTS.whatsapp.waMe,
+      shop_phone: BUSINESS_FACTS.telephoneDisplay,
+      shop_phone_e164: BUSINESS_FACTS.telephone,
+      email: BUSINESS_FACTS.email,
       street: STORE_NAP.streetAddress,
       city: STORE_NAP.addressLocality,
       region: STORE_NAP.addressRegion,
@@ -239,12 +241,13 @@ export function aiStoreManifest(siteUrl) {
       country: STORE_NAP.addressCountry,
       latitude: STORE_NAP.latitude,
       longitude: STORE_NAP.longitude,
-      hours: STORE_NAP.hoursDisplay,
+      hours: hoursLine(),
     },
     shipping: {
-      standard_fee_pkr: STORE_POLICY.shipping.standardFeePKR,
-      bulky_fee_pkr: STORE_POLICY.shipping.bulkyFeePKR,
-      free_delivery: false,
+      standard_fee_pkr: BUSINESS_FACTS.delivery.standardFeePKR,
+      bulky_fee_pkr: BUSINESS_FACTS.delivery.bulkyFeePKR,
+      free_delivery: BUSINESS_FACTS.delivery.freeDelivery,
+      body_kits: BUSINESS_FACTS.delivery.bodyKit.summary,
       lahore_eta_days: STORE_POLICY.shipping.cityETAs.lahore,
       other_cities: "Confirmed at checkout",
       cod_available: true,
