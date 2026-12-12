@@ -139,11 +139,11 @@ const KIND_COLOR = {
   whatsapp: "var(--accent-line)",
 };
 
-export function OrderActivityFeed({ order }) {
+export function OrderActivityFeed({ order, defaultOpen = false }) {
   const events = buildOrderActivityEvents(order);
 
   return (
-    <details className="group rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+    <details open={defaultOpen} className="group rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
       <summary className="cursor-pointer list-none px-4 py-2.5 text-sm font-semibold text-slate-900 marker:content-none dark:text-white [&::-webkit-details-marker]:hidden">
         <span className="flex items-center justify-between gap-2">
           <span>

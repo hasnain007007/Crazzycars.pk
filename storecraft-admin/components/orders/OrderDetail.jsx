@@ -391,7 +391,7 @@ function ShippingDetailsCard({ order, orderId, onUpdated }) {
           style={{ fontSize: 14, fontWeight: 700, color: "#111827", margin: 0 }}
           className="dark:text-white"
         >
-          Shipping Address
+          Customer and address
         </h3>
         {!editing ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -400,14 +400,14 @@ function ShippingDetailsCard({ order, orderId, onUpdated }) {
               onClick={copyFullAddress}
               className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
             >
-              📋 Copy Address
+              Copy
             </button>
             <button
               type="button"
               onClick={() => setEditing(true)}
               className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
             >
-              ✏️ Edit Address
+              Edit
             </button>
           </div>
         ) : null}
@@ -635,24 +635,12 @@ function PaymentInformationSection({ order, orderId, onRefunded, onUpdated, orde
         background: "#fff",
         border: "1px solid #e5e7eb",
         borderRadius: 12,
-        padding: 20,
+        padding: 14,
         marginTop: 0,
       }}
       className="dark:border-slate-700 dark:bg-slate-900"
     >
-      <h3
-        style={{
-          fontSize: 15,
-          fontWeight: 600,
-          color: "#111827",
-          marginBottom: 16,
-          paddingBottom: 10,
-          borderBottom: "1px solid #f3f4f6",
-        }}
-        className="dark:border-slate-700 dark:text-white"
-      >
-        Payment information
-      </h3>
+      <h3 className="m-0 mb-3 text-sm font-semibold text-slate-900 dark:text-white">Payment information</h3>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }} className="sm:grid-cols-2">
         <div>
@@ -1964,8 +1952,10 @@ export function OrderDetail({ orderId }) {
                     </button>
                   </h1>
                 )}
-                <OrderStatusBadges order={order} />
-                <CustomerConfirmBadge order={order} />
+                <span className="inline-flex flex-wrap items-center gap-1 [&>span]:max-w-none">
+                  <OrderStatusBadges order={order} />
+                  <CustomerConfirmBadge order={order} />
+                </span>
                 <span className="text-sm font-bold text-slate-900 dark:text-white">
                   {formatCurrencyAmount(order, effectiveTotal)}
                 </span>
@@ -2054,38 +2044,36 @@ export function OrderDetail({ orderId }) {
             </div>
           </div>
 
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={printInvoiceDoc}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800 shadow-[0_1px_0_rgba(0,0,0,0.05)] hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              className="inline-flex h-8 items-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-[13px] font-semibold text-slate-800 shadow-[0_1px_0_rgba(0,0,0,0.05)] hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
               Print invoice
             </button>
             <button
               type="button"
               onClick={printPackingSlip}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800 shadow-[0_1px_0_rgba(0,0,0,0.05)] hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              className="inline-flex h-8 items-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-[13px] font-semibold text-slate-800 shadow-[0_1px_0_rgba(0,0,0,0.05)] hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
               Packing slip
             </button>
             <button
               type="button"
               onClick={() => setShowInvoicePanel(true)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800 shadow-[0_1px_0_rgba(0,0,0,0.05)] hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              className="inline-flex h-8 items-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-[13px] font-semibold text-slate-800 shadow-[0_1px_0_rgba(0,0,0,0.05)] hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
               Send invoice
             </button>
             <Link
               href={`/invoices/new?fromOrder=${encodeURIComponent(orderId)}`}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800 shadow-[0_1px_0_rgba(0,0,0,0.05)] hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              className="inline-flex h-8 items-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-[13px] font-semibold text-slate-800 shadow-[0_1px_0_rgba(0,0,0,0.05)] hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
               title="Create a new sale for this customer with name, phone, and address prefilled"
             >
               New sale for this customer
             </Link>
-            <div className="min-w-[140px] [&_button]:!py-1.5 [&_button]:!text-xs">
-              <OrderWhatsAppButton order={order} settings={settings} />
-            </div>
+            <OrderWhatsAppButton order={order} settings={settings} compact />
           </div>
         </div>
 
@@ -2110,29 +2098,18 @@ export function OrderDetail({ orderId }) {
               onDraftPricingChange={setDraftPricing}
             />
 
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-              <ShippingDetailsCard order={order} orderId={orderId} onUpdated={setOrder} />
-              <div className="space-y-3">
-                <details className="group rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                  <summary className="cursor-pointer list-none px-4 py-2.5 text-sm font-semibold text-slate-900 marker:content-none dark:text-white [&::-webkit-details-marker]:hidden">
-                    <span className="flex items-center justify-between gap-2">
-                      Order information
-                      <span className="text-xs font-normal text-slate-400 group-open:hidden">Show</span>
-                      <span className="hidden text-xs font-normal text-slate-400 group-open:inline">Hide</span>
-                    </span>
-                  </summary>
-                  <div className="border-t border-slate-100 dark:border-slate-800">
-                    <OrderInformationCard order={order} bare />
-                  </div>
-                </details>
-                <OrderTagsEditor order={order} onUpdated={setOrder} />
-                <InternalNotes order={order} onUpdated={setOrder} />
-                <OrderActivityFeed order={order} />
-              </div>
+            {/* Money: what the customer owes, what came in, and the controls to record it */}
+            <div id="order-payment" className="grid scroll-mt-20 grid-cols-1 items-stretch gap-3 rounded-xl transition-shadow lg:grid-cols-2 [&>*]:h-full">
+              <PaymentInformationSection
+                order={order}
+                orderId={orderId}
+                onRefunded={load}
+                onUpdated={setOrder}
+                orderTotal={effectiveTotal}
+              />
+              <PaymentStatusCard order={order} onUpdated={setOrder} orderTotalOverride={effectiveTotal} />
             </div>
-          </div>
 
-          <div className="min-w-0 space-y-3">
             <div
               id="order-shipping"
               className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-shadow dark:border-slate-700 dark:bg-slate-900"
@@ -2140,8 +2117,8 @@ export function OrderDetail({ orderId }) {
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Courier and tracking</h2>
 
               {!hasTracking ? (
-                <div className="mt-2 space-y-3">
-                  <p className="m-0 text-xs text-slate-500 dark:text-slate-400">
+                <div className="mt-2 grid grid-cols-1 items-stretch gap-3 md:grid-cols-2">
+                  <p className="m-0 text-xs text-slate-500 md:col-span-2 dark:text-slate-400">
                     {["shipped", "delivered", "returned"].includes(String(order.orderStatus || "").toLowerCase())
                       ? "Marked as sent, but no tracking number is saved. Book it here or add the number below."
                       : "Not booked yet. Pick one courier."}
@@ -2427,7 +2404,7 @@ export function OrderDetail({ orderId }) {
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
                   Manual tracking (other couriers)
                 </p>
-                <div className="space-y-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,180px)_minmax(0,1fr)_auto_auto]">
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Courier</label>
                     <select
@@ -2457,7 +2434,7 @@ export function OrderDetail({ orderId }) {
                     type="button"
                     disabled={trackingSaving}
                     onClick={saveTracking}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                    className="h-[34px] w-full whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60 sm:w-auto dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                   >
                     {trackingSaving ? "Saving…" : "Save tracking"}
                   </button>
@@ -2466,29 +2443,39 @@ export function OrderDetail({ orderId }) {
                       type="button"
                       disabled={sendingTracking}
                       onClick={sendTrackingEmail}
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800"
+                      className="h-[34px] w-full whitespace-nowrap rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:w-auto dark:border-slate-600 dark:bg-slate-800"
                     >
-                      {sendingTracking ? "Sending..." : "Send tracking email"}
+                      {sendingTracking ? "Sending…" : "Send tracking email"}
                     </button>
                   ) : null}
                 </div>
               </div>
             </div>
 
-            <OrderStatusCard order={order} onUpdated={setOrder} />
-            <div id="order-payment" className="scroll-mt-20 space-y-3 rounded-xl transition-shadow">
-              <PaymentStatusCard order={order} onUpdated={setOrder} orderTotalOverride={effectiveTotal} />
-
-              <PaymentInformationSection
-                order={order}
-                orderId={orderId}
-                onRefunded={load}
-                onUpdated={setOrder}
-                orderTotal={effectiveTotal}
-              />
+            <div className="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-2 [&>*]:h-full">
+              <InternalNotes order={order} onUpdated={setOrder} />
+              <OrderTagsEditor order={order} onUpdated={setOrder} />
             </div>
 
+            <OrderActivityFeed order={order} defaultOpen />
+          </div>
+
+          <div className="min-w-0 space-y-3">
+            <ShippingDetailsCard order={order} orderId={orderId} onUpdated={setOrder} />
+            <OrderStatusCard order={order} onUpdated={setOrder} />
             <CustomerOrderHistory orderId={orderId} />
+            <details className="group rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+              <summary className="cursor-pointer list-none px-4 py-2.5 text-sm font-semibold text-slate-900 marker:content-none dark:text-white [&::-webkit-details-marker]:hidden">
+                <span className="flex items-center justify-between gap-2">
+                  Order information
+                  <span className="text-xs font-normal text-slate-400 group-open:hidden">Show</span>
+                  <span className="hidden text-xs font-normal text-slate-400 group-open:inline">Hide</span>
+                </span>
+              </summary>
+              <div className="border-t border-slate-100 dark:border-slate-800">
+                <OrderInformationCard order={order} bare />
+              </div>
+            </details>
 
             <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Where they came from</h2>

@@ -125,7 +125,7 @@ Thank you for shopping at Crazzycars.pk! 🙏
 ${STORE_NAME}`;
 }
 
-export function OrderWhatsAppButton({ order, onNotified, settings: settingsProp }) {
+export function OrderWhatsAppButton({ order, onNotified, settings: settingsProp, compact = false }) {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(order?.whatsappNotified || false);
   const [settingsLocal, setSettingsLocal] = useState(null);
@@ -245,12 +245,17 @@ export function OrderWhatsAppButton({ order, onNotified, settings: settingsProp 
   }
 
   return (
-    <div className="flex w-full flex-col gap-1.5">
+    <div className={compact ? "inline-flex items-center gap-1.5" : "flex w-full flex-col gap-1.5"}>
       <button
         type="button"
         onClick={openCustomerWhatsApp}
         disabled={loading}
-        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-semibold disabled:opacity-70"
+        title={done ? "Opens the confirm message again (Yes / No links included)" : "Message the customer to confirm the order (Yes / No links included)"}
+        className={
+          compact
+            ? "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold disabled:opacity-70"
+            : "inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-semibold disabled:opacity-70"
+        }
         style={{
           background: done ? "#bbf7d0" : "#25D366",
           color: done ? "#166534" : "#fff",
@@ -268,7 +273,11 @@ export function OrderWhatsAppButton({ order, onNotified, settings: settingsProp 
           type="button"
           onClick={openReviewRequestWhatsApp}
           disabled={loading}
-          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-70"
+          className={
+            compact
+              ? "inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold disabled:opacity-70"
+              : "inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-70"
+          }
           style={{
             background: "#111827",
             color: "#fff",
@@ -276,10 +285,10 @@ export function OrderWhatsAppButton({ order, onNotified, settings: settingsProp 
             cursor: loading ? "wait" : "pointer",
           }}
         >
-          Ask for review (post-delivery)
+          {compact ? "Ask for review" : "Ask for review (post-delivery)"}
         </button>
       ) : null}
-      {done ? (
+      {done && !compact ? (
         <p className="m-0 text-[11px] leading-snug text-slate-500">
           Asks customer: confirm order? Yes / No links included.
         </p>

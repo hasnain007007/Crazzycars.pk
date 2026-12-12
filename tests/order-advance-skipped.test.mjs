@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { advanceSkipped, resolveAdvanceBadge } from "../storecraft-admin/lib/advancePaymentBadge.js";
+import { orderMoney } from "../storecraft-admin/lib/orderMoney.js";
 
 const base = { paymentStatus: "unpaid", payment: { advanceRequired: 300, paidAmount: 0 } };
 
@@ -30,5 +31,31 @@ test("order journey marks the skipped advance and moves to the next step", () =>
   const src = readFileSync(new URL("../storecraft-admin/components/orders/OrderJourney.jsx", import.meta.url), "utf8");
   assert.match(src, /const advanceWaived = advanceUnpaid && advanceSkipped\(order\)/);
   assert.match(src, /skipped: advanceWaived/);
-  assert.match(src, /Sent without the booking advance, so the full amount is collected on delivery/);
+  assert.match(src, /booking advance, so the courier collects the full \$\{rupees\(j\.money\.due\)\}/);
+});
+
+test("journey money: exact total, paid and amount still to collect", () => {
+  const items = [{ quantity: 2 }, { quantity: 1 }];
+  // COD, advance skipped: courier collects the whole total
+  assert.deepEqual(orderMoney({ pricing: { total: 2449 }, paymentStatus: "unpaid", items }), {
+    total: 2449, paid: 0, due: 2449, items: 3, fromCourier: 0,
+  });
+  // Advance paid (partial): courier collects the rest
+  const partial = orderMoney({ pricing: { total: 2449 }, paymentStatus: "partial", payment: { amount: 2449, paidAmount: 300 } });
+  assert.equal(partial.paid, 300);
+  assert.equal(partial.due, 2149);
+  // Fully paid: nothing to collect
+  assert.equal(orderMoney({ pricing: { total: 5000 }, paymentStatus: "paid" }).due, 0);
+  // Courier settlement amount is reported as-is
+  assert.equal(orderMoney({ pricing: { total: 5000 }, paymentStatus: "paid", courierSettlement: { codCollected: 4999.6 } }).fromCourier, 5000);
+  // Older orders with a top-level total; paid more than total never goes negative
+  assert.equal(orderMoney({ total: 1000, paymentStatus: "partial", payment: { paidAmount: 1500 } }).due, 0);
+});
+
+test("journey shows the amounts on its steps", () => {
+  const src = readFileSync(new URL("../storecraft-admin/components/orders/OrderJourney.jsx", import.meta.url), "utf8");
+  assert.match(src, /Collects \$\{rupees\(money\.due\)\}/);
+  assert.match(src, /\$\{rupees\(advance\)\} due/);
+  assert.match(src, /to come/);
+  assert.match(src, /note2: !voided && cod/, "collect line only for cash-on-delivery orders");
 });

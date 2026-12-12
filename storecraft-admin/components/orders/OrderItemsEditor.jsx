@@ -726,18 +726,17 @@ export function OrderItemsEditor({ order, onUpdated, onDraftPricingChange }) {
         </div>
       ) : null}
 
-      <div className="mt-2 overflow-x-auto">
-        <table className="w-full min-w-[720px] table-fixed text-left text-sm">
+      <div className="relative mt-2 overflow-x-auto">
+        <table className="w-full min-w-[560px] table-fixed text-left text-sm">
           <thead className="border-b border-slate-200 text-[10px] font-semibold uppercase text-slate-500 dark:border-slate-700 dark:text-slate-400">
             <tr>
-              <th className="w-12 py-1.5 pr-1">Img</th>
-              <th className="py-1.5 pr-1">Product</th>
-              <th className="w-[22%] py-1.5 pr-1">Variation</th>
-              <th className="w-[22%] py-1.5 pr-1">Add-ons</th>
-              <th className="w-24 py-1.5 pr-1 text-right">Qty</th>
-              <th className="w-24 py-1.5 pr-1 text-right">Price</th>
-              <th className="w-20 py-1.5 pr-1 text-right">Total</th>
-              <th className="w-14 py-1.5 text-right"> </th>
+              <th className="py-1.5 pr-2">Product</th>
+              <th className="w-[124px] py-1.5 pr-2 text-right">Qty</th>
+              <th className="w-[104px] py-1.5 pr-2 text-right">Price</th>
+              <th className="w-[92px] py-1.5 pr-2 text-right">Total</th>
+              <th className="w-[64px] py-1.5 text-right">
+                <span className="sr-only">Remove</span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -760,6 +759,8 @@ export function OrderItemsEditor({ order, onUpdated, onDraftPricingChange }) {
               return (
                 <tr key={item.key} className="align-top">
                   <td className="py-2 pr-2">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <div className="shrink-0">
                     <div className="h-10 w-10 overflow-hidden rounded-md bg-slate-100 dark:bg-slate-800">
                       {item.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -768,8 +769,9 @@ export function OrderItemsEditor({ order, onUpdated, onDraftPricingChange }) {
                         <span className="flex h-full items-center justify-center text-[10px] text-slate-400">—</span>
                       )}
                     </div>
-                  </td>
-                  <td className="min-w-0 py-1.5 pr-1 text-xs font-medium text-slate-900 dark:text-white">
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="text-xs font-medium text-slate-900 dark:text-white">
                     {item.productId ? (
                       <>
                         {item.name}
@@ -791,8 +793,8 @@ export function OrderItemsEditor({ order, onUpdated, onDraftPricingChange }) {
                         </span>
                       </div>
                     )}
-                  </td>
-                  <td className="py-2 pr-2">
+                        </div>
+                        <div className="max-w-[260px]">
                     {metaLoading ? (
                       <span className="text-xs text-slate-400">Loading…</span>
                     ) : simpleVars.length ? (
@@ -857,8 +859,12 @@ export function OrderItemsEditor({ order, onUpdated, onDraftPricingChange }) {
                         className="w-full max-w-[160px] rounded border border-slate-200 px-2 py-1 text-xs dark:border-slate-600 dark:bg-slate-800"
                       />
                     )}
-                  </td>
-                  <td className="py-2 pr-2">
+                        </div>
+                        {!metaLoading && addOns.length ? (
+                          <div>
+                            <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                              Add-ons
+                            </span>
                     {metaLoading ? (
                       <span className="text-xs text-slate-400">Loading…</span>
                     ) : addOns.length ? (
@@ -885,9 +891,11 @@ export function OrderItemsEditor({ order, onUpdated, onDraftPricingChange }) {
                           );
                         })}
                       </div>
-                    ) : (
-                      <span className="text-xs text-slate-400">—</span>
-                    )}
+                    ) : null}
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
                   </td>
                   <td className="py-2 pr-2">
                     <div className="flex items-center justify-end gap-1">

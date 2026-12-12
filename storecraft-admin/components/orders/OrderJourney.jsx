@@ -16,6 +16,7 @@ import { isCodAdvanceUnpaid } from "@/lib/codAdvanceGate";
 import { advanceSkipped } from "@/lib/advancePaymentBadge";
 import { formatAdminPrice } from "@/lib/currency";
 import { isCodPaymentMethod } from "@/lib/pakistaniPaymentMethods";
+import { orderMoney } from "@/lib/orderMoney";
 import { getCustomerOrderPhone, openWhatsAppWithOptionalImage } from "./OrderWhatsAppButton";
 
 const STUCK_DAYS = 10;
@@ -45,6 +46,8 @@ function firstName(order) {
   return n.split(/\s+/)[0] || "the customer";
 }
 
+const rupees = (n) => formatAdminPrice(Math.round(Number(n) || 0));
+
 /** Pure: turn an order into journey steps + the current step key. */
 export function buildJourney(order) {
   const s = String(order?.orderStatus || "pending").toLowerCase();
@@ -55,8 +58,20 @@ export function buildJourney(order) {
   const returned = s === "returned";
   const voided = s === "cancelled" || s === "refunded";
   const advance = Math.max(0, Number(order?.payment?.advanceRequired) || 0);
+  const money = orderMoney(order);
+  const paidStatus = String(order?.paymentStatus || "").toLowerCase();
 
-  const steps = [{ key: "placed", label: "Placed", done: true, at: order?.createdAt }];
+  const steps = [
+    {
+      key: "placed",
+      label: "Placed",
+      done: true,
+      at: order?.createdAt,
+      note: [money.items ? `${money.items} item${money.items === 1 ? "" : "s"}` : "", money.total ? rupees(money.total) : ""]
+        .filter(Boolean)
+        .join(" · "),
+    },
+  ];
 
   steps.push({
     key: "confirmed",
@@ -78,7 +93,11 @@ export function buildJourney(order) {
       passed: advanceWaived,
       skipText: "Skipped",
       at: order?.paymentConfirmation?.confirmedAt,
-      note: advanceWaived ? `Sent without the ${formatAdminPrice(advance)}` : formatAdminPrice(advance),
+      note: advanceWaived
+        ? `Sent without the ${rupees(advance)}`
+        : advanceUnpaid
+          ? `${rupees(advance)} due`
+          : `${rupees(Math.max(advance, money.paid))} received`,
     });
   }
 
@@ -88,6 +107,8 @@ export function buildJourney(order) {
     done: rank >= 2 || Boolean(tracking),
     at: order?.shippedAt || enteredAt(order, "shipped"),
     note: tracking ? [courier, tracking].filter(Boolean).join(" · ") : s === "packed" ? "Packed, not booked yet" : "",
+    // What the courier collects at the door (nothing when already fully paid).
+    note2: !voided && cod ? (money.due > 0 ? `Collects ${rupees(money.due)}` : "Nothing to collect") : "",
   });
 
   steps.push(
@@ -99,9 +120,17 @@ export function buildJourney(order) {
   steps.push({
     key: "paid",
     label: cod ? "Cash received" : "Payment received",
-    done: String(order?.paymentStatus || "").toLowerCase() === "paid",
-    skipped: returned && String(order?.paymentStatus || "").toLowerCase() !== "paid",
+    done: paidStatus === "paid",
+    skipped: returned && paidStatus !== "paid",
     at: order?.payment?.paidAt || order?.paymentConfirmation?.confirmedAt,
+    note:
+      paidStatus === "paid"
+        ? money.fromCourier
+          ? `${rupees(money.fromCourier)} from courier`
+          : `${rupees(money.total)} received`
+        : money.due > 0 && !voided
+          ? `${rupees(money.due)} to come`
+          : "",
   });
 
   steps.push({
@@ -113,7 +142,7 @@ export function buildJourney(order) {
   });
 
   const current = voided ? null : steps.find((st) => !st.done && !st.skipped)?.key || null;
-  return { steps, current, voided, returned, status: s, courier, tracking, cod, advance, advanceWaived };
+  return { steps, current, voided, returned, status: s, courier, tracking, cod, advance, advanceWaived, money };
 }
 
 function Dot({ step, isCurrent }) {
@@ -260,7 +289,11 @@ export function OrderJourney({ order, onStatusChange, onPrintSlip, onUpdated }) 
       text: late
         ? `With ${j.courier || "the courier"} for ${daysOut} days. Check with them, then mark it delivered or returned.`
         : `With ${j.courier || "the courier"}${daysOut != null ? ` for ${daysOut === 0 ? "less than a day" : `${daysOut} day${daysOut === 1 ? "" : "s"}`}` : ""}. Tracking updates on its own.${
-            j.advanceWaived ? " Sent without the booking advance, so the full amount is collected on delivery." : ""
+            j.advanceWaived
+              ? ` Sent without the ${rupees(j.advance)} booking advance, so the courier collects the full ${rupees(j.money.due)}.`
+              : j.cod && j.money.due > 0
+                ? ` The courier collects ${rupees(j.money.due)} on delivery.`
+                : ""
           }`,
       actions: (
         <>
@@ -279,8 +312,8 @@ export function OrderJourney({ order, onStatusChange, onPrintSlip, onUpdated }) 
   } else if (j.current === "paid") {
     next = {
       text: j.cod
-        ? "Delivered. Mark the cash as received once the courier pays it out."
-        : "Delivered. Record the payment when it reaches your account.",
+        ? `Delivered. Mark the ${rupees(j.money.due)} cash as received once the courier pays it out.`
+        : `Delivered. Record the ${rupees(j.money.due)} payment when it reaches your account.`,
       actions: (
         <button type="button" className={btnPrimary} onClick={() => scrollToId("order-payment")}>
           Record payment
@@ -342,14 +375,26 @@ export function OrderJourney({ order, onStatusChange, onPrintSlip, onUpdated }) 
                 >
                   {st.label}
                 </p>
-                <p className="mt-0.5 mb-0 text-[11.5px] leading-4 text-slate-500 tabular-nums dark:text-slate-400">
-                  {st.done || st.bad ? when(st.at) || "Done" : isCurrent ? "Now" : st.skipped ? st.skipText || "Not needed" : "\u00a0"}
-                </p>
-                {st.note ? (
-                  <p className="mt-0.5 mb-0 truncate text-[11.5px] leading-4 text-slate-500 dark:text-slate-400" title={st.note}>
-                    {st.note}
+                {(() => {
+                  const sub = st.done || st.bad ? when(st.at) || "Done" : isCurrent ? "Now" : st.skipped ? st.skipText || "Not needed" : "";
+                  // Empty line keeps the row aligned on wide screens; on phones (stacked) it's just a gap.
+                  return (
+                    <p
+                      className={`mt-0.5 mb-0 text-[11.5px] leading-4 text-slate-500 tabular-nums dark:text-slate-400 ${sub ? "" : "max-sm:hidden"}`}
+                    >
+                      {sub || "\u00a0"}
+                    </p>
+                  );
+                })()}
+                {[st.note, st.note2].filter(Boolean).map((line) => (
+                  <p
+                    key={line}
+                    className="mt-0.5 mb-0 truncate text-[11.5px] leading-4 text-slate-500 tabular-nums dark:text-slate-400"
+                    title={line}
+                  >
+                    {line}
                   </p>
-                ) : null}
+                ))}
               </div>
             </li>
           );
