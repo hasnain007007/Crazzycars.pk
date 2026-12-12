@@ -12,7 +12,127 @@ import { formatAdminPrice } from "@/lib/currency";
 import { getInvoiceStoreMeta } from "@/lib/invoiceStoreMeta";
 import { downloadInvoicePdf, printInvoice } from "@/lib/downloadInvoicePdf";
 import { InvoicePreviewFrame } from "@/components/invoices/InvoicePreviewFrame";
-import { AdminPage, PageHeader, SearchInput, Pager, MoreMenu } from "@/components/ui/AdminPage";
+import { AdminPage, PageHeader, SearchInput, Pager, MoreMenu, StatRow, Segmented } from "@/components/ui/AdminPage";
+import { openWhatsApp } from "@/components/orders/OrderWhatsAppButton";
+import { downloadCsv } from "@/lib/downloadCsv";
+import { Download } from "lucide-react";
+
+const PAY_TABS = [
+  { value: "all", label: "All" },
+  { value: "unpaid", label: "Not paid" },
+  { value: "partial", label: "Part paid" },
+  { value: "paid", label: "Paid" },
+];
+
+const PAY_METHODS = [
+  { value: "cash", label: "Cash" },
+  { value: "jazzcash", label: "JazzCash" },
+  { value: "easypaisa", label: "Easypaisa" },
+  { value: "bankTransfer", label: "Bank transfer" },
+  { value: "meezan", label: "Meezan Bank" },
+  { value: "hbl", label: "HBL" },
+  { value: "ubl", label: "UBL" },
+  { value: "other", label: "Other" },
+];
+
+function invoiceDue(inv) {
+  const ps = inv?.paymentStatus || "unpaid";
+  return (ps === "partial" || ps === "unpaid") && Number(inv?.remainingBalance) > 0 ? Number(inv.remainingBalance) : 0;
+}
+
+/** Plain WhatsApp message with the bill, for the customer. */
+export function invoiceWhatsAppText(inv, storeName = "Crazzycars.pk") {
+  const first = String(inv?.customer?.name || "").trim().split(/\s+/)[0];
+  const lines = (inv?.items || []).map((i) => `• ${i.name} × ${i.quantity} — ${formatAdminPrice(i.total ?? i.unitPrice * i.quantity)}`);
+  const total = Number(inv?.pricing?.total) || 0;
+  const paid = Number(inv?.amountPaid) || 0;
+  const due = invoiceDue(inv);
+  const out = [`Assalam o Alaikum${first ? ` ${first}` : ""},`, "", `Your bill from ${storeName}: invoice ${inv?.invoiceNumber || ""}`, ...lines, ""];
+  out.push(`Total: ${formatAdminPrice(total)}`);
+  if (paid > 0) out.push(`Paid: ${formatAdminPrice(paid)}`);
+  out.push(due > 0 ? `Still to pay: ${formatAdminPrice(due)}` : "Fully paid. Thank you!");
+  return out.join("\n");
+}
+
+function RecordPaymentModal({ inv, onClose, onSaved }) {
+  const due = invoiceDue(inv);
+  const [amount, setAmount] = useState(String(due || ""));
+  const [method, setMethod] = useState(PAY_METHODS.some((m) => m.value === inv.paymentMethod) ? inv.paymentMethod : "cash");
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function save(e) {
+    e.preventDefault();
+    const n = Number(amount);
+    if (!(n > 0)) {
+      toast.error("Enter the amount received.");
+      return;
+    }
+    if (n > due + 0.009) {
+      toast.error(`That's more than what's left (${formatAdminPrice(due)}).`);
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/invoices/${inv.id}/payments`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: n, method, note }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        toast.error(json.error || "Could not save the payment.");
+        return;
+      }
+      toast.success(`${formatAdminPrice(n)} recorded on ${inv.invoiceNumber}`);
+      onSaved();
+    } catch {
+      toast.error("Network error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Record payment">
+      <form onSubmit={save} className="adm-card w-full max-w-sm" style={{ padding: 20 }}>
+        <h2 className="adm-card-title">Record payment</h2>
+        <p className="adm-card-sub" style={{ marginTop: 2 }}>
+          {inv.invoiceNumber} · {inv.customer?.name || "Customer"} · {formatAdminPrice(due)} left to pay
+        </p>
+        <div className="mt-4 grid gap-3">
+          <label className="adm-field">
+            <span className="adm-label">Amount received (Rs)</span>
+            <input className="adm-input" type="number" min="1" step="1" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
+          </label>
+          <label className="adm-field">
+            <span className="adm-label">Paid by</span>
+            <select className="adm-select" value={method} onChange={(e) => setMethod(e.target.value)}>
+              {PAY_METHODS.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="adm-field">
+            <span className="adm-label">Note (optional)</span>
+            <input className="adm-input" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="e.g. paid at the shop" />
+          </label>
+        </div>
+        <div className="adm-actions mt-4" style={{ justifyContent: "flex-end" }}>
+          <button type="button" className="adm-btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="adm-btn adm-btn-primary" disabled={saving}>
+            {saving ? "Saving…" : "Save payment"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
 
 export function InvoicesPage() {
   const router = useRouter();
@@ -26,6 +146,10 @@ export function InvoicesPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
+  const [payTab, setPayTab] = useState("all");
+  const [range, setRange] = useState("any");
+  const [stats, setStats] = useState(null);
+  const [payFor, setPayFor] = useState(null);
   const [loading, setLoading] = useState(true);
   const [storeMeta, setStoreMeta] = useState(null);
   const [previewInv, setPreviewInv] = useState(null);
@@ -40,7 +164,7 @@ export function InvoicesPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [debounced, customerIdFilter]);
+  }, [debounced, customerIdFilter, payTab, range]);
 
   useEffect(() => {
     getInvoiceStoreMeta().then(setStoreMeta).catch(() => {});
@@ -52,6 +176,8 @@ export function InvoicesPage() {
       const params = new URLSearchParams({ page: String(page), limit: "20" });
       if (debounced) params.set("search", debounced);
       if (customerIdFilter) params.set("customerId", customerIdFilter);
+      if (payTab !== "all") params.set("status", payTab);
+      if (range !== "any") params.set("range", range);
       const res = await fetch(`/api/invoices?${params}`, { credentials: "include" });
       const json = await res.json();
       if (!res.ok || !json.success) {
@@ -61,12 +187,36 @@ export function InvoicesPage() {
       setInvoices(json.invoices || []);
       setTotal(json.total || 0);
       setTotalPages(json.totalPages || 1);
+      if (json.stats) setStats(json.stats);
     } catch {
       setInvoices([]);
     } finally {
       setLoading(false);
     }
-  }, [page, debounced, customerIdFilter]);
+  }, [page, debounced, customerIdFilter, payTab, range]);
+
+  function exportCsv() {
+    const params = new URLSearchParams({ format: "csv" });
+    if (debounced) params.set("search", debounced);
+    if (customerIdFilter) params.set("customerId", customerIdFilter);
+    if (payTab !== "all") params.set("status", payTab);
+    if (range !== "any") params.set("range", range);
+    void downloadCsv(`/api/invoices?${params}`, "invoices.csv");
+  }
+
+  async function sendWhatsApp(inv) {
+    if (!inv.customer?.phone) {
+      toast.error("This invoice has no phone number.");
+      return;
+    }
+    try {
+      const full = inv.items ? inv : await loadFullInvoice(inv);
+      const ok = openWhatsApp(inv.customer.phone, invoiceWhatsAppText(full, storeMeta?.storeName || "Crazzycars.pk"));
+      if (!ok) toast.error("Could not open WhatsApp for that number.");
+    } catch (err) {
+      toast.error(err.message || "Could not open WhatsApp.");
+    }
+  }
 
   useEffect(() => {
     load();
@@ -207,8 +357,10 @@ export function InvoicesPage() {
     ? `Invoices for ${customerNameHint || "this customer"}.`
     : "Bills made in the shop or over the phone. They stay separate from website orders until you add them.";
 
+  const counts = stats?.counts || {};
+
   return (
-    <AdminPage>
+    <AdminPage wide>
       <PageHeader
         title="Invoices"
         subtitle={subtitle}
@@ -224,6 +376,10 @@ export function InvoicesPage() {
                 </Link>
               </>
             ) : null}
+            <button type="button" className="adm-btn" onClick={exportCsv} title="Download the invoices in this view as a spreadsheet">
+              <Download aria-hidden />
+              Export
+            </button>
             <Link href="/invoices/new" className="adm-btn adm-btn-primary">
               New invoice
             </Link>
@@ -231,16 +387,51 @@ export function InvoicesPage() {
         }
       />
 
+      <StatRow
+        items={[
+          {
+            label: "Total billed",
+            value: stats ? formatAdminPrice(stats.invoiced) : "—",
+            note: stats ? `${stats.count} ${stats.count === 1 ? "invoice" : "invoices"}` : undefined,
+          },
+          { label: "Received", value: stats ? formatAdminPrice(stats.received) : "—" },
+          {
+            label: "Still to collect",
+            value: stats ? formatAdminPrice(stats.due) : "—",
+            tone: stats?.due > 0 ? "crit" : undefined,
+            note: stats ? `${(counts.unpaid || 0) + (counts.partial || 0)} not fully paid` : undefined,
+          },
+          { label: "Billed this month", value: stats ? formatAdminPrice(stats.thisMonth) : "—" },
+        ]}
+      />
+
       <div className="adm-card">
+        <div className="adm-toolbar" style={{ borderBottom: "1px solid var(--a-border)" }}>
+          <Segmented
+            value={payTab}
+            onChange={setPayTab}
+            label="Payment"
+            options={PAY_TABS.map((t) => ({ ...t, count: counts[t.value] }))}
+          />
+        </div>
         <div className="adm-toolbar">
           <SearchInput value={search} onChange={setSearch} placeholder="Search invoice number, customer or phone" />
+          <select className="adm-select" aria-label="Date" value={range} onChange={(e) => setRange(e.target.value)}>
+            <option value="any">Any date</option>
+            <option value="today">Today</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="month">This month</option>
+            <option value="lastmonth">Last month</option>
+          </select>
         </div>
         <div className="adm-table-wrap">
-          <table className="adm-table" style={{ minWidth: 820 }}>
+          <table className="adm-table" style={{ minWidth: 980 }}>
             <thead>
               <tr>
                 <th>Invoice</th>
                 <th>Customer</th>
+                <th>Items</th>
                 <th>Date</th>
                 <th className="adm-num">Amount</th>
                 <th>Payment</th>
@@ -252,15 +443,15 @@ export function InvoicesPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="adm-empty">
+                  <td colSpan={7} className="adm-empty">
                     Loading invoices…
                   </td>
                 </tr>
               ) : !invoices.length ? (
                 <tr>
-                  <td colSpan={6} className="adm-empty">
-                    <strong>{debounced ? "No invoices match" : "No invoices yet"}</strong>
-                    {debounced
+                  <td colSpan={7} className="adm-empty">
+                    <strong>{debounced || payTab !== "all" || range !== "any" ? "No invoices match" : "No invoices yet"}</strong>
+                    {debounced || payTab !== "all" || range !== "any"
                       ? "Try a different number, name or phone."
                       : "Make one for a walk-in or phone sale with New invoice."}
                   </td>
@@ -268,10 +459,9 @@ export function InvoicesPage() {
               ) : (
                 invoices.map((inv) => {
                   const ps = inv.paymentStatus || "unpaid";
-                  const due =
-                    (ps === "partial" || ps === "unpaid") && Number(inv.remainingBalance) > 0
-                      ? Number(inv.remainingBalance)
-                      : 0;
+                  const due = invoiceDue(inv);
+                  const city = inv.billingAddress?.city || "";
+                  const itemCount = (inv.items || []).reduce((n, i) => n + (Number(i.quantity) || 0), 0);
                   return (
                     <tr key={inv.id}>
                       <td style={{ whiteSpace: "nowrap" }}>
@@ -294,9 +484,19 @@ export function InvoicesPage() {
                         ) : (
                           <span style={{ fontWeight: 550 }}>{inv.customer?.name || "Walk-in"}</span>
                         )}
-                        {inv.customer?.phone ? (
+                        {inv.customer?.phone || city ? (
                           <div className="adm-muted" style={{ fontSize: 12 }}>
-                            {inv.customer.phone}
+                            {[inv.customer?.phone, city].filter(Boolean).join(" · ")}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td style={{ maxWidth: 280 }}>
+                        <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={(inv.items || []).map((i) => `${i.name} × ${i.quantity}`).join("\n")}>
+                          {inv.items?.[0]?.name || "—"}
+                        </div>
+                        {itemCount > 1 || (inv.items || []).length > 1 ? (
+                          <div className="adm-muted" style={{ fontSize: 12 }}>
+                            {itemCount} items
                           </div>
                         ) : null}
                       </td>
@@ -322,6 +522,11 @@ export function InvoicesPage() {
                       </td>
                       <td className="adm-num">
                         <div className="adm-actions" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
+                          {due > 0 ? (
+                            <button type="button" className="adm-btn adm-btn-sm" onClick={() => setPayFor(inv)}>
+                              Record payment
+                            </button>
+                          ) : null}
                           <Link href={`/invoices/${inv.id}`} className="adm-btn adm-btn-sm">
                             Edit
                           </Link>
@@ -343,6 +548,14 @@ export function InvoicesPage() {
                               <button type="button" role="menuitem" onClick={() => openPreview(inv)}>
                                 Preview
                               </button>
+                              {inv.customer?.phone ? (
+                                <button type="button" role="menuitem" onClick={() => void sendWhatsApp(inv)}>
+                                  Send on WhatsApp
+                                </button>
+                              ) : null}
+                              <Link role="menuitem" href={`/invoices/new?copyFrom=${inv.id}`}>
+                                Make a copy
+                              </Link>
                               <button
                                 type="button"
                                 role="menuitem"
@@ -401,6 +614,17 @@ export function InvoicesPage() {
           summary={`${total} ${total === 1 ? "invoice" : "invoices"}${totalPages > 1 ? ` · page ${page} of ${totalPages}` : ""}`}
         />
       </div>
+
+      {payFor ? (
+        <RecordPaymentModal
+          inv={payFor}
+          onClose={() => setPayFor(null)}
+          onSaved={() => {
+            setPayFor(null);
+            void load();
+          }}
+        />
+      ) : null}
 
       {previewLoading ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">

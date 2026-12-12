@@ -39,7 +39,9 @@ export function buildCartFunnel(carts) {
     const ordered = cart.status === "recovered";
     if (!(Number(cart.itemCount) > 0) && !ordered) continue;
     totals.added += 1;
-    totals.value += Number(cart.subtotal) || 0;
+    // A placed order empties the cart, so use the order's own total once it's recovered.
+    const worth = ordered && Number(cart.orderTotal) > 0 ? Number(cart.orderTotal) : Number(cart.subtotal) || 0;
+    totals.value += worth;
 
     const reach = cartReach(cart);
     if (reach.push || reach.whatsapp || reach.email) totals.reachable += 1;
@@ -57,7 +59,7 @@ export function buildCartFunnel(carts) {
     if (clickedBy.size) totals.clicked += 1;
     if (ordered) {
       totals.ordered += 1;
-      totals.recoveredValue += Number(cart.subtotal) || 0;
+      totals.recoveredValue += worth;
       const remindedBeforeOrder = log.some((r) => r.status === "sent" && (!orderedAt || ts(r.sentAt) <= orderedAt));
       if (remindedBeforeOrder) totals.orderedAfterReminder += 1;
     }

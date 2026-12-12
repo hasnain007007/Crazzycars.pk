@@ -7,6 +7,8 @@ import { denyUnlessCapability } from "@/lib/denyCapability";
 import Coupon from "@/lib/models/Coupon.model";
 import Order from "@/lib/models/Order.model";
 import { requestIp } from "@/lib/requestIp";
+import { NOT_DEMO } from "@/lib/orderDemoFilter";
+import { csvDate, csvResponse } from "@/lib/csvExport";
 
 function displayStatus(doc) {
   if (doc.status === "inactive") return "inactive";
@@ -37,10 +39,29 @@ export async function GET(request) {
 
     const startDay = new Date();
     startDay.setUTCHours(0, 0, 0, 0);
-    const usedToday = await Order.countDocuments({
-      couponCode: { $nin: ["", null] },
-      createdAt: { $gte: startDay },
-    });
+    const since30 = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+    const withCode = { ...NOT_DEMO, couponCode: { $nin: ["", null] }, orderStatus: { $ne: "cancelled" } };
+    const [usedToday, perCode, last30] = await Promise.all([
+      Order.countDocuments({ ...withCode, createdAt: { $gte: startDay } }),
+      // What each code brought in: orders, sales and discount given (cancelled orders left out).
+      Order.aggregate([
+        { $match: withCode },
+        {
+          $group: {
+            _id: { $toUpper: "$couponCode" },
+            orders: { $sum: 1 },
+            sales: { $sum: { $ifNull: ["$pricing.total", 0] } },
+            discount: { $sum: { $ifNull: ["$pricing.discount", 0] } },
+            lastUsedAt: { $max: "$createdAt" },
+          },
+        },
+      ]),
+      Order.aggregate([
+        { $match: { ...withCode, createdAt: { $gte: since30 } } },
+        { $group: { _id: null, orders: { $sum: 1 }, sales: { $sum: { $ifNull: ["$pricing.total", 0] } }, discount: { $sum: { $ifNull: ["$pricing.discount", 0] } } } },
+      ]),
+    ]);
+    const perf = new Map(perCode.map((r) => [String(r._id || ""), r]));
 
     let rows = docs.map((d) => ({
       id: d._id.toString(),
@@ -60,20 +81,59 @@ export async function GET(request) {
         .filter(Boolean),
       displayStatus: displayStatus(d),
       updatedAt: d.updatedAt,
+      createdAt: d.createdAt,
+      orders: perf.get(d.code)?.orders || 0,
+      sales: Math.round(perf.get(d.code)?.sales || 0),
+      discountGiven: Math.round(perf.get(d.code)?.discount || 0),
+      lastUsedAt: perf.get(d.code)?.lastUsedAt || null,
     }));
 
     if (filterParam === "active") rows = rows.filter((r) => r.displayStatus === "active");
     if (filterParam === "expired") rows = rows.filter((r) => r.displayStatus === "expired");
+    if (filterParam === "inactive") rows = rows.filter((r) => r.displayStatus === "inactive");
+
+    if (searchParams.get("format") === "csv") {
+      const headers = ["Code", "Discount", "Min order", "Max discount", "Used", "Usage limit", "Ends", "Status", "Orders", "Sales", "Discount given", "Last used"];
+      return csvResponse(
+        "coupons",
+        headers,
+        rows.map((r) => ({
+          Code: r.code,
+          Discount: r.discountType === "percentage" ? `${r.discountValue}%` : `Rs ${r.discountValue}`,
+          "Min order": r.minOrderAmount || 0,
+          "Max discount": r.maxDiscount || 0,
+          Used: r.usedCount,
+          "Usage limit": r.usageLimit || "",
+          Ends: csvDate(r.expiryDate),
+          Status: r.displayStatus,
+          Orders: r.orders,
+          Sales: r.sales,
+          "Discount given": r.discountGiven,
+          "Last used": csvDate(r.lastUsedAt),
+        }))
+      );
+    }
 
     const all = await Coupon.find({}).lean();
     const total = all.length;
     const activeN = all.filter((d) => displayStatus(d) === "active").length;
     const expiredN = all.filter((d) => displayStatus(d) === "expired").length;
+    const inactiveN = all.filter((d) => displayStatus(d) === "inactive").length;
+    const l30 = last30[0] || {};
 
     return NextResponse.json({
       success: true,
       coupons: rows,
-      stats: { total, active: activeN, expired: expiredN, usedToday },
+      stats: {
+        total,
+        active: activeN,
+        expired: expiredN,
+        inactive: inactiveN,
+        usedToday,
+        orders30: l30.orders || 0,
+        sales30: Math.round(l30.sales || 0),
+        discount30: Math.round(l30.discount || 0),
+      },
     });
   } catch (error) {
     return NextResponse.json(

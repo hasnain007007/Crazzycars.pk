@@ -70,6 +70,7 @@ export function buildOrderSearchOr(search) {
     { "items.articleNo": rx },
     { "items.sku": rx },
     { tags: rx },
+    { couponCode: rx },
     { courier: rx },
     { "timeline.description": rx },
     { "statusHistory.note": rx },

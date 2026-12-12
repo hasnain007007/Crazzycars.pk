@@ -8,6 +8,7 @@ import { getRequestUser } from "@/lib/getRequestUser";
 import { denyUnlessCapability } from "@/lib/denyCapability";
 import CartSession from "@/lib/models/CartSession.model";
 import { buildCartFunnel } from "@/lib/cartFunnel";
+import { attachOrderTotals } from "@/lib/cartOrderTotals";
 import { whatsappCloudConfig } from "@/lib/whatsappCloud";
 
 export const dynamic = "force-dynamic";
@@ -28,10 +29,11 @@ export async function GET(request) {
       createdAt: { $gte: since },
       $or: [{ itemCount: { $gt: 0 } }, { status: "recovered" }],
     })
-      .select("status itemCount subtotal push.endpoint customer.phone customer.phoneValid customer.email reminders recoveredAt")
+      .select("status itemCount subtotal push.endpoint customer.phone customer.phoneValid customer.email reminders recoveredAt convertedOrderId convertedOrderNumber")
       .limit(20000)
       .lean();
 
+    await attachOrderTotals(carts);
     const funnel = buildCartFunnel(carts);
     return NextResponse.json({
       success: true,

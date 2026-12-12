@@ -59,6 +59,39 @@ export function CouponForm({ couponId }) {
     if (couponId) load();
   }, [couponId, load]);
 
+  // "Make a copy" from the list: /coupons/new?copy=<id> fills everything except the code and usage.
+  useEffect(() => {
+    if (couponId) return undefined;
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      const copyId = new URLSearchParams(window.location.search).get("copy") || "";
+      if (!/^[a-f\d]{24}$/i.test(copyId)) return;
+      try {
+        const res = await fetch(`/api/coupons/${copyId}`, { credentials: "include" });
+        const json = await res.json();
+        if (cancelled || !res.ok || !json.success || !json.coupon) return;
+        const c = json.coupon;
+        setCode("");
+        setDiscountType(c.discountType || "percentage");
+        setDiscountValue(String(c.discountValue ?? ""));
+        setMinOrderAmount(String(c.minOrderAmount ?? 0));
+        setMaxDiscount(String(c.maxDiscount ?? 0));
+        setUsageLimit(String(c.usageLimit ?? 0));
+        setExpiryDate("");
+        setStatus("active");
+        setAppliesTo(c.appliesTo || "all");
+        setCategoryIds((c.categoryIds || []).map((x) => (typeof x === "object" && x._id ? x._id.toString() : String(x))));
+        toast.success(`Copied the settings from ${c.code}. Give it a new code and end date.`);
+      } catch {
+        /* keep the empty form */
+      }
+    }, 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [couponId]);
+
   function generateCode() {
     setCode(Math.random().toString(36).slice(2, 10).toUpperCase());
   }

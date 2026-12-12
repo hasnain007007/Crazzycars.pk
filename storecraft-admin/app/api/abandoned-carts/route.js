@@ -9,6 +9,9 @@ import CartSession from "@/lib/models/CartSession.model";
 import Settings, { SETTINGS_SINGLETON_KEY } from "@/lib/models/Settings.model";
 import { markIdleCartsAbandoned, serializeCartSession } from "@/lib/abandonedCart";
 import { phoneForStorage } from "@/lib/pkPhone";
+import { attachOrderTotals } from "@/lib/cartOrderTotals";
+import { csvResponse, csvDate } from "@/lib/csvExport";
+import { rangeStart } from "@/lib/cartListRange";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +41,9 @@ export async function GET(request) {
     const status = String(searchParams.get("status") || "abandoned").trim();
     const q = String(searchParams.get("q") || "").trim();
     const contact = String(searchParams.get("contact") || "all").trim(); // all | with_phone | missing | to_follow_up
-    const sort = String(searchParams.get("sort") || "priority").trim(); // priority | recent
+    const sort = String(searchParams.get("sort") || "priority").trim(); // priority | recent | value
+    const range = String(searchParams.get("range") || "any").trim();
+    const wantCsv = searchParams.get("format") === "csv";
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
     const limit = Math.min(50, Math.max(1, parseInt(searchParams.get("limit") || "20", 10) || 20));
     const skip = (page - 1) * limit;
@@ -99,13 +104,43 @@ export async function GET(request) {
         ],
       });
     }
+    const since = rangeStart(range);
+    if (since) filter.lastActivityAt = { $gte: since };
     if (andParts.length) filter.$and = andParts;
+
+    if (wantCsv) {
+      const all = await CartSession.find(filter).sort({ lastActivityAt: -1 }).limit(5000).lean();
+      await attachOrderTotals(all);
+      const headers = ["Name", "Phone", "Email", "City", "Status", "Stage", "Items", "Value", "Last active", "WhatsApp sent", "Emails sent", "Order"];
+      return csvResponse(
+        "abandoned-carts",
+        headers,
+        all.map((c) => ({
+          Name: c.customer?.name || c.shippingAddress?.name || "",
+          Phone: c.customer?.phone || c.shippingAddress?.phone || "",
+          Email: /^guest\+/i.test(String(c.customer?.email || "")) ? "" : c.customer?.email || "",
+          City: c.shippingAddress?.city || "",
+          Status: c.status || "",
+          Stage: c.checkoutStage || "",
+          Items: (c.items || []).map((i) => `${i.name} x${i.quantity}`).join("; "),
+          Value: Math.round(c.status === "recovered" && c.orderTotal > 0 ? c.orderTotal : Number(c.subtotal) || 0),
+          "Last active": csvDate(c.lastActivityAt),
+          "WhatsApp sent": (c.reminders || []).filter((r) => r.channel === "whatsapp").length,
+          "Emails sent": Number(c.emailReminderCount) || 0,
+          Order: c.convertedOrderNumber || "",
+        }))
+      );
+    }
 
     const abandonedBase = { status: "abandoned", itemCount: { $gt: 0 } };
     // "Hot first": phone & not messaged → phone & messaged → no phone; then furthest stage, newest.
     const listQuery =
-      sort === "recent"
-        ? CartSession.find(filter).sort({ lastActivityAt: -1 }).skip(skip).limit(limit).lean()
+      sort === "recent" || sort === "value"
+        ? CartSession.find(filter)
+            .sort(sort === "value" ? { subtotal: -1, lastActivityAt: -1 } : { lastActivityAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .lean()
         : CartSession.aggregate([
             { $match: filter },
             {
@@ -175,6 +210,13 @@ export async function GET(request) {
       CartSession.countDocuments({ ...abandonedBase, ...phoneMissing }),
       CartSession.countDocuments({ ...abandonedBase, $and: [phonePresent, notMessaged] }),
     ]);
+    await attachOrderTotals(rows);
+    const recoveredCarts = await CartSession.find({ status: "recovered" })
+      .select("status convertedOrderId convertedOrderNumber")
+      .limit(5000)
+      .lean();
+    await attachOrderTotals(recoveredCarts);
+    const recoveredValue = recoveredCarts.reduce((n, c) => n + (Number(c.orderTotal) || 0), 0);
 
     const stats = {
       active: 0,
@@ -185,6 +227,7 @@ export async function GET(request) {
       withPhone,
       missingContact,
       toFollowUp,
+      recoveredValue: Math.round(recoveredValue),
     };
     for (const row of statsAgg) {
       const key = row._id;
@@ -199,7 +242,7 @@ export async function GET(request) {
 
     return NextResponse.json({
       success: true,
-      carts: rows.map(serializeCartSession),
+      carts: rows.map((r) => ({ ...serializeCartSession(r), orderTotal: r.orderTotal ?? null })),
       total,
       page,
       totalPages: Math.max(1, Math.ceil(total / limit)),
@@ -245,6 +288,20 @@ export async function PATCH(request) {
         { upsert: true }
       );
       return NextResponse.json({ success: true, saved: "settings" });
+    }
+
+    if (Array.isArray(body.ids)) {
+      const ids = [...new Set(body.ids.map((x) => String(x || "").trim()).filter((x) => /^[a-f0-9]{24}$/i.test(x)))].slice(0, 200);
+      const bulk = String(body.action || "").trim();
+      if (!ids.length || !["dismiss", "reopen"].includes(bulk)) {
+        return NextResponse.json({ success: false, error: "Pick carts and an action" }, { status: 400 });
+      }
+      // Never touch carts that already became orders.
+      const res =
+        bulk === "dismiss"
+          ? await CartSession.updateMany({ _id: { $in: ids }, status: { $ne: "recovered" } }, { $set: { status: "dismissed" } })
+          : await CartSession.updateMany({ _id: { $in: ids }, status: "dismissed" }, { $set: { status: "abandoned" } });
+      return NextResponse.json({ success: true, updated: res.modifiedCount || 0 });
     }
 
     const id = String(body.id || "").trim();

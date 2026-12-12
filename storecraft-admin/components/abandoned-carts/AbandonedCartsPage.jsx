@@ -14,7 +14,8 @@ import { WhatsAppQueueButton } from "@/components/abandoned-carts/WhatsAppQueue"
 import { normalizeWhatsAppPhone } from "@/lib/pkPhone";
 import { getStorefrontBaseUrl } from "@/lib/storefrontUrl";
 import { thumbProps } from "@/lib/mediaThumb";
-import { Bell, Settings2 } from "lucide-react";
+import { Bell, Download, Settings2 } from "lucide-react";
+import { downloadCsv } from "@/lib/downloadCsv";
 import { AdminPage, PageHeader, StatRow, SearchInput, Segmented, MoreMenu, Pager } from "@/components/ui/AdminPage";
 
 function formatWhen(d) {
@@ -75,8 +76,12 @@ export function AbandonedCartsPage() {
   const [q, setQ] = useState("");
   /** all | with_phone | missing — reachability filter for recovery work. */
   const [contactFilter, setContactFilter] = useState("all");
-  /** priority = hot first (not messaged → has phone → reached checkout → recent) | recent */
+  /** priority = hot first (not messaged → has phone → reached checkout → recent) | recent | value */
   const [sort, setSort] = useState("priority");
+  /** any | today | 7 | 30 — last activity window */
+  const [range, setRange] = useState("any");
+  const [selected, setSelected] = useState(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [rows, setRows] = useState([]);
   const [stats, setStats] = useState({
     active: 0,
@@ -87,6 +92,7 @@ export function AbandonedCartsPage() {
     withPhone: 0,
     missingContact: 0,
     toFollowUp: 0,
+    recoveredValue: 0,
   });
   const [contactModal, setContactModal] = useState(null); // { mode, cart }
   const [settings, setSettings] = useState({
@@ -123,6 +129,7 @@ export function AbandonedCartsPage() {
       });
       if (q.trim()) params.set("q", q.trim());
       if (contactFilter && contactFilter !== "all") params.set("contact", contactFilter);
+      if (range !== "any") params.set("range", range);
       const res = await fetch(`/api/abandoned-carts?${params}`, { credentials: "include" });
       const json = await res.json();
       if (!res.ok || !json.success) {
@@ -130,6 +137,7 @@ export function AbandonedCartsPage() {
         return;
       }
       setRows(json.carts || []);
+      setSelected(new Set());
       if (json.stats) setStats(json.stats);
       if (json.settings) setSettings((s) => ({ ...s, ...json.settings }));
       setTotalPages(json.totalPages || 1);
@@ -143,7 +151,63 @@ export function AbandonedCartsPage() {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [status, page, q, contactFilter, sort]);
+  }, [status, page, q, contactFilter, sort, range]);
+
+  function exportCsv() {
+    const params = new URLSearchParams({ status, sort, format: "csv" });
+    if (q.trim()) params.set("q", q.trim());
+    if (contactFilter && contactFilter !== "all") params.set("contact", contactFilter);
+    if (range !== "any") params.set("range", range);
+    void downloadCsv(`/api/abandoned-carts?${params}`, "abandoned-carts.csv");
+  }
+
+  function toggleSelected(id) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function bulkAction(action) {
+    const ids = [...selected];
+    if (!ids.length) return;
+    if (action === "dismiss" && !window.confirm(`Dismiss ${ids.length} cart${ids.length === 1 ? "" : "s"}? You can reopen them from the Dismissed tab.`)) return;
+    setBulkBusy(true);
+    try {
+      const res = await fetch("/api/abandoned-carts", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids, action }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        toast.error(json.error || "Could not update carts");
+        return;
+      }
+      toast.success(`${json.updated} cart${json.updated === 1 ? "" : "s"} ${action === "dismiss" ? "dismissed" : "reopened"}`);
+      await load({ silent: true });
+    } catch {
+      toast.error("Network error");
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function copyCartLink(cart) {
+    if (!cart?.recoverUrl) {
+      toast.error("This cart has no link");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(cart.recoverUrl);
+      toast.success("Cart link copied. Paste it in a chat and their cart opens with the same items.");
+    } catch {
+      window.prompt("Copy this cart link:", cart.recoverUrl);
+    }
+  }
 
   useEffect(() => {
     load();
@@ -453,13 +517,20 @@ export function AbandonedCartsPage() {
     dismissed: stats.dismissed,
   };
 
+  const selectableIds = rows.filter((c) => c.status !== "recovered").map((c) => c.id);
+  const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selected.has(id));
+
   return (
-    <AdminPage>
+    <AdminPage wide>
       <PageHeader
         title="Abandoned carts"
         subtitle="People who added items but didn’t place the order. Their phone is saved as they type it, so you can follow up."
         actions={
           <>
+            <button type="button" onClick={exportCsv} className="adm-btn" title="Download the carts in this view as a spreadsheet">
+              <Download aria-hidden />
+              Export
+            </button>
             <button
               type="button"
               onClick={() => setShowSettings((v) => !v)}
@@ -633,7 +704,11 @@ export function AbandonedCartsPage() {
           { label: "Have a phone", value: stats.withPhone ?? "—" },
           { label: "No phone or email", value: stats.missingContact ?? "—" },
           { label: "Shopping right now", value: stats.active },
-          { label: "Came back and ordered", value: stats.recovered },
+          {
+            label: "Came back and ordered",
+            value: stats.recovered,
+            note: stats.recoveredValue ? `${formatAdminPrice(stats.recoveredValue)} in orders` : undefined,
+          },
         ]}
       />
 
@@ -687,9 +762,54 @@ export function AbandonedCartsPage() {
             >
               <option value="priority">Most likely to buy</option>
               <option value="recent">Newest first</option>
+              <option value="value">Biggest carts first</option>
+            </select>
+            <select
+              className="adm-select"
+              aria-label="Last active"
+              value={range}
+              onChange={(e) => {
+                setPage(1);
+                setRange(e.target.value);
+              }}
+            >
+              <option value="any">Any time</option>
+              <option value="today">Today</option>
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
             </select>
           </form>
         </div>
+
+      {rows.length > 0 && !loading ? (
+        <div className="adm-bulkbar">
+          <label className="adm-bulkbar-check">
+            <input
+              type="checkbox"
+              checked={allSelected}
+              disabled={!selectableIds.length}
+              onChange={() => setSelected(allSelected ? new Set() : new Set(selectableIds))}
+            />
+            {selected.size ? `${selected.size} selected` : "Select all on this page"}
+          </label>
+          {selected.size ? (
+            <div className="adm-actions">
+              {status === "dismissed" ? (
+                <button type="button" className="adm-btn adm-btn-sm" disabled={bulkBusy} onClick={() => bulkAction("reopen")}>
+                  Reopen
+                </button>
+              ) : (
+                <button type="button" className="adm-btn adm-btn-sm adm-btn-critical" disabled={bulkBusy} onClick={() => bulkAction("dismiss")}>
+                  Dismiss
+                </button>
+              )}
+              <button type="button" className="adm-btn adm-btn-sm" onClick={() => setSelected(new Set())}>
+                Clear
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* Cart list — cards (phone + desktop), one row of actions each */}
       {loading ? (
@@ -723,6 +843,15 @@ export function AbandonedCartsPage() {
                   {/* Who */}
                   <div className="min-w-0 lg:w-64 lg:shrink-0">
                     <div className="flex flex-wrap items-center gap-1.5">
+                      {cart.status !== "recovered" ? (
+                        <input
+                          type="checkbox"
+                          className="adm-row-check"
+                          aria-label={`Select ${name || phone || "cart"}`}
+                          checked={selected.has(cart.id)}
+                          onChange={() => toggleSelected(cart.id)}
+                        />
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => setViewCart(cart)}
@@ -813,7 +942,9 @@ export function AbandonedCartsPage() {
 
                   {/* How much / when */}
                   <div className="flex items-center justify-between gap-3 lg:w-32 lg:shrink-0 lg:flex-col lg:items-end lg:gap-0.5">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white">{formatAdminPrice(cart.subtotal || 0)}</span>
+                    <span className="text-sm font-bold text-slate-900 dark:text-white">
+                      {formatAdminPrice(cart.status === "recovered" && cart.orderTotal > 0 ? cart.orderTotal : cart.subtotal || 0)}
+                    </span>
                     <span className="text-[11px] text-slate-500" title={formatWhen(cart.lastActivityAt)}>
                       {timeAgo(cart.lastActivityAt)}
                       {[
@@ -871,6 +1002,9 @@ export function AbandonedCartsPage() {
                       </button>
                       <button type="button" role="menuitem" onClick={() => setContactModal({ mode: "contact", cart })}>
                         Edit contact
+                      </button>
+                      <button type="button" role="menuitem" onClick={() => copyCartLink(cart)}>
+                        Copy cart link
                       </button>
                       <a role="menuitem" href={cart.recoverUrl} target="_blank" rel="noreferrer">
                         Open their cart link

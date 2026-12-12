@@ -20,6 +20,8 @@ import {
 } from "@/lib/invoicePayments";
 import { getCustomerArSummary } from "@/lib/customerAr";
 import Customer from "@/lib/models/Customer.model";
+import { csvDate, csvResponse } from "@/lib/csvExport";
+import { invoiceRangeStart } from "@/lib/invoiceListRange";
 
 const PAYMENT_METHODS = new Set([
   "cod",
@@ -117,11 +119,18 @@ export async function GET(request) {
     const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit"), 10) || 20));
     const search = (searchParams.get("search") || "").trim();
     const customerId = (searchParams.get("customerId") || "").trim();
+    const status = (searchParams.get("status") || "all").trim();
+    const range = (searchParams.get("range") || "any").trim();
 
     const filter = {};
     if (customerId && mongoose.Types.ObjectId.isValid(customerId)) {
       filter.customerId = customerId;
     }
+    // Stats cover everything for this customer (or the whole shop), before the tab/date filters.
+    const statsFilter = { ...filter };
+    if (["unpaid", "partial", "paid"].includes(status)) filter.paymentStatus = status;
+    const dateWindow = invoiceRangeStart(range);
+    if (dateWindow) filter.createdAt = dateWindow.end ? { $gte: dateWindow.start, $lt: dateWindow.end } : { $gte: dateWindow.start };
     if (search) {
       const rx = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
       filter.$or = [
@@ -132,11 +141,58 @@ export async function GET(request) {
       ];
     }
 
+    if (searchParams.get("format") === "csv") {
+      const all = await Invoice.find(filter).sort({ createdAt: -1 }).limit(10000).lean();
+      const headers = ["Invoice", "Date", "Customer", "Phone", "City", "Items", "Total", "Paid", "Due", "Payment", "Method", "Order"];
+      return csvResponse(
+        "invoices",
+        headers,
+        all.map((doc) => {
+          const o = { ...doc };
+          recomputeInvoicePaymentFields(o);
+          return {
+            Invoice: o.invoiceNumber,
+            Date: csvDate(o.createdAt),
+            Customer: o.customer?.name || "",
+            Phone: o.customer?.phone || "",
+            City: o.billingAddress?.city || "",
+            Items: (o.items || []).map((i) => `${i.name} x${i.quantity}`).join("; "),
+            Total: Math.round(Number(o.pricing?.total) || 0),
+            Paid: Math.round(Number(o.amountPaid) || 0),
+            Due: Math.round(Number(o.remainingBalance) || 0),
+            Payment: o.paymentStatus === "paid" ? "Paid" : o.paymentStatus === "partial" ? "Part paid" : "Not paid",
+            Method: o.paymentMethod || "",
+            Order: o.orderNumber || "",
+          };
+        })
+      );
+    }
+
     const skip = (page - 1) * limit;
-    const [rows, total] = await Promise.all([
+    const monthStart = invoiceRangeStart("month").start;
+    const [rows, total, statDocs] = await Promise.all([
       Invoice.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
       Invoice.countDocuments(filter),
+      Invoice.find(statsFilter)
+        .select("pricing.total payments paymentStatus amountPaid createdAt")
+        .limit(50000)
+        .lean(),
     ]);
+
+    const stats = { count: 0, invoiced: 0, received: 0, due: 0, thisMonth: 0, counts: { all: 0, unpaid: 0, partial: 0, paid: 0 } };
+    for (const doc of statDocs) {
+      const o = { ...doc };
+      recomputeInvoicePaymentFields(o);
+      const t = Number(o.pricing?.total) || 0;
+      stats.count += 1;
+      stats.invoiced += t;
+      stats.received += Number(o.amountPaid) || 0;
+      stats.due += Number(o.remainingBalance) || 0;
+      if (o.createdAt && new Date(o.createdAt) >= monthStart) stats.thisMonth += t;
+      stats.counts.all += 1;
+      if (o.paymentStatus in stats.counts) stats.counts[o.paymentStatus] += 1;
+    }
+    for (const k of ["invoiced", "received", "due", "thisMonth"]) stats[k] = Math.round(stats[k]);
 
     return NextResponse.json({
       success: true,
@@ -144,6 +200,7 @@ export async function GET(request) {
       total,
       page,
       totalPages: Math.ceil(total / limit) || 1,
+      stats,
     });
   } catch (error) {
     return NextResponse.json(

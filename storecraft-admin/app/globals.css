@@ -654,6 +654,8 @@ body {
   color: var(--a-text);
 }
 .adm-page.adm-narrow { max-width: 1000px; }
+/* List pages use the whole screen, like Orders */
+.adm-page.adm-wide { max-width: none; }
 
 /* Page header */
 .adm-head {
@@ -961,6 +963,43 @@ body {
 .adm-cart-row:last-child { border-bottom: 0; }
 .adm-cart-row:hover { background: var(--a-subdued); }
 
+/* Small square icon button (copy, etc.) */
+.adm-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--a-radius-sm);
+  color: var(--a-sub);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.adm-icon-btn:hover { background: var(--a-subdued); color: var(--a-text); }
+
+/* Thin usage bar */
+.adm-meter { margin-top: 4px; height: 4px; width: 88px; border-radius: 999px; background: var(--a-border); overflow: hidden; }
+.adm-meter > span { display: block; height: 100%; border-radius: 999px; background: var(--a-solid); }
+
+/* Select-many bar above a list */
+.adm-bulkbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 16px;
+  border-top: 1px solid var(--a-border);
+  font-size: 13px;
+  color: var(--a-sub);
+}
+.adm-bulkbar-check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.adm-bulkbar input[type="checkbox"],
+.adm-row-check { width: 15px; height: 15px; accent-color: var(--a-solid); cursor: pointer; }
+.adm-bulkbar + .adm-cart-list { border-top: 1px solid var(--a-border); }
+
 /* On/off switch: state comes from aria-pressed or aria-checked */
 .adm-switch {
   position: relative;
@@ -1071,7 +1110,7 @@ body {
 .adm-rank-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
 .adm-rank-name { font-weight: 550; color: var(--a-text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adm-rank-val { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--a-text); }
-.adm-rank-track { margin-top: 6px; height: 6px; border-radius: 999px; background: var(--a-subdued); overflow: hidden; }
+.adm-rank-track { margin-top: 6px; height: 6px; border-radius: 999px; background: var(--a-border); overflow: hidden; }
 .adm-rank-track > span { display: block; height: 100%; border-radius: 999px; }
 .adm-rank-note { margin: 4px 0 0; font-size: 12px; color: var(--a-faint); }
 /* A closed menu must take no space: its fixed-position list would otherwise widen the page on phones. */

@@ -5,7 +5,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { useAdminSearchSeed } from "@/lib/useAdminSearchSeed";
 import { formatAdminPrice } from "@/lib/currency";
-import { AdminPage, PageHeader, StatRow, SearchInput, Segmented, Pager } from "@/components/ui/AdminPage";
+import { AdminPage, PageHeader, StatRow, SearchInput, Segmented, Pager, MoreMenu } from "@/components/ui/AdminPage";
+import { openWhatsApp } from "@/components/orders/OrderWhatsAppButton";
+import { downloadCsv } from "@/lib/downloadCsv";
+import { Download } from "lucide-react";
+import { isGuestCheckoutEmail } from "@/lib/guestCustomerDisplay";
 
 function formatMoney(n) {
   return formatAdminPrice(n);
@@ -20,9 +24,299 @@ function formatDate(d) {
   }
 }
 
+function timeAgo(d) {
+  if (!d) return "";
+  const days = Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
+  if (!Number.isFinite(days) || days < 0) return "";
+  if (days === 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 30) return `${days} days ago`;
+  const months = Math.round(days / 30);
+  if (months < 12) return `${months} month${months === 1 ? "" : "s"} ago`;
+  const years = Math.round(days / 365);
+  return `${years} year${years === 1 ? "" : "s"} ago`;
+}
+
+const VIEWS = [
+  { value: "buyers", label: "Everyone who bought" },
+  { value: "accounts", label: "Website accounts" },
+];
+
 export function CustomersPage() {
+  const [view, setView] = useState("buyers");
   const [search, setSearch] = useState("");
   useAdminSearchSeed(setSearch);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (new URLSearchParams(window.location.search).get("view") === "accounts") setView("accounts");
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+
+  function changeView(v) {
+    setView(v);
+    const url = new URL(window.location.href);
+    if (v === "accounts") url.searchParams.set("view", "accounts");
+    else url.searchParams.delete("view");
+    window.history.replaceState(null, "", url);
+  }
+
+  return (
+    <AdminPage wide>
+      <PageHeader
+        title="Customers"
+        subtitle={
+          view === "buyers"
+            ? "Everyone who has bought from you, from the website or a shop invoice. Matched by phone number."
+            : "People with a login on the website."
+        }
+        actions={
+          <Segmented value={view} onChange={changeView} options={VIEWS} label="Which customers" />
+        }
+      />
+      {view === "buyers" ? (
+        <BuyersView search={search} setSearch={setSearch} />
+      ) : (
+        <AccountsView search={search} setSearch={setSearch} />
+      )}
+    </AdminPage>
+  );
+}
+
+const SEGMENTS = [
+  { value: "all", label: "All" },
+  { value: "returning", label: "Bought 2+ times" },
+  { value: "one", label: "Bought once" },
+  { value: "new", label: "New in 30 days" },
+  { value: "lapsed", label: "Not back in 90 days" },
+];
+
+function BuyersView({ search, setSearch }) {
+  const [debounced, setDebounced] = useState("");
+  const [segment, setSegment] = useState("all");
+  const [sort, setSort] = useState("recent");
+  const [page, setPage] = useState(1);
+  const [rows, setRows] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(search.trim()), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debounced, segment, sort]);
+
+  const qs = useMemo(() => {
+    const p = new URLSearchParams({ page: String(page), limit: "25", segment, sort });
+    if (debounced) p.set("search", debounced);
+    return p.toString();
+  }, [page, debounced, segment, sort]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        const res = await fetch(`/api/customers/buyers?${qs}`, { credentials: "include" });
+        const json = await res.json();
+        if (cancelled) return;
+        if (!res.ok || !json.success) {
+          toast.error(json.error || "Failed to load");
+          return;
+        }
+        setRows(json.buyers || []);
+        setTotal(json.total ?? 0);
+        setTotalPages(json.totalPages ?? 1);
+        setStats(json.stats || null);
+      } catch {
+        if (!cancelled) toast.error("Network error");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [qs]);
+
+  function exportCsv() {
+    const p = new URLSearchParams({ segment, sort, format: "csv" });
+    if (debounced) p.set("search", debounced);
+    void downloadCsv(`/api/customers/buyers?${p}`, "customers.csv");
+  }
+
+  function whatsApp(b) {
+    const first = String(b.name || "").trim().split(/\s+/)[0];
+    openWhatsApp(b.phone, `Assalam o Alaikum${first ? ` ${first}` : ""}, `);
+  }
+
+  const counts = stats?.counts || {};
+
+  return (
+    <>
+      <StatRow
+        items={[
+          { label: "Customers", value: stats ? stats.total : "—" },
+          {
+            label: "Bought more than once",
+            value: stats ? stats.returning : "—",
+            note: stats ? `${stats.returningRate}% come back` : undefined,
+          },
+          { label: "Average spend per customer", value: stats ? formatMoney(stats.avgSpent) : "—" },
+          { label: "New in the last 30 days", value: stats ? stats.newThisMonth : "—" },
+        ]}
+      />
+
+      <div className="adm-card">
+        <div className="adm-toolbar" style={{ borderBottom: "1px solid var(--a-border)" }}>
+          <Segmented
+            value={segment}
+            onChange={setSegment}
+            label="Customer group"
+            options={SEGMENTS.map((s) => ({ ...s, count: counts[s.value] }))}
+          />
+        </div>
+        <div className="adm-toolbar">
+          <SearchInput value={search} onChange={setSearch} placeholder="Search name, phone, city or email" />
+          <select className="adm-select" aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}>
+            <option value="recent">Last order, newest first</option>
+            <option value="spent">Spent the most</option>
+            <option value="orders">Most orders</option>
+            <option value="name">Name A–Z</option>
+          </select>
+          <button type="button" className="adm-btn" onClick={exportCsv} title="Download this list as a spreadsheet">
+            <Download aria-hidden />
+            Export
+          </button>
+        </div>
+        <div className="adm-table-wrap">
+          <table className="adm-table" style={{ minWidth: 980 }}>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Phone</th>
+                <th className="adm-num">Orders</th>
+                <th className="adm-num">Spent</th>
+                <th className="adm-num">Average order</th>
+                <th>Last order</th>
+                <th>Customer since</th>
+                <th className="adm-num">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && !rows.length ? (
+                <tr>
+                  <td colSpan={8} className="adm-empty">
+                    Loading customers…
+                  </td>
+                </tr>
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="adm-empty">
+                    <strong>{debounced || segment !== "all" ? "No customers match" : "No customers yet"}</strong>
+                    {debounced || segment !== "all"
+                      ? "Try a different name or phone, or another group."
+                      : "When someone places an order or you make an invoice, they will show here."}
+                  </td>
+                </tr>
+              ) : (
+                rows.map((b) => {
+                  const ordersHref = b.phoneKey ? `/orders?q=${encodeURIComponent(b.phoneKey)}` : `/orders?q=${encodeURIComponent(b.name || "")}`;
+                  return (
+                    <tr key={b.key} style={loading ? { opacity: 0.6 } : undefined}>
+                      <td style={{ maxWidth: 280 }}>
+                        <Link href={ordersHref} className="adm-link" title="See their orders">
+                          {b.name || "No name"}
+                        </Link>
+                        <div className="adm-muted" style={{ fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {[b.city, b.email].filter(Boolean).join(" · ") || "—"}
+                        </div>
+                      </td>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        {b.phone ? (
+                          <a href={`tel:${b.phone}`} className="adm-muted" style={{ textDecoration: "none" }}>
+                            {b.phone}
+                          </a>
+                        ) : (
+                          <span className="adm-muted">—</span>
+                        )}
+                      </td>
+                      <td className="adm-num">
+                        {b.count}
+                        {b.invoices ? (
+                          <div className="adm-muted" style={{ fontSize: 12 }}>
+                            {b.invoices} in shop
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="adm-num" style={{ fontWeight: 600 }}>
+                        {formatMoney(b.spent)}
+                      </td>
+                      <td className="adm-num adm-muted">{formatMoney(b.avg)}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        {b.lastId ? (
+                          <Link href={b.lastKind === "invoice" ? `/invoices/${b.lastId}` : `/orders/${b.lastId}`} className="adm-link" style={{ fontWeight: 500 }}>
+                            {b.lastNumber || "Open"}
+                          </Link>
+                        ) : null}
+                        <div className="adm-muted" style={{ fontSize: 12 }}>
+                          {timeAgo(b.lastAt)}
+                        </div>
+                      </td>
+                      <td className="adm-muted" style={{ whiteSpace: "nowrap" }}>
+                        {formatDate(b.firstAt)}
+                      </td>
+                      <td className="adm-num">
+                        <div className="adm-actions" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
+                          {b.phone ? (
+                            <button type="button" className="adm-btn adm-btn-sm" onClick={() => whatsApp(b)}>
+                              WhatsApp
+                            </button>
+                          ) : null}
+                          <MoreMenu>
+                            <Link role="menuitem" href={ordersHref}>
+                              See their orders
+                            </Link>
+                            {b.lastKind === "order" && b.lastId ? (
+                              <Link role="menuitem" href={`/invoices/new?fromOrder=${b.lastId}`}>
+                                New invoice for them
+                              </Link>
+                            ) : null}
+                            {b.customerId ? (
+                              <Link role="menuitem" href={`/customers/${b.customerId}`}>
+                                Customer profile
+                              </Link>
+                            ) : null}
+                          </MoreMenu>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+        <Pager
+          page={page}
+          totalPages={totalPages}
+          onPage={setPage}
+          summary={`${total} ${total === 1 ? "customer" : "customers"}${totalPages > 1 ? ` · page ${page} of ${totalPages}` : ""}`}
+        />
+      </div>
+    </>
+  );
+}
+
+function AccountsView({ search, setSearch }) {
   const [debounced, setDebounced] = useState("");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
@@ -146,12 +440,7 @@ export function CustomersPage() {
   ];
 
   return (
-    <AdminPage>
-      <PageHeader
-        title="Customers"
-        subtitle="People with an account on the website. Guest buyers show up under Orders."
-      />
-
+    <>
       <StatRow
         items={[
           { label: "All customers", value: stats.total },
@@ -208,7 +497,7 @@ export function CustomersPage() {
                           {c.name || "No name"}
                         </Link>
                         <div className="adm-muted" style={{ fontSize: 12 }}>
-                          {c.email || "—"}
+                          {c.email && !isGuestCheckoutEmail(c.email) ? c.email : "No email"}
                         </div>
                       </td>
                       <td className="adm-muted" style={{ whiteSpace: "nowrap" }}>
@@ -252,6 +541,6 @@ export function CustomersPage() {
           summary={`${total} ${total === 1 ? "customer" : "customers"}${totalPages > 1 ? ` · page ${page} of ${totalPages}` : ""}`}
         />
       </div>
-    </AdminPage>
+    </>
   );
 }

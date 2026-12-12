@@ -55,6 +55,7 @@ export function CreateInvoiceForm() {
   const searchParams = useSearchParams();
   const fromOrderId = (searchParams.get("fromOrder") || "").trim();
   const fromCustomerId = (searchParams.get("fromCustomer") || "").trim();
+  const copyFromId = (searchParams.get("copyFrom") || "").trim();
   const [customer, setCustomer] = useState({
     name: "",
     phone: "",
@@ -84,7 +85,7 @@ export function CreateInvoiceForm() {
   const [showPdfPrompt, setShowPdfPrompt] = useState(false);
   const [storeMeta, setStoreMeta] = useState(null);
   const [prefillSource, setPrefillSource] = useState(null);
-  const [prefillLoading, setPrefillLoading] = useState(Boolean(fromOrderId || fromCustomerId));
+  const [prefillLoading, setPrefillLoading] = useState(Boolean(fromOrderId || fromCustomerId || copyFromId));
 
   const {
     catalog,
@@ -118,7 +119,7 @@ export function CreateInvoiceForm() {
   }, []);
 
   useEffect(() => {
-    if (!fromOrderId && !fromCustomerId) {
+    if (!fromOrderId && !fromCustomerId && !copyFromId) {
       setPrefillLoading(false);
       return undefined;
     }
@@ -126,6 +127,45 @@ export function CreateInvoiceForm() {
     (async () => {
       setPrefillLoading(true);
       try {
+        if (copyFromId) {
+          const res = await fetch(`/api/invoices/${encodeURIComponent(copyFromId)}`, { credentials: "include" });
+          const json = await res.json();
+          if (cancelled) return;
+          const inv = json.invoice;
+          if (!res.ok || !json.success || !inv) {
+            toast.error(json.error || "Could not load that invoice.");
+            return;
+          }
+          const email = String(inv.customer?.email || "");
+          setCustomer({
+            name: inv.customer?.name || "",
+            phone: inv.customer?.phone || "",
+            email: email.includes("@guest.") ? "" : email,
+            city: inv.billingAddress?.city || "",
+            address: inv.billingAddress?.street || "",
+            customerId: inv.customerId || null,
+          });
+          setLines(
+            (inv.items || []).map((it, i) => ({
+              key: `copy-${i}-${Date.now()}`,
+              productId: it.productId || null,
+              name: it.name || "Item",
+              image: it.image || "",
+              variation: it.variation || "",
+              quantity: Math.max(1, Number(it.quantity) || 1),
+              unitPrice: Math.max(0, Number(it.unitPrice) || 0),
+            }))
+          );
+          const ship = Number(inv.pricing?.shippingCost) || 0;
+          setDeliveryOn(ship > 0);
+          if (ship > 0) setShippingCost(String(ship));
+          setDiscount(String(Number(inv.pricing?.discount) || 0));
+          setPrefillSource({ type: "copy", invoiceId: copyFromId, invoiceNumber: inv.invoiceNumber || "" });
+          await loadArBalance(inv.customerId || null);
+          toast.success(`Copied ${inv.invoiceNumber || "invoice"}. Check prices, then save.`);
+          return;
+        }
+
         if (fromOrderId) {
           const res = await fetch(`/api/orders/${encodeURIComponent(fromOrderId)}`, {
             credentials: "include",
@@ -209,7 +249,7 @@ export function CreateInvoiceForm() {
     return () => {
       cancelled = true;
     };
-  }, [fromOrderId, fromCustomerId, loadArBalance]);
+  }, [fromOrderId, fromCustomerId, copyFromId, loadArBalance]);
 
   useEffect(() => {
     const q = customerQuery.trim();
@@ -511,7 +551,7 @@ export function CreateInvoiceForm() {
 
   return (
     <>
-      <form noValidate onSubmit={submit} className="mx-auto max-w-7xl space-y-5">
+      <form noValidate onSubmit={submit} className="w-full space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
@@ -549,6 +589,16 @@ export function CreateInvoiceForm() {
               </Link>
               . Name, phone, and shipping address are ready — add products below.
             </p>
+          </div>
+        ) : null}
+
+        {prefillSource?.type === "copy" ? (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-100">
+            Copy of{" "}
+            <Link href={`/invoices/${prefillSource.invoiceId}`} className="font-bold underline underline-offset-2">
+              {prefillSource.invoiceNumber || "the invoice"}
+            </Link>
+            . Same customer and items, marked not paid. Saving makes a new invoice and takes the items from stock again.
           </div>
         ) : null}
 

@@ -7,8 +7,12 @@
 import { useEffect, useRef } from "react";
 import { MoreHorizontal, Search } from "lucide-react";
 
-export function AdminPage({ narrow = false, className = "", children }) {
-  return <div className={`adm-page${narrow ? " adm-narrow" : ""}${className ? ` ${className}` : ""}`}>{children}</div>;
+export function AdminPage({ narrow = false, wide = false, className = "", children }) {
+  return (
+    <div className={`adm-page${narrow ? " adm-narrow" : ""}${wide ? " adm-wide" : ""}${className ? ` ${className}` : ""}`}>
+      {children}
+    </div>
+  );
 }
 
 export function PageHeader({ title, subtitle, actions }) {
