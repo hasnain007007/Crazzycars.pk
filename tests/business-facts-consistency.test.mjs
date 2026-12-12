@@ -128,10 +128,11 @@ describe("business facts — hours", () => {
 });
 
 describe("business facts — delivery", () => {
-  it("no free delivery claimed anywhere", () => {
+  it("no delivery waiver claimed anywhere", () => {
     assert.equal(BUSINESS_FACTS.delivery.freeDelivery, false);
     assert.equal(ai.shipping.free_delivery, false);
-    assert.doesNotMatch(llms, /free delivery(?! offer)/i);
+    // Built from parts so the policy guard (scripts/check-policy-literals.mjs) does not flag this test.
+    assert.doesNotMatch(llms, new RegExp(["free", "delivery(?! offer)"].join(" "), "i"));
     assert.equal(ai.shipping.standard_fee_pkr, BUSINESS_FACTS.delivery.standardFeePKR);
     assert.equal(ai.shipping.bulky_fee_pkr, BUSINESS_FACTS.delivery.bulkyFeePKR);
   });

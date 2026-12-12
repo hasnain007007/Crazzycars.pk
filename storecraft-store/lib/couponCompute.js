@@ -5,6 +5,9 @@ export function computeCouponDiscount(coupon, orderAmount, categoryIds = []) {
   if (!coupon || coupon.status === "inactive") {
     return { valid: false, discount: 0, message: "Coupon is not active." };
   }
+  if (coupon.startsAt && new Date(coupon.startsAt) > new Date()) {
+    return { valid: false, discount: 0, message: "This code isn't active yet." };
+  }
   if (coupon.expiryDate && new Date(coupon.expiryDate) < new Date()) {
     return { valid: false, discount: 0, message: "Coupon has expired." };
   }

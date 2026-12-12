@@ -50,6 +50,8 @@ export async function PUT(request, context) {
     if (body.usageLimit !== undefined) doc.usageLimit = Math.max(0, parseInt(body.usageLimit, 10) || 0);
     if (body.usedCount !== undefined) doc.usedCount = Math.max(0, parseInt(body.usedCount, 10) || 0);
     if (body.expiryDate !== undefined) doc.expiryDate = body.expiryDate ? new Date(body.expiryDate) : null;
+    if (body.startsAt !== undefined) doc.startsAt = body.startsAt ? new Date(body.startsAt) : null;
+    if (body.oncePerCustomer !== undefined) doc.oncePerCustomer = body.oncePerCustomer === true;
     if (body.status !== undefined) doc.status = body.status === "inactive" ? "inactive" : "active";
     if (body.appliesTo !== undefined) doc.appliesTo = body.appliesTo === "categories" ? "categories" : "all";
     if (body.categoryIds !== undefined) {

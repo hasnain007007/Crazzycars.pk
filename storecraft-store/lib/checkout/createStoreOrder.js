@@ -11,6 +11,7 @@ import Product from "@/lib/models/Product.model";
 import Settings, { SETTINGS_SINGLETON_KEY } from "@/lib/models/Settings.model";
 import ShippingZone from "@/lib/models/Shipping.model";
 import { computeCouponDiscount } from "@/lib/couponCompute";
+import { couponUsedByPhone } from "@/lib/couponOncePerCustomer";
 import { sendAdminOrderNotification, sendCustomerOrderConfirmation } from "@/lib/email";
 import {
   applyShippingRules,
@@ -767,6 +768,16 @@ export async function createStoreOrderFromRequest(request, opts = {}) {
       const coupon = await Coupon.findOne({ code }).lean();
       const catIds = [...categoryIdSet];
       const r = computeCouponDiscount(coupon, subtotal, catIds);
+      if (r.valid && coupon.oncePerCustomer && (await couponUsedByPhone(Order, code, phone))) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `You've already used the code ${code} on an earlier order. Remove it to place this order.`,
+            code: "COUPON_ALREADY_USED",
+          },
+          { status: 400 }
+        );
+      }
       if (r.valid) {
         discount = r.discount;
         couponCode = code;

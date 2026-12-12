@@ -12,6 +12,7 @@ import { csvDate, csvResponse } from "@/lib/csvExport";
 
 function displayStatus(doc) {
   if (doc.status === "inactive") return "inactive";
+  if (doc.startsAt && new Date(doc.startsAt) > new Date()) return "scheduled";
   if (doc.expiryDate && new Date(doc.expiryDate) < new Date()) return "expired";
   const lim = Number(doc.usageLimit) || 0;
   if (lim > 0 && (doc.usedCount || 0) >= lim) return "expired";
@@ -73,6 +74,8 @@ export async function GET(request) {
       usageLimit: d.usageLimit,
       usedCount: d.usedCount || 0,
       expiryDate: d.expiryDate,
+      startsAt: d.startsAt || null,
+      oncePerCustomer: d.oncePerCustomer === true,
       status: d.status,
       appliesTo: d.appliesTo,
       categoryIds: (d.categoryIds || []).map((c) => (typeof c === "object" && c?._id ? c._id.toString() : String(c))),
@@ -91,6 +94,7 @@ export async function GET(request) {
     if (filterParam === "active") rows = rows.filter((r) => r.displayStatus === "active");
     if (filterParam === "expired") rows = rows.filter((r) => r.displayStatus === "expired");
     if (filterParam === "inactive") rows = rows.filter((r) => r.displayStatus === "inactive");
+    if (filterParam === "scheduled") rows = rows.filter((r) => r.displayStatus === "scheduled");
 
     if (searchParams.get("format") === "csv") {
       const headers = ["Code", "Discount", "Min order", "Max discount", "Used", "Usage limit", "Ends", "Status", "Orders", "Sales", "Discount given", "Last used"];
@@ -119,6 +123,7 @@ export async function GET(request) {
     const activeN = all.filter((d) => displayStatus(d) === "active").length;
     const expiredN = all.filter((d) => displayStatus(d) === "expired").length;
     const inactiveN = all.filter((d) => displayStatus(d) === "inactive").length;
+    const scheduledN = all.filter((d) => displayStatus(d) === "scheduled").length;
     const l30 = last30[0] || {};
 
     return NextResponse.json({
@@ -129,6 +134,7 @@ export async function GET(request) {
         active: activeN,
         expired: expiredN,
         inactive: inactiveN,
+        scheduled: scheduledN,
         usedToday,
         orders30: l30.orders || 0,
         sales30: Math.round(l30.sales || 0),
@@ -172,6 +178,8 @@ export async function POST(request) {
       usageLimit: Math.max(0, parseInt(body.usageLimit, 10) || 0),
       usedCount: 0,
       expiryDate: body.expiryDate ? new Date(body.expiryDate) : null,
+      startsAt: body.startsAt ? new Date(body.startsAt) : null,
+      oncePerCustomer: body.oncePerCustomer === true,
       status: body.status === "inactive" ? "inactive" : "active",
       appliesTo: body.appliesTo === "categories" ? "categories" : "all",
       categoryIds: Array.isArray(body.categoryIds)

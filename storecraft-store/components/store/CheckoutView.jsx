@@ -588,6 +588,10 @@ export function CheckoutView() {
   const phonePlaceholder = "+92 3XX XXXXXXX";
   const zipPlaceholder = "51310 (5 digits, optional)";
 
+  // Full number only, so "one use per customer" codes are checked once the phone is typed in.
+  const phoneDigits = String(customer.phone || "").replace(/\D/g, "");
+  const couponPhone = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : "";
+
   const refreshCoupon = useCallback(async () => {
     const code = couponCode.trim().toUpperCase();
     if (!code) {
@@ -608,7 +612,7 @@ export function CheckoutView() {
       const res = await fetch("/api/coupon/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, orderAmount: subtotal, categoryIds }),
+        body: JSON.stringify({ code, orderAmount: subtotal, categoryIds, phone: couponPhone }),
       });
       const json = await res.json();
       if (json.success && json.valid) {
@@ -622,7 +626,7 @@ export function CheckoutView() {
       setDiscountPreview(0);
       setCouponHint("");
     }
-  }, [couponCode, subtotal, items]);
+  }, [couponCode, subtotal, items, couponPhone]);
 
   useEffect(() => {
     const t = setTimeout(() => refreshCoupon(), 400);

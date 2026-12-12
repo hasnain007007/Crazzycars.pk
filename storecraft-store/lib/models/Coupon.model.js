@@ -9,7 +9,11 @@ const couponSchema = new mongoose.Schema(
     maxDiscount: { type: Number, default: 0, min: 0 },
     usageLimit: { type: Number, default: 0, min: 0 },
     usedCount: { type: Number, default: 0, min: 0 },
+    /** Code works from this moment (null = straight away). */
+    startsAt: { type: Date, default: null },
     expiryDate: { type: Date, default: null },
+    /** Each phone number can use it on one order (cancelled orders don't count). */
+    oncePerCustomer: { type: Boolean, default: false },
     status: { type: String, enum: ["active", "inactive"], default: "active", index: true },
     appliesTo: { type: String, enum: ["all", "categories"], default: "all" },
     categoryIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "Category" }],

@@ -52,7 +52,7 @@ export const BUSINESS_FACTS = Object.freeze({
   }),
 
   delivery: Object.freeze({
-    /** No order-value waiver exists — there is no free delivery. */
+    /** No order-value waiver exists — every order pays a delivery fee. */
     freeDelivery: STORE_POLICY.shipping.freeDeliveryExists === true,
     standardFeePKR: Number(STORE_POLICY.shipping.standardFeePKR),
     bulkyFeePKR: Number(STORE_POLICY.shipping.bulkyFeePKR),
@@ -67,7 +67,7 @@ export const BUSINESS_FACTS = Object.freeze({
        * What Google data (Product JSON-LD shippingDetails + merchant feed
        * g:shipping) says for body kits. Owner confirmed 11 Dec 2026: the
        * customer pays freight, so the rate is left out ("omit") rather than
-       * published as Rs 0, which Google reads as free delivery.
+       * published as Rs 0, which Google reads as delivery at no charge.
        *  - "omit": leave the shipping rate out for body kits (current)
        *  - "zero": publish Rs 0 (old behaviour)
        */

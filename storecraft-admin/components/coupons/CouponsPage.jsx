@@ -7,16 +7,20 @@ import { Copy, Download } from "lucide-react";
 import { formatAdminPrice } from "@/lib/currency";
 import { downloadCsv } from "@/lib/downloadCsv";
 import { AdminPage, PageHeader, StatRow, SearchInput, Segmented, MoreMenu } from "@/components/ui/AdminPage";
+import { getStorefrontBaseUrl } from "@/lib/storefrontUrl";
+import { couponShareLink } from "@/lib/couponShareLink";
 
 const TABS = [
   { value: "all", label: "All" },
   { value: "active", label: "Active" },
+  { value: "scheduled", label: "Scheduled" },
   { value: "expired", label: "Ended" },
   { value: "inactive", label: "Turned off" },
 ];
 
 const STATUS_BADGE = {
   active: { label: "Active", cls: "adm-badge-ok" },
+  scheduled: { label: "Scheduled", cls: "" },
   expired: { label: "Ended", cls: "adm-badge-warn" },
   inactive: { label: "Off", cls: "" },
 };
@@ -43,10 +47,14 @@ export function couponConditions(c) {
   const parts = [];
   if (Number(c.minOrderAmount) > 0) parts.push(`Orders over ${formatAdminPrice(c.minOrderAmount)}`);
   if (c.appliesTo === "categories" && (c.categories || []).length) parts.push(`Only ${c.categories.join(", ")}`);
+  if (c.oncePerCustomer) parts.push("Once per customer");
   return parts.length ? parts.join(" · ") : "Any order";
 }
 
 function endsText(c) {
+  if (c.startsAt && new Date(c.startsAt).getTime() > Date.now()) {
+    return { text: `Starts ${formatDate(c.startsAt)}${c.expiryDate ? `, ends ${formatDate(c.expiryDate)}` : ""}`, warn: false };
+  }
   if (!c.expiryDate) return { text: "No end date", warn: false };
   const ms = new Date(c.expiryDate).getTime() - Date.now();
   if (!Number.isFinite(ms)) return { text: "—", warn: false };
@@ -103,6 +111,16 @@ export function CouponsPage() {
     }
   }
 
+  async function copyShareLink(code) {
+    const link = couponShareLink(code, getStorefrontBaseUrl());
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success("Link copied. Anyone who opens it gets the code applied at checkout.");
+    } catch {
+      window.prompt("Copy this link:", link);
+    }
+  }
+
   async function setOn(c, on) {
     setBusyId(c.id);
     try {
@@ -151,7 +169,7 @@ export function CouponsPage() {
     void downloadCsv(`/api/coupons?${params}`, "coupons.csv");
   }
 
-  const counts = { all: stats?.total, active: stats?.active, expired: stats?.expired, inactive: stats?.inactive };
+  const counts = { all: stats?.total, active: stats?.active, scheduled: stats?.scheduled, expired: stats?.expired, inactive: stats?.inactive };
 
   return (
     <AdminPage wide>
@@ -289,6 +307,9 @@ export function CouponsPage() {
                           <MoreMenu>
                             <button type="button" role="menuitem" onClick={() => copyCode(c.code)}>
                               Copy code
+                            </button>
+                            <button type="button" role="menuitem" onClick={() => copyShareLink(c.code)}>
+                              Copy share link
                             </button>
                             {c.status === "inactive" ? (
                               <button type="button" role="menuitem" disabled={busyId === c.id} onClick={() => setOn(c, true)}>

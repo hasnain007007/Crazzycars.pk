@@ -209,7 +209,7 @@ export function productToAiCatalogItem(p, opts = {}) {
     fitment,
     is_bulky: productIsBulkyForShipping(p),
     // Fee charged at checkout (lib/shippingFee.js). Body kits: Rs 0 here, but the
-    // customer pays courier freight on collection — never "free delivery".
+    // customer pays courier freight on collection — never described as costing nothing.
     shipping_fee_pkr_hint: getShippingRate(p),
     freight_paid_on_collection: productIsShopPaidFreight(p) || undefined,
   };

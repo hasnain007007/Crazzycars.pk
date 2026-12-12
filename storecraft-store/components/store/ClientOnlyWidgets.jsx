@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useDeferredThirdParty } from "@/lib/useDeferredThirdParty";
+import CouponFromLink from "@/components/store/CouponFromLink";
 
 /**
  * SSR null, then mount interaction-only widgets after idle/gesture.
@@ -66,8 +67,12 @@ export function LivePresenceClient() {
 
 export function ClientOnlyWidgets() {
   return (
-    <AfterIdle delayMs={4000}>
-      <LazyCartAndWhatsApp />
-    </AfterIdle>
+    <>
+      {/* Tiny and runs straight away, so a shared ?coupon= link is caught before they browse on. */}
+      <CouponFromLink />
+      <AfterIdle delayMs={4000}>
+        <LazyCartAndWhatsApp />
+      </AfterIdle>
+    </>
   );
 }

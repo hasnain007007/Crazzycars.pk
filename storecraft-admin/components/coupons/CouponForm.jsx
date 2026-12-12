@@ -7,6 +7,13 @@ import toast from "react-hot-toast";
 import { NeighborNav } from "@/components/layout/NeighborNav";
 import { useEntityNeighbors } from "@/lib/useEntityNeighbors";
 
+/** Stored instant → yyyy-mm-dd on the Pakistan calendar (UTC+5). */
+function pkDate(d) {
+  if (!d) return "";
+  const t = new Date(d).getTime();
+  return Number.isFinite(t) ? new Date(t + 5 * 3600 * 1000).toISOString().slice(0, 10) : "";
+}
+
 export function CouponForm({ couponId }) {
   const router = useRouter();
   const isEdit = Boolean(couponId);
@@ -19,6 +26,8 @@ export function CouponForm({ couponId }) {
   const [maxDiscount, setMaxDiscount] = useState("0");
   const [usageLimit, setUsageLimit] = useState("0");
   const [expiryDate, setExpiryDate] = useState("");
+  const [startsAt, setStartsAt] = useState("");
+  const [oncePerCustomer, setOncePerCustomer] = useState(false);
   const [status, setStatus] = useState("active");
   const [appliesTo, setAppliesTo] = useState("all");
   const [categoryIds, setCategoryIds] = useState([]);
@@ -45,7 +54,9 @@ export function CouponForm({ couponId }) {
     setMinOrderAmount(String(c.minOrderAmount ?? 0));
     setMaxDiscount(String(c.maxDiscount ?? 0));
     setUsageLimit(String(c.usageLimit ?? 0));
-    setExpiryDate(c.expiryDate ? new Date(c.expiryDate).toISOString().slice(0, 10) : "");
+    setExpiryDate(pkDate(c.expiryDate));
+    setStartsAt(pkDate(c.startsAt));
+    setOncePerCustomer(c.oncePerCustomer === true);
     setStatus(c.status || "active");
     setAppliesTo(c.appliesTo || "all");
     setCategoryIds((c.categoryIds || []).map((x) => (typeof x === "object" && x._id ? x._id.toString() : String(x))));
@@ -78,6 +89,8 @@ export function CouponForm({ couponId }) {
         setMaxDiscount(String(c.maxDiscount ?? 0));
         setUsageLimit(String(c.usageLimit ?? 0));
         setExpiryDate("");
+        setStartsAt("");
+        setOncePerCustomer(c.oncePerCustomer === true);
         setStatus("active");
         setAppliesTo(c.appliesTo || "all");
         setCategoryIds((c.categoryIds || []).map((x) => (typeof x === "object" && x._id ? x._id.toString() : String(x))));
@@ -111,7 +124,10 @@ export function CouponForm({ couponId }) {
         minOrderAmount: parseFloat(minOrderAmount) || 0,
         maxDiscount: parseFloat(maxDiscount) || 0,
         usageLimit: parseInt(usageLimit, 10) || 0,
-        expiryDate: expiryDate || null,
+        // Whole Pakistan days: starts at 00:00 and ends at 23:59 on the chosen dates.
+        expiryDate: expiryDate ? `${expiryDate}T23:59:59+05:00` : null,
+        startsAt: startsAt ? `${startsAt}T00:00:00+05:00` : null,
+        oncePerCustomer,
         status,
         appliesTo,
         categoryIds: appliesTo === "categories" ? categoryIds : [],
@@ -242,13 +258,35 @@ export function CouponForm({ couponId }) {
           />
         </div>
         <div>
-          <label className="text-xs font-medium text-slate-600">Expiry date</label>
+          <label className="text-xs font-medium text-slate-600">Start date (leave empty to start now)</label>
+          <input
+            type="date"
+            value={startsAt}
+            onChange={(e) => setStartsAt(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-600 dark:bg-slate-800"
+          />
+        </div>
+        <div>
+          <label className="text-xs font-medium text-slate-600">End date (works until the end of this day)</label>
           <input
             type="date"
             value={expiryDate}
             onChange={(e) => setExpiryDate(e.target.value)}
             className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-600 dark:bg-slate-800"
           />
+        </div>
+        <div className="flex items-start gap-2">
+          <input
+            id="once"
+            type="checkbox"
+            className="mt-1"
+            checked={oncePerCustomer}
+            onChange={(e) => setOncePerCustomer(e.target.checked)}
+          />
+          <label htmlFor="once" className="text-sm">
+            One use per customer
+            <span className="block text-xs text-slate-500">Each phone number can use this code on one order. Cancelled orders don&apos;t count.</span>
+          </label>
         </div>
         <div className="flex items-center gap-2">
           <input

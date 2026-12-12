@@ -62,7 +62,7 @@ describe("merchant feed — bulky + pricing", () => {
         name: "MG HS 5D Zinc-Leather Key Cover",
         slug: "mg-hs-5d-zinc-leather-key-cover",
         vendor: "CrazzyCars.pk",
-        pricing: { regularPrice: 2999, salePrice: 2299, saleSchedule: { enabled: false } },
+        pricing: { regularPrice: 2899, salePrice: 2299, saleSchedule: { enabled: false } },
         inventory: { quantity: 5, trackInventory: true },
         media: {
           images: [
@@ -81,7 +81,7 @@ describe("merchant feed — bulky + pricing", () => {
     );
     assert.ok(item.image_link, "image_link must not be empty for MG HS");
     assert.ok(item.image_link.includes("kc5d-mg-hs"));
-    assert.equal(item.price, "2999.00 PKR");
+    assert.equal(item.price, "2899.00 PKR");
     assert.equal(item.sale_price, "2299.00 PKR");
   });
 
