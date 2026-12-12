@@ -1,0 +1,62 @@
+[
+  {
+    "id": "chr-bk-white",
+    "title": "Toyota C-HR Complete Body Kit – White",
+    "slug": "toyota-chr-complete-body-kit-white",
+    "articleNo": "CC-CHR-BK-WHT",
+    "importKey": "crazzycars-chr-bk:white",
+    "color": "White",
+    "pricePkr": 17000,
+    "includes": ["front bumper kit", "rear bumper kit", "side skirts kit"],
+    "shortDescription": "Complete Toyota C-HR body kit in white, featuring front bumper styling, rear bumper styling and matching side skirts. Designed to enhance the exterior appearance of your Toyota C-HR.",
+    "metaTitle": "Toyota C-HR Complete Body Kit White | CrazzyCars.pk",
+    "metaDescription": "Shop the Toyota C-HR complete body kit in white at CrazzyCars.pk — front bumper, rear bumper, and side skirts styling for a sharper exterior look.",
+    "images": [
+      {
+        "file": "01_toyota_chr_white_front.png",
+        "role": "front",
+        "isMain": true,
+        "altText": "Toyota C-HR complete body kit in white — front bumper styling view, CrazzyCars.pk"
+      },
+      {
+        "file": "02_toyota_chr_white_rear.png",
+        "role": "rear",
+        "isMain": false,
+        "altText": "Toyota C-HR complete body kit in white — rear bumper styling view, CrazzyCars.pk"
+      },
+      {
+        "file": "03_toyota_chr_white_side.png",
+        "role": "side",
+        "isMain": false,
+        "altText": "Toyota C-HR complete body kit in white — side skirts styling view, CrazzyCars.pk"
+      }
+    ]
+  },
+  {
+    "id": "chr-bk-red",
+    "title": "Toyota C-HR Complete Body Kit – Red",
+    "slug": "toyota-chr-complete-body-kit-red",
+    "articleNo": "CC-CHR-BK-RED",
+    "importKey": "crazzycars-chr-bk:red",
+    "color": "Red",
+    "pricePkr": 17000,
+    "includes": ["front bumper kit", "rear bumper kit"],
+    "shortDescription": "Toyota C-HR body kit in red, featuring matching front and rear bumper styling components. Designed to give your vehicle a sporty and distinctive exterior appearance.",
+    "metaTitle": "Toyota C-HR Complete Body Kit Red | CrazzyCars.pk",
+    "metaDescription": "Shop the Toyota C-HR body kit in red at CrazzyCars.pk — matching front and rear bumper styling for a sporty exterior look.",
+    "images": [
+      {
+        "file": "04_toyota_chr_red_front.png",
+        "role": "front",
+        "isMain": true,
+        "altText": "Toyota C-HR body kit in red — front bumper styling view, CrazzyCars.pk"
+      },
+      {
+        "file": "05_toyota_chr_red_rear.png",
+        "role": "rear",
+        "isMain": false,
+        "altText": "Toyota C-HR body kit in red — rear bumper styling view, CrazzyCars.pk"
+      }
+    ]
+  }
+]

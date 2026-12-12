@@ -1,0 +1,124 @@
+{
+  "dry_run": true,
+  "publish": false,
+  "created_at": "2026-12-12T18:38:29.782Z",
+  "batch": "CC-CHR-BODY-KITS-2026-12",
+  "image_ready": false,
+  "missing_pngs": [
+    "01_toyota_chr_white_front.png",
+    "02_toyota_chr_white_rear.png",
+    "03_toyota_chr_white_side.png",
+    "04_toyota_chr_red_front.png",
+    "05_toyota_chr_red_rear.png"
+  ],
+  "db_connected": false,
+  "policy": {
+    "products": 2,
+    "price_pkr": 17000,
+    "stock": "unset_qty_0",
+    "fitment": "unverified_no_years",
+    "vehicle_catalog_chr": "absent_do_not_invent",
+    "default_status": "draft",
+    "security_hold": true,
+    "categories": [
+      "body-kits-extensions",
+      "exterior"
+    ],
+    "note": "Prompt Category Body Kits > Toyota > C-HR has no subcategory/vehicle page; mapped to body-kits-extensions + exterior only."
+  },
+  "summary": {
+    "creates": 2,
+    "updates": 0,
+    "skipped": 0,
+    "slug_conflicts": 0
+  },
+  "products": [
+    {
+      "id": "chr-bk-white",
+      "disposition": "create_draft",
+      "title": "Toyota C-HR Complete Body Kit – White",
+      "slug": "toyota-chr-complete-body-kit-white",
+      "proposed_url": "https://crazzycars.pk/toyota-chr-complete-body-kit-white",
+      "articleNo": "CC-CHR-BK-WHT",
+      "importKey": "crazzycars-chr-bk:white",
+      "pricePkr": 17000,
+      "image_count": 3,
+      "images": [
+        {
+          "order": "front",
+          "source": "01_toyota_chr_white_front.png",
+          "destUrl": "/media/products/toyota-chr-complete-body-kit-white-front-pending000.png",
+          "isMain": true,
+          "altText": "Toyota C-HR complete body kit in white — front bumper styling view, CrazzyCars.pk",
+          "sha256": null
+        },
+        {
+          "order": "rear",
+          "source": "02_toyota_chr_white_rear.png",
+          "destUrl": "/media/products/toyota-chr-complete-body-kit-white-rear-pending000.png",
+          "isMain": false,
+          "altText": "Toyota C-HR complete body kit in white — rear bumper styling view, CrazzyCars.pk",
+          "sha256": null
+        },
+        {
+          "order": "side",
+          "source": "03_toyota_chr_white_side.png",
+          "destUrl": "/media/products/toyota-chr-complete-body-kit-white-side-pending000.png",
+          "isMain": false,
+          "altText": "Toyota C-HR complete body kit in white — side skirts styling view, CrazzyCars.pk",
+          "sha256": null
+        }
+      ],
+      "status": "draft",
+      "securityHold": true,
+      "hold_reasons": [
+        "source_pngs_missing",
+        "fitment_years_unverified_no_chr_vehicle_catalog",
+        "stock_quantity_not_supplied",
+        "awaiting_owner_publish_approval"
+      ],
+      "existing_id": null,
+      "live_exists": false
+    },
+    {
+      "id": "chr-bk-red",
+      "disposition": "create_draft",
+      "title": "Toyota C-HR Complete Body Kit – Red",
+      "slug": "toyota-chr-complete-body-kit-red",
+      "proposed_url": "https://crazzycars.pk/toyota-chr-complete-body-kit-red",
+      "articleNo": "CC-CHR-BK-RED",
+      "importKey": "crazzycars-chr-bk:red",
+      "pricePkr": 17000,
+      "image_count": 2,
+      "images": [
+        {
+          "order": "front",
+          "source": "04_toyota_chr_red_front.png",
+          "destUrl": "/media/products/toyota-chr-complete-body-kit-red-front-pending000.png",
+          "isMain": true,
+          "altText": "Toyota C-HR body kit in red — front bumper styling view, CrazzyCars.pk",
+          "sha256": null
+        },
+        {
+          "order": "rear",
+          "source": "05_toyota_chr_red_rear.png",
+          "destUrl": "/media/products/toyota-chr-complete-body-kit-red-rear-pending000.png",
+          "isMain": false,
+          "altText": "Toyota C-HR body kit in red — rear bumper styling view, CrazzyCars.pk",
+          "sha256": null
+        }
+      ],
+      "status": "draft",
+      "securityHold": true,
+      "hold_reasons": [
+        "source_pngs_missing",
+        "fitment_years_unverified_no_chr_vehicle_catalog",
+        "stock_quantity_not_supplied",
+        "awaiting_owner_publish_approval",
+        "red_kit_excludes_side_skirts_by_brief"
+      ],
+      "existing_id": null,
+      "live_exists": false
+    }
+  ]
+}
