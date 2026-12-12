@@ -23,6 +23,7 @@ import { normalizeWhatsAppPhone } from "@/lib/pkPhone";
 import { readPendingCoupon, validateCoupon, writePendingCoupon } from "@/lib/pendingCoupon";
 import { EmptyArt } from "@/components/store/EmptyArt";
 import { thumbImgProps } from "@/lib/thumbImg";
+import { CartReminderPrompt } from "@/components/store/CartReminderPrompt";
 
 function lineKey(x) {
   const m = x?.customMeasurements && typeof x.customMeasurements === "object" ? x.customMeasurements : {};
@@ -492,6 +493,7 @@ export function CartDrawer() {
                 ) : null}
               </div>
 
+
               {/* 4. Promo collapsed by default */}
               {!promoOpen ? (
                 <button
@@ -552,6 +554,9 @@ export function CartDrawer() {
                 </div>
               )}
             </div>
+
+            {/* Offer a phone reminder (only where the browser supports it). Kept outside the capped box above so it is never cut off. */}
+            <CartReminderPrompt hasItems={items.length > 0} className="mx-4 my-1.5 sm:mx-5" />
 
             {/* 5–6. Pinned summary + sticky CTAs */}
             <div

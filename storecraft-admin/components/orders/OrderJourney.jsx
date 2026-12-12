@@ -3,6 +3,7 @@
  *
  *   Placed → Confirmed → (Booking advance, only when the order needs one) → Sent to courier
  *          → Delivered / Returned → Payment received → Review asked
+ *   An unpaid advance is shown as "Skipped" once the parcel is with the courier, so the journey moves on.
  *
  * Status changes go through the same PUT /api/orders/[id] as the status card, so the advance gate,
  * stock and customer emails all behave exactly as before.
@@ -12,6 +13,7 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { isCodAdvanceUnpaid } from "@/lib/codAdvanceGate";
+import { advanceSkipped } from "@/lib/advancePaymentBadge";
 import { formatAdminPrice } from "@/lib/currency";
 import { isCodPaymentMethod } from "@/lib/pakistaniPaymentMethods";
 import { getCustomerOrderPhone, openWhatsAppWithOptionalImage } from "./OrderWhatsAppButton";
@@ -64,13 +66,19 @@ export function buildJourney(order) {
     note: order?.codConfirmed ? "Customer said yes on WhatsApp" : rank >= 1 ? "Confirmed by us" : "",
   });
 
+  // Booked with the courier without the advance: that step is skipped and the journey moves on.
+  const advanceUnpaid = advance > 0 && isCodAdvanceUnpaid(order);
+  const advanceWaived = advanceUnpaid && advanceSkipped(order);
   if (advance > 0) {
     steps.push({
       key: "advance",
       label: "Booking advance",
-      done: !isCodAdvanceUnpaid(order),
+      done: !advanceUnpaid,
+      skipped: advanceWaived,
+      passed: advanceWaived,
+      skipText: "Skipped",
       at: order?.paymentConfirmation?.confirmedAt,
-      note: formatAdminPrice(advance),
+      note: advanceWaived ? `Sent without the ${formatAdminPrice(advance)}` : formatAdminPrice(advance),
     });
   }
 
@@ -105,7 +113,7 @@ export function buildJourney(order) {
   });
 
   const current = voided ? null : steps.find((st) => !st.done && !st.skipped)?.key || null;
-  return { steps, current, voided, returned, status: s, courier, tracking, cod, advance };
+  return { steps, current, voided, returned, status: s, courier, tracking, cod, advance, advanceWaived };
 }
 
 function Dot({ step, isCurrent }) {
@@ -113,6 +121,13 @@ function Dot({ step, isCurrent }) {
     return (
       <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#c4320a] text-white" aria-hidden>
         <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+      </span>
+    );
+  }
+  if (step.passed) {
+    return (
+      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-400 text-white dark:bg-slate-500" aria-hidden>
+        <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 5h5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
       </span>
     );
   }
@@ -244,7 +259,9 @@ export function OrderJourney({ order, onStatusChange, onPrintSlip, onUpdated }) 
       tone: late ? "warn" : undefined,
       text: late
         ? `With ${j.courier || "the courier"} for ${daysOut} days. Check with them, then mark it delivered or returned.`
-        : `With ${j.courier || "the courier"}${daysOut != null ? ` for ${daysOut === 0 ? "less than a day" : `${daysOut} day${daysOut === 1 ? "" : "s"}`}` : ""}. Tracking updates on its own.`,
+        : `With ${j.courier || "the courier"}${daysOut != null ? ` for ${daysOut === 0 ? "less than a day" : `${daysOut} day${daysOut === 1 ? "" : "s"}`}` : ""}. Tracking updates on its own.${
+            j.advanceWaived ? " Sent without the booking advance, so the full amount is collected on delivery." : ""
+          }`,
       actions: (
         <>
           <button type="button" className={btnSecondary} onClick={() => scrollToId("order-shipping")}>
@@ -295,7 +312,7 @@ export function OrderJourney({ order, onStatusChange, onPrintSlip, onUpdated }) 
         {shown.map((st, i) => {
           const isCurrent = st.key === j.current;
           const nx = shown[i + 1];
-          const linkDone = nx && st.done && (nx.done || nx.key === j.current);
+          const linkDone = nx && (st.done || st.passed) && (nx.done || nx.passed || nx.key === j.current);
           return (
             <li
               key={st.key}
@@ -318,15 +335,15 @@ export function OrderJourney({ order, onStatusChange, onPrintSlip, onUpdated }) 
                   className={`m-0 text-[13px] leading-5 font-semibold sm:leading-4 ${
                     st.bad
                       ? "text-[#c4320a]"
-                      : st.done || isCurrent
+                      : st.done || isCurrent || st.passed
                         ? "text-slate-900 dark:text-white"
                         : "text-slate-400 dark:text-slate-500"
-                  } ${st.skipped ? "line-through decoration-slate-300" : ""}`}
+                  } ${st.skipped && !st.passed ? "line-through decoration-slate-300" : ""}`}
                 >
                   {st.label}
                 </p>
                 <p className="mt-0.5 mb-0 text-[11.5px] leading-4 text-slate-500 tabular-nums dark:text-slate-400">
-                  {st.done || st.bad ? when(st.at) || "Done" : isCurrent ? "Now" : st.skipped ? "Not needed" : "\u00a0"}
+                  {st.done || st.bad ? when(st.at) || "Done" : isCurrent ? "Now" : st.skipped ? st.skipText || "Not needed" : "\u00a0"}
                 </p>
                 {st.note ? (
                   <p className="mt-0.5 mb-0 truncate text-[11.5px] leading-4 text-slate-500 dark:text-slate-400" title={st.note}>

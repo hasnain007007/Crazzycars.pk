@@ -30,9 +30,10 @@ const cartItemSchema = new mongoose.Schema(
 
 const reminderSchema = new mongoose.Schema(
   {
-    channel: { type: String, enum: ["email", "whatsapp"], default: "email" },
+    channel: { type: String, enum: ["email", "whatsapp", "push"], default: "email" },
     sentAt: { type: Date, default: Date.now },
-    status: { type: String, enum: ["sent", "failed", "opened"], default: "sent" },
+    /** "clicked" = the shopper came back through this reminder's link. */
+    status: { type: String, enum: ["sent", "failed", "opened", "clicked"], default: "sent" },
     note: { type: String, default: "" },
   },
   { _id: false }
@@ -89,6 +90,21 @@ const cartSessionSchema = new mongoose.Schema(
     reminders: { type: [reminderSchema], default: [] },
     emailReminderCount: { type: Number, default: 0 },
     lastEmailReminderAt: { type: Date, default: null },
+    /** Failed sends to this cart's email; we stop after a few (bad or typo'd address). */
+    emailFailCount: { type: Number, default: 0 },
+    /** Browser notification subscription (Web Push), set when the shopper allows reminders. */
+    push: {
+      endpoint: { type: String, default: "" },
+      p256dh: { type: String, default: "" },
+      auth: { type: String, default: "" },
+      subscribedAt: { type: Date, default: null },
+    },
+    pushReminderCount: { type: Number, default: 0 },
+    lastPushAt: { type: Date, default: null },
+    /** Automatic WhatsApp (Cloud API) reminders; staff messages are logged in `reminders`. */
+    whatsappAutoCount: { type: Number, default: 0 },
+    lastClickAt: { type: Date, default: null },
+    lastClickChannel: { type: String, default: "" },
     lastPath: { type: String, default: "", trim: true },
     userAgent: { type: String, default: "", trim: true },
     expiresAt: { type: Date, default: () => new Date(Date.now() + 45 * 24 * 60 * 60 * 1000) },
@@ -97,6 +113,7 @@ const cartSessionSchema = new mongoose.Schema(
 );
 
 cartSessionSchema.index({ status: 1, lastActivityAt: -1 });
+cartSessionSchema.index({ "push.endpoint": 1, status: 1 }, { partialFilterExpression: { "push.endpoint": { $gt: "" } } });
 cartSessionSchema.index({ "customer.email": 1, status: 1 });
 cartSessionSchema.index({ "customer.phone": 1, status: 1 });
 cartSessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });

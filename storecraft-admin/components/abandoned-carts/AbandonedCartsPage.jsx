@@ -8,12 +8,13 @@ import { openWhatsApp } from "@/components/orders/OrderWhatsAppButton";
 import { getAdminSettings } from "@/lib/adminSettingsCache";
 import { AbandonedCartDetailModal } from "@/components/abandoned-carts/AbandonedCartDetailModal";
 import { AbandonedCartContactModal } from "@/components/abandoned-carts/AbandonedCartContactModal";
+import { CartFunnelCard } from "@/components/abandoned-carts/CartFunnelCard";
 import { BulkWhatsAppButton } from "@/components/abandoned-carts/BulkWhatsAppButton";
 import { WhatsAppQueueButton } from "@/components/abandoned-carts/WhatsAppQueue";
 import { normalizeWhatsAppPhone } from "@/lib/pkPhone";
 import { getStorefrontBaseUrl } from "@/lib/storefrontUrl";
 import { thumbProps } from "@/lib/mediaThumb";
-import { Settings2 } from "lucide-react";
+import { Bell, Settings2 } from "lucide-react";
 import { AdminPage, PageHeader, StatRow, SearchInput, Segmented, MoreMenu, Pager } from "@/components/ui/AdminPage";
 
 function formatWhen(d) {
@@ -94,6 +95,12 @@ export function AbandonedCartsPage() {
     maxEmailReminders: 2,
     reminderIntervalHours: 24,
     emailAbandonedCart: true,
+    pushEnabled: true,
+    pushStepsHours: [1, 24],
+    whatsappAuto: false,
+    whatsappAfterHours: 2,
+    quietStartHour: 22,
+    quietEndHour: 9,
   });
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -517,6 +524,97 @@ export function AbandonedCartsPage() {
               />
             </label>
           </div>
+
+          <h3 className="mt-5 text-[13px] font-semibold text-[var(--a-text)]">Automatic reminders</h3>
+          <p className="mt-0.5 text-xs text-[var(--a-sub)]">
+            Sent only to shoppers who left items in their cart and haven’t ordered. Nothing is sent at night.
+          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+              <input
+                type="checkbox"
+                checked={settings.pushEnabled !== false}
+                onChange={(e) => setSettings((s) => ({ ...s, pushEnabled: e.target.checked }))}
+              />
+              Phone notifications
+            </label>
+            <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              First notification after (hours)
+              <input
+                type="number"
+                min={0.5}
+                max={168}
+                step={0.5}
+                value={settings.pushStepsHours?.[0] ?? 1}
+                onChange={(e) =>
+                  setSettings((s) => ({ ...s, pushStepsHours: [Number(e.target.value) || 1, s.pushStepsHours?.[1] ?? 24] }))
+                }
+                className="adm-input mt-1 w-full"
+              />
+            </label>
+            <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              Second notification after (hours)
+              <input
+                type="number"
+                min={1}
+                max={168}
+                value={settings.pushStepsHours?.[1] ?? 24}
+                onChange={(e) =>
+                  setSettings((s) => ({ ...s, pushStepsHours: [s.pushStepsHours?.[0] ?? 1, Number(e.target.value) || 24] }))
+                }
+                className="adm-input mt-1 w-full"
+              />
+            </label>
+            <div />
+            <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-200">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={settings.whatsappAuto === true}
+                onChange={(e) => setSettings((s) => ({ ...s, whatsappAuto: e.target.checked }))}
+              />
+              <span>
+                Automatic WhatsApp
+                <span className="block text-[11px] text-[var(--a-sub)]">
+                  One message per cart. Needs the WhatsApp Business API; Meta charges per message.
+                </span>
+              </span>
+            </label>
+            <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              WhatsApp after (hours)
+              <input
+                type="number"
+                min={0.5}
+                max={48}
+                step={0.5}
+                value={settings.whatsappAfterHours ?? 2}
+                onChange={(e) => setSettings((s) => ({ ...s, whatsappAfterHours: Number(e.target.value) || 2 }))}
+                className="adm-input mt-1 w-full"
+              />
+            </label>
+            <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              Quiet from (hour, 0–23)
+              <input
+                type="number"
+                min={0}
+                max={23}
+                value={settings.quietStartHour ?? 22}
+                onChange={(e) => setSettings((s) => ({ ...s, quietStartHour: Number(e.target.value) }))}
+                className="adm-input mt-1 w-full"
+              />
+            </label>
+            <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              Quiet until (hour, 0–23)
+              <input
+                type="number"
+                min={0}
+                max={23}
+                value={settings.quietEndHour ?? 9}
+                onChange={(e) => setSettings((s) => ({ ...s, quietEndHour: Number(e.target.value) }))}
+                className="adm-input mt-1 w-full"
+              />
+            </label>
+          </div>
           <button
             type="button"
             disabled={savingSettings}
@@ -538,6 +636,8 @@ export function AbandonedCartsPage() {
           { label: "Came back and ordered", value: stats.recovered },
         ]}
       />
+
+      <CartFunnelCard />
 
       <div className="adm-card">
         <div className="adm-toolbar" style={{ borderBottom: "1px solid var(--a-border)" }}>
@@ -643,6 +743,15 @@ export function AbandonedCartsPage() {
                           ✓ Messaged {timeAgo(lastWa)}
                         </span>
                       ) : null}
+                      {cart.pushOn ? (
+                        <span
+                          className="inline-flex items-center gap-0.5 rounded-md bg-[var(--a-info-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--a-info)]"
+                          title="Allowed phone notifications, so reminders go out automatically"
+                        >
+                          <Bell className="h-3 w-3" aria-hidden />
+                          Notifications on
+                        </span>
+                      ) : null}
                       {status === "all" ? (
                         <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold capitalize text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                           {cart.status}
@@ -707,11 +816,14 @@ export function AbandonedCartsPage() {
                     <span className="text-sm font-bold text-slate-900 dark:text-white">{formatAdminPrice(cart.subtotal || 0)}</span>
                     <span className="text-[11px] text-slate-500" title={formatWhen(cart.lastActivityAt)}>
                       {timeAgo(cart.lastActivityAt)}
-                      {waCount || cart.emailReminderCount
-                        ? ` · ${waCount ? `WA ${waCount}` : ""}${waCount && cart.emailReminderCount ? " · " : ""}${
-                            cart.emailReminderCount ? `Email ${cart.emailReminderCount}` : ""
-                          }`
-                        : ""}
+                      {[
+                        cart.pushReminderCount ? `Notified ${cart.pushReminderCount}` : "",
+                        waCount ? `WA ${waCount}` : "",
+                        cart.emailReminderCount ? `Email ${cart.emailReminderCount}` : "",
+                      ]
+                        .filter(Boolean)
+                        .map((x) => ` · ${x}`)
+                        .join("")}
                     </span>
                     {cart.convertedOrderNumber ? (
                       <span className="text-[11px] font-semibold text-emerald-600">→ {cart.convertedOrderNumber}</span>

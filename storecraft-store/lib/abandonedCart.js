@@ -116,6 +116,12 @@ export function recoveryCheckoutUrl(token) {
   return `${base}/checkout?recover=${encodeURIComponent(token)}`;
 }
 
+/** Reminder link that records the click (see app/api/cart/r) before restoring the cart. */
+export function reminderClickUrl(token, channel, step = 1) {
+  const q = new URLSearchParams({ t: String(token || ""), c: channel, n: String(step) });
+  return `${storefrontBaseUrl()}/api/cart/r?${q}`;
+}
+
 export function itemsListText(items) {
   return (items || [])
     .map((i) => {
@@ -128,7 +134,7 @@ export function itemsListText(items) {
 export function buildAbandonedCartEmail({ cart, storeName = "CrazzyCars.pk", storePhone = "" }) {
   const name = String(cart?.customer?.name || "").trim() || "there";
   const token = cart?.recoveryToken || "";
-  const recoverUrl = recoveryCheckoutUrl(token);
+  const recoverUrl = reminderClickUrl(token, "email", (Number(cart?.emailReminderCount) || 0) + 1);
   const itemsHtml = (cart?.items || [])
     .map((i) => {
       const label = i.variationLabel ? ` <span style="color:#666">(${i.variationLabel})</span>` : "";

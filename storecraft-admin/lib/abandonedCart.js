@@ -127,6 +127,11 @@ export function serializeCartSession(doc) {
     reminders: o.reminders || [],
     emailReminderCount: o.emailReminderCount || 0,
     lastEmailReminderAt: o.lastEmailReminderAt,
+    /** Shopper allowed phone notifications for this cart (the subscription itself stays private). */
+    pushOn: Boolean(o.push?.endpoint),
+    pushReminderCount: o.pushReminderCount || 0,
+    lastClickAt: o.lastClickAt || null,
+    lastClickChannel: o.lastClickChannel || "",
     lastPath: o.lastPath || "",
     userAgent: o.userAgent || "",
     expiresAt: o.expiresAt || null,

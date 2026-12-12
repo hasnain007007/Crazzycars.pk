@@ -147,6 +147,14 @@ const settingsSchema = new mongoose.Schema(
       abandonAfterMinutes: { type: Number, default: 60 },
       maxEmailReminders: { type: Number, default: 2 },
       reminderIntervalHours: { type: Number, default: 24 },
+      /** Browser notifications for carts (see storecraft-store/lib/cartReminders.js). */
+      pushEnabled: { type: Boolean, default: true },
+      pushStepsHours: { type: [Number], default: [1, 24] },
+      /** Automatic WhatsApp needs the Meta WhatsApp API keys on the server; off until switched on. */
+      whatsappAuto: { type: Boolean, default: false },
+      whatsappAfterHours: { type: Number, default: 2 },
+      quietStartHour: { type: Number, default: 22 },
+      quietEndHour: { type: Number, default: 9 },
     },
     payment: {},
     pakistaniPaymentMethods: {

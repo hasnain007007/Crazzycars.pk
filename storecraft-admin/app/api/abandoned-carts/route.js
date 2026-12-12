@@ -12,6 +12,21 @@ import { phoneForStorage } from "@/lib/pkPhone";
 
 export const dynamic = "force-dynamic";
 
+/** Reminder times in hours after the shopper leaves: up to 3, 0.5 h – 7 days, ascending. */
+function cleanSteps(v) {
+  const list = (Array.isArray(v) ? v : [1, 24])
+    .map(Number)
+    .filter((h) => Number.isFinite(h) && h >= 0.5 && h <= 168)
+    .sort((a, b) => a - b)
+    .slice(0, 3);
+  return list.length ? list : [1, 24];
+}
+
+function clampHour(v, d) {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 0 && n <= 23 ? n : d;
+}
+
 export async function GET(request) {
   try {
     const user = await getRequestUser(request);
@@ -218,6 +233,12 @@ export async function PATCH(request) {
             "abandonedCart.abandonAfterMinutes": Math.max(15, Number(s.abandonAfterMinutes) || 60),
             "abandonedCart.maxEmailReminders": Math.max(0, Math.min(5, Number(s.maxEmailReminders) ?? 2)),
             "abandonedCart.reminderIntervalHours": Math.max(1, Number(s.reminderIntervalHours) || 24),
+            "abandonedCart.pushEnabled": s.pushEnabled !== false,
+            "abandonedCart.pushStepsHours": cleanSteps(s.pushStepsHours),
+            "abandonedCart.whatsappAuto": s.whatsappAuto === true,
+            "abandonedCart.whatsappAfterHours": Math.max(0.5, Math.min(48, Number(s.whatsappAfterHours) || 2)),
+            "abandonedCart.quietStartHour": clampHour(s.quietStartHour, 22),
+            "abandonedCart.quietEndHour": clampHour(s.quietEndHour, 9),
             "notifications.emailAbandonedCart": s.emailAbandonedCart !== false,
           },
         },

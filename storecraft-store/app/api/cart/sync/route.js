@@ -144,6 +144,13 @@ export async function POST(request) {
       doc.emailReminderCount = 0;
       doc.lastEmailReminderAt = null;
       doc.reminders = [];
+      // A new cart after an order: reminders start over (the browser subscription is kept).
+      doc.emailFailCount = 0;
+      doc.pushReminderCount = 0;
+      doc.lastPushAt = null;
+      doc.whatsappAutoCount = 0;
+      doc.lastClickAt = null;
+      doc.lastClickChannel = "";
     }
 
     doc.items = items;
@@ -167,6 +174,7 @@ export async function POST(request) {
     // Never blank-out existing contact with empty incoming.
     if (name) doc.customer.name = name;
     if (email && email.includes("@") && !email.startsWith("guest+")) {
+      if (doc.customer.email !== email) doc.emailFailCount = 0; // fixed a typo: try again
       doc.customer.email = email;
     }
     if (phoneStored?.phone) {
