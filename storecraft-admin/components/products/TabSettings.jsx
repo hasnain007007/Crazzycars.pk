@@ -1,21 +1,19 @@
 /**
- * Product editor — QR code (collapsible; same generator as before).
+ * Product editor — QR code card (collapsed until opened).
  */
 "use client";
 
 import { QRCodeGenerator } from "./QRCodeGenerator";
 
-export function TabSettings({ form, setForm, storeUrl, displaySlug, asideCardClass }) {
-  const shell = asideCardClass || "rounded-xl border border-gray-200 bg-white p-5 shadow-sm";
+export function TabSettings({ form, setForm, storeUrl, displaySlug }) {
   return (
-    <details className={shell}>
-      <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-[#111827] [&::-webkit-details-marker]:hidden">
-        <span className="flex items-center justify-between gap-2">
-          <span>QR Code</span>
-          <span className="text-xs font-normal text-gray-500">Show / hide</span>
-        </span>
+    <details className="adm-card group">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
+        <span className="adm-card-title">QR code</span>
+        <span className="text-xs text-[#616161] group-open:hidden">Show</span>
+        <span className="hidden text-xs text-[#616161] group-open:inline">Hide</span>
       </summary>
-      <div className="border-t border-gray-200 px-4 py-4">
+      <div className="border-t border-[#ebebeb] p-4">
         <QRCodeGenerator
           productName={form.name}
           productSlug={displaySlug}

@@ -25,7 +25,7 @@ export function SocialShell({ children }) {
         rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
       />
-      <nav className="sticky top-0 z-30 border-b border-[#E8E8ED] bg-white/95 backdrop-blur">
+      <nav className="sticky top-14 z-10 border-b border-[#E8E8ED] bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 py-2">
           {NAV.map(({ href, label, exact }) => {
             const on = active(href, exact);

@@ -11,7 +11,7 @@ export function AdminShell({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[var(--a-bg)] text-[#111827] dark:text-slate-100">
+    <div className="min-h-screen overflow-x-clip bg-[var(--a-bg)] text-[#111827] dark:text-slate-100">
       <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
       {mobileOpen ? (
         <button
@@ -23,7 +23,7 @@ export function AdminShell({ children }) {
       ) : null}
       <div className="min-h-screen min-w-0 md:pl-[220px] print:pl-0">
         <Topbar onMenuClick={() => setMobileOpen(true)} />
-        <main className="min-w-0 max-w-full overflow-x-hidden px-4 py-5 md:px-6 md:py-6 print:px-4 print:py-4">
+        <main className="min-w-0 max-w-full overflow-x-clip px-4 py-5 md:px-6 md:py-6 print:px-4 print:py-4">
           {children}
         </main>
       </div>

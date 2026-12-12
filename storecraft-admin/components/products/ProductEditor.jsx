@@ -1,5 +1,7 @@
 /**
- * Full-page product create/edit form — single scrollable layout with sticky sidebar.
+ * Full-page product create/edit form. One page scroll (no inner scroll areas): wide main
+ * column for what the customer sees, a short settings sidebar, and a save bar that stays
+ * under the top bar.
  */
 "use client";
 
@@ -7,6 +9,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, Plus, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { normalizeMetaKeywords } from "@/lib/seoKeywords";
 import { richTextPlainLength } from "@/lib/richTextPlain";
@@ -14,19 +17,14 @@ import { validateProductPricing } from "@/lib/productPriceRules";
 import { generateSlugFromProductName } from "@/lib/slugify";
 import { toDatetimeLocalValue } from "@/lib/datetimeLocal";
 import { isBodyKitProduct } from "@/lib/codEligibility";
-import {
-  advancePercentHelpText,
-  bulkyFeePkr,
-  bulkyItemHelpText,
-  formatPkrAmount,
-} from "@/lib/storePolicyDefaults";
 import { getStorefrontBaseUrl } from "@/lib/storefrontUrl";
-import { TabBasicInfo, CategoryPicker } from "./TabBasicInfo";
-import { TabPricing } from "./TabPricing";
+import { TabBasicInfo } from "./TabBasicInfo";
+import { InventoryFields } from "./TabPricing";
 import { TabSettings } from "./TabSettings";
 import TabMedia from "./TabMedia";
 import { TabAddons } from "./TabAddons";
-import { TabOptions } from "./TabOptions";
+import { PriceFields, ShippingFields } from "./TabOptions";
+import { EditorCard, SwitchRow, editorFieldClass, editorHelpClass, editorLabelClass } from "./EditorCard";
 import { TabOrganisation } from "./TabOrganisation";
 import { ProductSalesPanel } from "./ProductSalesPanel";
 import TabVehicleFitment from "./TabVehicleFitment";
@@ -60,9 +58,11 @@ const VAR_TYPE_SET = new Set([
   "custom",
 ]);
 
-const cardClass = "rounded-xl border border-gray-200 bg-white p-6 shadow-sm";
-const asideCardClass =
-  "rounded-xl border border-gray-200 bg-white p-5 shadow-sm [&_.space-y-4]:space-y-4";
+const STATUS_META = {
+  active: { label: "Active", badge: "adm-badge-ok", help: "Shows on the website." },
+  draft: { label: "Draft", badge: "", help: "Not on the website yet. Set Active when it's ready." },
+  inactive: { label: "Hidden", badge: "adm-badge-warn", help: "Off the website. Kept for records and old orders." },
+};
 
 function scrollToSection(id) {
   if (typeof document === "undefined") return;
@@ -587,7 +587,11 @@ export function ProductEditor({ mode, productId }) {
 
     const payload = buildApiPayload(form);
     const signature = JSON.stringify(payload);
-    if (signature === autosaveLastPayloadRef.current) return;
+    if (signature === autosaveLastPayloadRef.current) {
+      // Back to what is already saved (e.g. a bad price was undone): nothing is pending.
+      setAutoSaveState((st) => (st === "paused" || st === "error" ? "idle" : st));
+      return;
+    }
 
     if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
 
@@ -664,6 +668,7 @@ export function ProductEditor({ mode, productId }) {
   const previewUrl = `${storeBase}/${displaySlug}`;
 
   const handleSave = async () => {
+    if (saving) return;
     if (!form.name.trim()) {
       toast.error("Product name is required");
       scrollToSection("product-section-basic");
@@ -677,7 +682,7 @@ export function ProductEditor({ mode, productId }) {
     const rp = Number(form.pricing.regularPrice);
     if (!Number.isFinite(rp) || rp < 0) {
       toast.error("Valid regular price is required");
-      scrollToSection("product-section-options");
+      scrollToSection("product-section-pricing");
       return;
     }
     {
@@ -685,7 +690,7 @@ export function ProductEditor({ mode, productId }) {
       const priceCheck = validateProductPricing({ regularPrice: p.regularPrice, salePrice: p.salePrice });
       if (!priceCheck.ok) {
         toast.error(priceCheck.error, { id: "product-price-error" });
-        scrollToSection("product-section-options");
+        scrollToSection("product-section-pricing");
         return;
       }
     }
@@ -693,12 +698,12 @@ export function ProductEditor({ mode, productId }) {
       const { startDate, endDate } = form.pricing.saleSchedule;
       if (!startDate || !endDate) {
         toast.error("Set both sale start and end when scheduling a sale.");
-        scrollToSection("product-section-options");
+        scrollToSection("product-section-pricing");
         return;
       }
       if (new Date(startDate) >= new Date(endDate)) {
         toast.error("Sale end must be after sale start.");
-        scrollToSection("product-section-options");
+        scrollToSection("product-section-pricing");
         return;
       }
     }
@@ -741,7 +746,13 @@ export function ProductEditor({ mode, productId }) {
       toast.success("Product saved!");
       setSaveOk(true);
       setTimeout(() => setSaveOk(false), 2000);
-      if (json.data) setForm(productToForm(json.data));
+      if (json.data) {
+        const savedForm = productToForm(json.data);
+        // Mark the saved copy as the baseline so autosave doesn't send it again.
+        autosaveLastPayloadRef.current = JSON.stringify(buildApiPayload(savedForm));
+        setForm(savedForm);
+      }
+      setAutoSaveState("idle");
       router.refresh();
     } catch (e) {
       toast.error(e.message || "Save failed");
@@ -768,126 +779,249 @@ export function ProductEditor({ mode, productId }) {
     }
   };
 
-  const fieldClass =
-    "h-10 w-full rounded-lg border border-[#e5e7eb] bg-white px-3 text-sm text-[#111827] outline-none ring-[#1d6fb8]/25 focus:ring-2";
+  // Cmd/Ctrl+S saves, like every other editor.
+  const saveRef = useRef(handleSave);
+  useEffect(() => {
+    saveRef.current = handleSave;
+  });
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && String(e.key).toLowerCase() === "s") {
+        e.preventDefault();
+        saveRef.current?.();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
-  const statusButtons = [
-    { id: "active", label: "Active" },
-    { id: "draft", label: "Draft" },
-    { id: "inactive", label: "Inactive" },
-  ];
+  // Warn before closing the tab when work would be lost: a new product not saved yet,
+  // or an edit that autosave could not store.
+  const hasUnsavedWork =
+    (!isEdit && Boolean(form.name.trim() || (form.media.images || []).length)) ||
+    (isEdit && (autoSaveState === "paused" || autoSaveState === "error"));
+  useEffect(() => {
+    if (!hasUnsavedWork || saving) return;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [hasUnsavedWork, saving]);
+
+  const statusMeta = STATUS_META[form.status] || STATUS_META.draft;
+  const imageCount = (form.media.images || []).length;
+  const saveStateText = !isEdit
+    ? "Not saved yet"
+    : autoSaveState === "saving"
+      ? "Saving…"
+      : autoSaveState === "saved"
+        ? "All changes saved"
+        : autoSaveState === "paused"
+          ? "Not saved — fix the price"
+          : autoSaveState === "error"
+            ? "Autosave failed — press Save"
+            : "Changes save automatically";
+  const saveStateTone =
+    autoSaveState === "paused" || autoSaveState === "error" ? "text-red-700" : "text-[#616161]";
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-7xl space-y-4">
-        <div className="h-10 w-64 animate-pulse rounded bg-slate-100" />
-        <div className="h-96 animate-pulse rounded-xl bg-slate-100" />
+      <div className="w-full space-y-4">
+        <div className="h-12 w-full animate-pulse rounded-lg bg-[#ebebeb]" />
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="h-[480px] animate-pulse rounded-xl bg-[#ebebeb]" />
+          <div className="h-72 animate-pulse rounded-xl bg-[#ebebeb]" />
+        </div>
       </div>
     );
   }
 
   if (isEdit && loadError) {
     return (
-      <div className="mx-auto max-w-lg rounded-xl border border-[#e5e7eb] bg-white p-8 text-center shadow-sm">
+      <div className="adm-card mx-auto max-w-lg p-8 text-center">
         <h1 className="text-lg font-semibold text-[#111827]">Product not found</h1>
-        <p className="mt-2 text-sm text-[#6b7280]">{loadError}</p>
-        <Link
-          href="/catalog/products"
-          className="mt-6 inline-flex rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-medium text-white hover:bg-[#1e40af]"
-        >
-          Back to Products
+        <p className="mt-2 text-sm text-[#616161]">{loadError}</p>
+        <Link href="/catalog/products" className="adm-btn adm-btn-primary mt-6">
+          Back to products
         </Link>
       </div>
     );
   }
 
-  const navBtnClass =
-    "inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40";
+  const saveButton = (
+    <button type="button" onClick={handleSave} disabled={saving} className="adm-btn adm-btn-primary min-w-[88px]">
+      {saving ? "Saving…" : saveOk ? "Saved" : "Save"}
+    </button>
+  );
 
   return (
-    <div className="mx-auto max-w-7xl pb-16">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <Link href="/catalog/products" className="text-sm font-medium text-gray-600 hover:text-gray-900">
-            ← Back to Products
+    <div className="w-full pb-10">
+      {/* Save bar: stays under the top bar while the page scrolls. */}
+      <div className="sticky top-14 z-[15] -mx-4 -mt-5 mb-5 border-b border-[#e3e3e3] bg-[var(--a-bg)]/95 px-4 py-2.5 backdrop-blur md:-mx-6 md:-mt-6 md:px-6">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Link
+            href="/catalog/products"
+            className="adm-icon-btn shrink-0"
+            aria-label="Back to products"
+            title="Back to products"
+          >
+            <ArrowLeft aria-hidden className="h-4 w-4" />
           </Link>
-          <h1 className="mt-1 text-xl font-semibold text-gray-900">{isEdit ? "Edit product" : "New product"}</h1>
-        </div>
-        {isEdit ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              className={navBtnClass}
-              disabled={!neighbors.previous}
-              title={neighbors.previous?.name || "No previous product"}
-              onClick={() => {
-                if (neighbors.previous?.id) router.push(`/catalog/products/${neighbors.previous.id}`);
-              }}
-            >
-              ← Previous
-            </button>
-            <button
-              type="button"
-              className={navBtnClass}
-              disabled={!neighbors.next}
-              title={neighbors.next?.name || "No next product"}
-              onClick={() => {
-                if (neighbors.next?.id) router.push(`/catalog/products/${neighbors.next.id}`);
-              }}
-            >
-              Next →
-            </button>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <h1 className="truncate text-[17px] font-semibold leading-6 text-[#303030]" title={form.name || undefined}>
+              {form.name.trim() || (isEdit ? "Untitled product" : "New product")}
+            </h1>
+            <span className={`adm-badge shrink-0 ${statusMeta.badge}`}>{statusMeta.label}</span>
           </div>
-        ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`hidden text-xs sm:inline ${saveStateTone}`} aria-live="polite">
+              {saveStateText}
+            </span>
+            {isEdit ? (
+              <>
+                <a
+                  href={previewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="adm-btn"
+                  title={form.status === "active" ? "Open on the website" : "Only visible once the product is Active"}
+                >
+                  <ExternalLink aria-hidden className="h-4 w-4" />
+                  <span className="hidden md:inline">View</span>
+                </a>
+                <div className="flex">
+                  <button
+                    type="button"
+                    className="adm-btn rounded-r-none px-2"
+                    disabled={!neighbors.previous}
+                    aria-label="Previous product"
+                    title={neighbors.previous?.name || "No previous product"}
+                    onClick={() => neighbors.previous?.id && router.push(`/catalog/products/${neighbors.previous.id}`)}
+                  >
+                    <ChevronLeft aria-hidden className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    className="adm-btn -ml-px rounded-l-none px-2"
+                    disabled={!neighbors.next}
+                    aria-label="Next product"
+                    title={neighbors.next?.name || "No next product"}
+                    onClick={() => neighbors.next?.id && router.push(`/catalog/products/${neighbors.next.id}`)}
+                  >
+                    <ChevronRight aria-hidden className="h-4 w-4" />
+                  </button>
+                </div>
+              </>
+            ) : null}
+            {saveButton}
+          </div>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:gap-8">
-        <div className="flex min-w-0 flex-1 flex-col space-y-6">
-          <section id="product-section-basic" className={cardClass}>
-            <h2 className="mb-4 text-base font-semibold text-gray-900">Basic Information</h2>
-            <div className="space-y-4">
-              <TabBasicInfo
-                key={isEdit && productId ? String(productId) : "new"}
-                form={form}
-                setForm={setForm}
-                onProductNameChange={handleProductNameChange}
-                categories={categories}
-                slugManual={slugManual}
-                setSlugManual={setSlugManual}
-                slugWarning={slugWarning}
-                onSlugBlur={checkSlugAvailability}
-                productId={isEdit ? productId : undefined}
-                clearSlugWarning={() => setSlugWarning("")}
-              />
-            </div>
-          </section>
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-5">
+          <EditorCard id="product-section-basic" title="Title and description">
+            <TabBasicInfo
+              key={isEdit && productId ? String(productId) : "new"}
+              form={form}
+              setForm={setForm}
+              onProductNameChange={handleProductNameChange}
+              slugManual={slugManual}
+              setSlugManual={setSlugManual}
+              slugWarning={slugWarning}
+              onSlugBlur={checkSlugAvailability}
+              productId={isEdit ? productId : undefined}
+              clearSlugWarning={() => setSlugWarning("")}
+            />
+          </EditorCard>
 
-          <section id="product-section-fitment" className={cardClass}>
-            <h2 className="mb-4 text-base font-semibold text-gray-900">Vehicle Fitment 🚗</h2>
+          <EditorCard
+            id="product-section-media"
+            title="Media"
+            subtitle={`${imageCount} of 20 photos · the first photo is the main one · drag to reorder`}
+            actions={
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#303030]">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={uploadWatermarkEnabled}
+                  className="adm-switch"
+                  onClick={() => setUploadWatermarkEnabled((v) => !v)}
+                >
+                  <span />
+                </button>
+                Watermark new uploads
+              </label>
+            }
+          >
+            <TabMedia
+              value={form.media.images}
+              onChange={(images) => updateFormData("media", { ...form.media, images })}
+              enableWatermark
+              multiple
+              maxSizeMB={8}
+              maxImageWidth={2400}
+              uploadFolder="products"
+              itemName={form.name || ""}
+              existingImageCount={imageCount}
+              watermarkEnabled={uploadWatermarkEnabled}
+              onWatermarkEnabledChange={setUploadWatermarkEnabled}
+              hideWatermarkToolbar
+              hideHeading
+              editorUsageContext={mediaEditorContext}
+              videos={form.media.videos || []}
+              onVideosChange={(videos) => updateFormData("media", { ...form.media, videos })}
+              videoUrl={form.media.videoUrl || ""}
+              videoType={form.media.videoType || ""}
+              onVideoChange={({ videoUrl, videoType }) => updateFormData("media", { ...form.media, videoUrl, videoType })}
+            />
+          </EditorCard>
+
+          <EditorCard id="product-section-pricing" title="Pricing">
+            <PriceFields form={form} updateFormData={updateFormData} />
+          </EditorCard>
+
+          <EditorCard id="product-section-inventory" title="Inventory">
+            <InventoryFields form={form} setForm={setForm} updateFormData={updateFormData} />
+          </EditorCard>
+
+          <EditorCard id="product-section-shipping" title="Shipping">
+            <ShippingFields form={form} setForm={setForm} updateFormData={updateFormData} />
+          </EditorCard>
+
+          <EditorCard
+            id="product-section-variations"
+            title="Variants"
+            subtitle="Colours, sizes or styles the customer picks from."
+          >
+            <TabVariations form={form} setForm={setForm} fieldClass={editorFieldClass} />
+          </EditorCard>
+
+          <EditorCard id="product-section-fitment" title="Vehicle fitment" subtitle="Which cars or bikes this fits.">
             <div className="mb-5">
-              <p className="text-sm font-medium text-[#374151]">Store</p>
-              <p className="mt-1 text-xs text-gray-500">
-                Bikes products show only in the app&apos;s Bikes store and only fit bikes.
-              </p>
-              <div className="mt-2 flex gap-2">
+              <span className={editorLabelClass}>Sold in</span>
+              <div className="inline-flex rounded-lg border border-[#d4d4d8] bg-[#f4f4f5] p-0.5" role="radiogroup" aria-label="Sold in">
                 {[
-                  ["car", "Cars"],
-                  ["bike", "Bikes"],
+                  ["car", "Car store"],
+                  ["bike", "Bike store"],
                 ].map(([key, label]) => (
                   <button
                     key={key}
                     type="button"
+                    role="radio"
+                    aria-checked={form.segment === key}
                     onClick={() => setForm((f) => ({ ...f, segment: key }))}
-                    className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium ${
-                      form.segment === key
-                        ? "border-blue-500 bg-blue-50 text-blue-700"
-                        : "border-gray-200 bg-white text-gray-700"
+                    className={`rounded-md px-4 py-1.5 text-[13px] font-medium transition ${
+                      form.segment === key ? "bg-white text-[#303030] shadow-sm" : "text-[#616161] hover:text-[#303030]"
                     }`}
                   >
                     {label}
                   </button>
                 ))}
               </div>
+              <p className={editorHelpClass}>Bike products show only in the app&apos;s bike store and only fit bikes.</p>
             </div>
             <TabVehicleFitment
               segment={form.segment}
@@ -903,437 +1037,211 @@ export function ProductEditor({ mode, productId }) {
                 }));
               }}
             />
-          </section>
+          </EditorCard>
 
-          <section id="product-section-seo" className={cardClass}>
-            <h2 className="mb-4 text-base font-semibold text-gray-900">SEO Settings</h2>
-            <div className="space-y-4">
-              <TabSEO form={form} updateFormData={updateFormData} previewUrl={previewUrl} staticCard />
-            </div>
-          </section>
-
-          <section id="product-section-variations" className={cardClass}>
-            <h2 className="mb-4 text-base font-semibold text-gray-900">Variations</h2>
-            <div className="space-y-4">
-              <TabVariations form={form} setForm={setForm} fieldClass={fieldClass} />
-            </div>
-          </section>
-
-          <section id="product-section-addons" className={cardClass}>
-            <h2 className="mb-4 text-base font-semibold text-gray-900">Recommended products &amp; add-ons</h2>
-            <div className="space-y-4">
-              <TabAddons
-                form={form}
-                setForm={setForm}
-                fieldClass={fieldClass}
-                excludeProductId={isEdit ? productId : ""}
-              />
-            </div>
-          </section>
-
-          <section id="product-section-specifications" className={cardClass}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <h2 className="text-base font-semibold text-gray-900" style={{ margin: 0 }}>Features &amp; Specifications</h2>
+          <EditorCard
+            id="product-section-specifications"
+            title="Specifications"
+            subtitle="Shown as a table on the product page."
+            actions={
               <button
                 type="button"
-                onClick={() => setForm((f) => ({ ...f, specifications: [...(f.specifications || []), { label: "", value: "" }] }))}
-                style={{ padding: "6px 14px", background: "var(--a-solid)", color: "#fff", border: "none", borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
-              >
-                + Add Spec
-              </button>
-            </div>
-            {(!form.specifications || form.specifications.length === 0) ? (
-              <p style={{ fontSize: 13, color: "#9ca3af", margin: 0, textAlign: "center", padding: "16px 0" }}>
-                No specifications added yet. Click &quot;+ Add Spec&quot; to add.
-              </p>
-            ) : null}
-            {(form.specifications || []).map((spec, index) => (
-              <div key={index} style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 10, marginBottom: 10, alignItems: "center" }}>
-                <input
-                  type="text"
-                  placeholder="Label (e.g. Weight)"
-                  value={spec.label}
-                  onChange={(e) => {
-                    const specs = [...(form.specifications || [])];
-                    specs[index] = { ...specs[index], label: e.target.value };
-                    setForm((f) => ({ ...f, specifications: specs }));
-                  }}
-                  className={fieldClass}
-                />
-                <input
-                  type="text"
-                  placeholder="Value (e.g. 300g)"
-                  value={spec.value}
-                  onChange={(e) => {
-                    const specs = [...(form.specifications || [])];
-                    specs[index] = { ...specs[index], value: e.target.value };
-                    setForm((f) => ({ ...f, specifications: specs }));
-                  }}
-                  className={fieldClass}
-                />
-                <button
-                  type="button"
-                  onClick={() => setForm((f) => ({ ...f, specifications: (f.specifications || []).filter((_, i) => i !== index) }))}
-                  style={{ width: 32, height: 32, background: "#fee2e2", border: "none", borderRadius: 6, color: "#dc2626", fontSize: 16, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
-                >
-                  ×
-                </button>
-              </div>
-            ))}
-          </section>
-        </div>
-
-        <aside className="order-first flex w-full shrink-0 flex-col space-y-6 xl:order-none xl:sticky xl:top-[72px] xl:max-h-[calc(100vh-90px)] xl:min-w-[320px] xl:max-w-[380px] xl:self-start xl:overflow-y-auto xl:[scrollbar-width:thin] xl:[scrollbar-color:rgb(156_163_175)_transparent]">
-          <div className={asideCardClass}>
-            <h2 className="mb-4 text-base font-semibold text-gray-900">Save</h2>
-            <div className="space-y-4">
-            {isEdit ? (
-              <p className="text-xs text-gray-500">
-                {autoSaveState === "saving"
-                  ? "Auto-saving..."
-                  : autoSaveState === "saved"
-                    ? "Auto-saved"
-                    : autoSaveState === "paused"
-                      ? "Autosave paused — fix the price shown in red in the Price box"
-                      : autoSaveState === "error"
-                      ? "Autosave failed (you can still click Save Product)"
-                      : "Autosave is on"}
-              </p>
-            ) : null}
-            <p className="text-xs font-medium text-gray-600">Product status</p>
-            <div className="mb-4 flex flex-wrap gap-2">
-              {statusButtons.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setForm((f) => ({ ...f, status: s.id }))}
-                  className={[
-                    "rounded-lg border px-3 py-1.5 text-xs font-semibold transition",
-                    form.status === s.id
-                      ? "border-[#1d6fb8] bg-[#eff6ff] text-[#1d4ed8]"
-                      : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50",
-                  ].join(" ")}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={saving}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--a-solid)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--a-solid-hover)] disabled:opacity-60"
-            >
-              {saving ? (
-                <>
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  Saving…
-                </>
-              ) : saveOk ? (
-                <>
-                  <span className="text-emerald-200">✓</span> Saved
-                </>
-              ) : (
-                "Save Product"
-              )}
-            </button>
-            {isEdit ? (
-              <button
-                type="button"
-                onClick={() => setDeleteOpen(true)}
-                className="mt-4 w-full text-center text-sm font-medium text-red-600 hover:text-red-700 hover:underline"
-              >
-                Delete
-              </button>
-            ) : null}
-            </div>
-          </div>
-
-          {isEdit && productId ? (
-            <ProductSalesPanel productId={productId} asideCardClass={asideCardClass} />
-          ) : null}
-
-          <section className={asideCardClass}>
-            <h2 className="mb-4 text-base font-semibold text-gray-900">Media</h2>
-            <div className="space-y-4">
-              <TabMedia
-                value={form.media.images}
-                onChange={(images) => updateFormData("media", { ...form.media, images })}
-                enableWatermark
-                multiple
-                maxSizeMB={8}
-                maxImageWidth={2400}
-                uploadFolder="products"
-                itemName={form.name || ""}
-                existingImageCount={(form.media.images || []).length}
-                watermarkEnabled={uploadWatermarkEnabled}
-                onWatermarkEnabledChange={setUploadWatermarkEnabled}
-                hideWatermarkToolbar
-                editorUsageContext={mediaEditorContext}
-                videos={form.media.videos || []}
-                onVideosChange={(videos) => updateFormData("media", { ...form.media, videos })}
-                videoUrl={form.media.videoUrl || ""}
-                videoType={form.media.videoType || ""}
-                onVideoChange={({ videoUrl, videoType }) =>
-                  updateFormData("media", { ...form.media, videoUrl, videoType })
+                className="adm-btn adm-btn-sm"
+                onClick={() =>
+                  setForm((f) => ({ ...f, specifications: [...(f.specifications || []), { label: "", value: "" }] }))
                 }
-              />
-            </div>
-          </section>
+              >
+                <Plus aria-hidden className="h-3.5 w-3.5" />
+                Add row
+              </button>
+            }
+          >
+            {(form.specifications || []).length === 0 ? (
+              <p className="py-2 text-sm text-[#616161]">No specifications yet, e.g. Material · ABS plastic.</p>
+            ) : (
+              <div className="space-y-2">
+                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_32px] gap-2 text-xs font-medium text-[#616161]">
+                  <span>Name</span>
+                  <span>Value</span>
+                  <span />
+                </div>
+                {(form.specifications || []).map((spec, index) => (
+                  <div
+                    key={index}
+                    className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_32px] gap-2"
+                  >
+                    <input
+                      type="text"
+                      placeholder="e.g. Weight"
+                      aria-label={`Specification ${index + 1} name`}
+                      value={spec.label}
+                      onChange={(e) =>
+                        setForm((f) => {
+                          const specs = [...(f.specifications || [])];
+                          specs[index] = { ...specs[index], label: e.target.value };
+                          return { ...f, specifications: specs };
+                        })
+                      }
+                      className={editorFieldClass}
+                    />
+                    <input
+                      type="text"
+                      placeholder="e.g. 300 g"
+                      aria-label={`Specification ${index + 1} value`}
+                      value={spec.value}
+                      onChange={(e) =>
+                        setForm((f) => {
+                          const specs = [...(f.specifications || [])];
+                          specs[index] = { ...specs[index], value: e.target.value };
+                          return { ...f, specifications: specs };
+                        })
+                      }
+                      className={editorFieldClass}
+                    />
+                    <button
+                      type="button"
+                      className="adm-icon-btn self-center"
+                      aria-label={`Remove specification ${index + 1}`}
+                      onClick={() =>
+                        setForm((f) => ({
+                          ...f,
+                          specifications: (f.specifications || []).filter((_, i) => i !== index),
+                        }))
+                      }
+                    >
+                      <Trash2 aria-hidden className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </EditorCard>
 
-          <section className={asideCardClass}>
-            <h2 className="mb-4 text-base font-semibold text-gray-900">See it on your car</h2>
+          <EditorCard id="product-section-addons" title="Recommended products, add-ons and features">
+            <TabAddons form={form} setForm={setForm} fieldClass={editorFieldClass} excludeProductId={isEdit ? productId : ""} />
+          </EditorCard>
+
+          <EditorCard id="product-section-oncar" title="See it on your car" subtitle="Photos of this product fitted on a specific car.">
             <OnCarPreviewsEditor
               value={form.onCarPreviews}
               onChange={(rows) => setForm((f) => ({ ...f, onCarPreviews: rows }))}
-              fieldClass={fieldClass}
+              fieldClass={editorFieldClass}
             />
-          </section>
+          </EditorCard>
 
-          <section id="product-section-options" className={asideCardClass}>
-            <h2 className="mb-4 text-base font-semibold text-gray-900">Options</h2>
-            <div className="space-y-4">
-              <TabOptions
-                form={form}
-                setForm={setForm}
-                updateFormData={updateFormData}
-                fieldClass={fieldClass}
-                watermarkEnabled={uploadWatermarkEnabled}
-                onWatermarkEnabledChange={setUploadWatermarkEnabled}
-              />
-              <div className="space-y-4 border-t border-gray-200 pt-6">
-                <TabPricing form={form} updateFormData={updateFormData} />
-              </div>
-            </div>
-          </section>
+          <EditorCard id="product-section-seo" title="Search engine listing" subtitle="How this product shows on Google.">
+            <TabSEO form={form} updateFormData={updateFormData} previewUrl={previewUrl} staticCard />
+          </EditorCard>
+        </div>
 
-          <div className={`${asideCardClass} xl:pb-4`}>
-            <h2 className="mb-4 text-base font-semibold text-gray-900">Organisation</h2>
-            <div className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">Categories</label>
-                <CategoryPicker
-                  options={categories}
-                  value={form.categories}
-                  onChange={(v) => setForm((f) => ({ ...f, categories: v }))}
-                />
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  padding: "16px 0",
-                  borderBottom: "1px solid #f3f4f6",
-                }}
-              >
-                <div>
-                  <p style={{ fontSize: 14, fontWeight: 600, color: "#111827", margin: "0 0 2px" }}>Featured Product</p>
-                  <p style={{ fontSize: 12, color: "#6b7280", margin: 0 }}>Show in Best Sellers section on homepage</p>
-                </div>
-                <label
-                  style={{
-                    position: "relative",
-                    display: "inline-block",
-                    width: 44,
-                    height: 24,
-                    cursor: "pointer",
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={form.featured || false}
-                    onChange={(e) => setForm((f) => ({ ...f, featured: e.target.checked }))}
-                    style={{ display: "none" }}
-                  />
-                  <span
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      background: form.featured ? "#009688" : "#d1d5db",
-                      borderRadius: 99,
-                      transition: "background 0.2s",
-                    }}
-                  />
-                  <span
-                    style={{
-                      position: "absolute",
-                      top: 2,
-                      left: form.featured ? 22 : 2,
-                      width: 20,
-                      height: 20,
-                      background: "#fff",
-                      borderRadius: "50%",
-                      transition: "left 0.2s",
-                      boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
-                    }}
-                  />
-                </label>
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  padding: "16px 0",
-                  borderBottom: "1px solid #f3f4f6",
-                }}
-              >
-                <div>
-                  <p style={{ fontSize: 14, fontWeight: 600, color: "#111827", margin: "0 0 2px" }}>Hot Deal</p>
-                  <p style={{ fontSize: 12, color: "#6b7280", margin: 0 }}>Show in Hot Deals section on homepage</p>
-                </div>
-                <label
-                  style={{
-                    position: "relative",
-                    display: "inline-block",
-                    width: 44,
-                    height: 24,
-                    cursor: "pointer",
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={form.isDeal || false}
-                    onChange={(e) => setForm((f) => ({ ...f, isDeal: e.target.checked }))}
-                    style={{ display: "none" }}
-                  />
-                  <span
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      background: form.isDeal ? "#C41E1E" : "#d1d5db",
-                      borderRadius: 99,
-                      transition: "background 0.2s",
-                    }}
-                  />
-                  <span
-                    style={{
-                      position: "absolute",
-                      top: 2,
-                      left: form.isDeal ? 22 : 2,
-                      width: 20,
-                      height: 20,
-                      background: "#fff",
-                      borderRadius: "50%",
-                      transition: "left 0.2s",
-                      boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
-                    }}
-                  />
-                </label>
-              </div>
-              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
-                <input
-                  type="checkbox"
-                  checked={form.newArrival}
-                  onChange={(e) => setForm((f) => ({ ...f, newArrival: e.target.checked }))}
-                  className="mt-0.5 h-4 w-4 rounded border-gray-300 text-[#1d6fb8] focus:ring-[#1d6fb8]"
-                />
-                <span>
-                  <span className="block text-sm font-semibold text-gray-900">New arrival</span>
-                  <span className="text-xs text-gray-500">Mark as new arrival for 30 days.</span>
-                </span>
-              </label>
-              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
-                <input
-                  type="checkbox"
-                  checked={isBodyKitProduct(form) ? false : form.codEligible !== false && form.codEnabled !== false}
-                  disabled={isBodyKitProduct(form)}
-                  onChange={(e) =>
-                    setForm((f) => ({
-                      ...f,
-                      codEligible: e.target.checked,
-                      codEnabled: e.target.checked,
-                    }))
-                  }
-                  className="mt-0.5 h-4 w-4 rounded border-gray-300 text-[#1d6fb8] focus:ring-[#1d6fb8]"
-                />
-                <span>
-                  <span className="block text-sm font-semibold text-gray-900">Cash on Delivery (COD)</span>
-                  <span className="text-xs text-gray-500">
-                    {isBodyKitProduct(form)
-                      ? "Body kits cannot be sold on COD. Checkout will only offer JazzCash, Meezan, or bank transfer."
-                      : "Allow COD at checkout when this product is in the cart. Turn off for prepaid-only items."}
-                  </span>
-                </span>
-              </label>
-              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
-                <input
-                  type="checkbox"
-                  checked={Boolean(form.isBulky)}
-                  onChange={(e) => setForm((f) => ({ ...f, isBulky: e.target.checked }))}
-                  className="mt-0.5 h-4 w-4 rounded border-gray-300 text-[#1d6fb8] focus:ring-[#1d6fb8]"
-                />
-                <span>
-                  <span className="block text-sm font-semibold text-gray-900">
-                    Bulky item ({formatPkrAmount(bulkyFeePkr())} shipping floor)
-                  </span>
-                  <span className="text-xs text-gray-500">{bulkyItemHelpText()}</span>
-                </span>
-              </label>
-              <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-                <label className="block text-sm font-semibold text-gray-900">Advance payment required</label>
-                <p className="mt-0.5 text-xs text-gray-500">{advancePercentHelpText()}</p>
-                <select
-                  value={String(form.advancePercentRequired || 0)}
-                  onChange={(e) =>
-                    setForm((f) => ({
-                      ...f,
-                      advancePercentRequired: Number(e.target.value) || 0,
-                    }))
-                  }
-                  className="mt-2 h-9 w-full rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-900"
-                >
-                  <option value="0">None</option>
-                  <option value="25">Pay at least 25% advance</option>
-                  <option value="50">Pay at least 50% advance</option>
-                  <option value="75">Pay at least 75% advance</option>
-                  <option value="100">Pay 100% in advance</option>
-                </select>
-              </div>
-            </div>
-          </div>
+        <aside className="min-w-0 space-y-5" aria-label="Product settings">
+          <EditorCard title="Status">
+            <select
+              aria-label="Product status"
+              value={form.status}
+              onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
+              className={editorFieldClass}
+            >
+              {Object.entries(STATUS_META).map(([value, meta]) => (
+                <option key={value} value={value}>
+                  {meta.label}
+                </option>
+              ))}
+            </select>
+            <p className={editorHelpClass}>{statusMeta.help}</p>
+          </EditorCard>
 
-          <section className={asideCardClass}>
-            <h2 className="mb-4 text-base font-semibold text-gray-900">Product Organisation</h2>
-            <div className="space-y-4">
-              <TabOrganisation form={form} setForm={setForm} fieldClass={fieldClass} />
-            </div>
-          </section>
+          <EditorCard title="Product organisation">
+            <TabOrganisation form={form} setForm={setForm} categories={categories} />
+          </EditorCard>
 
-          <div className="mt-auto flex flex-col space-y-6 pb-2">
-            <TabSettings
-              form={form}
-              setForm={setForm}
-              storeUrl={storeBase}
-              displaySlug={displaySlug}
-              asideCardClass={asideCardClass}
+          <EditorCard title="Website placement" bodyClassName="divide-y divide-[#f1f1f1] py-1.5">
+            <SwitchRow
+              label="Best seller"
+              help="Shows in Best Sellers on the home page."
+              checked={Boolean(form.featured)}
+              onChange={(v) => setForm((f) => ({ ...f, featured: v }))}
             />
-          </div>
+            <SwitchRow
+              label="Hot deal"
+              help="Shows in Hot Deals on the home page."
+              checked={Boolean(form.isDeal)}
+              onChange={(v) => setForm((f) => ({ ...f, isDeal: v }))}
+            />
+            <SwitchRow
+              label="New arrival"
+              help="Marked as new for 30 days."
+              checked={Boolean(form.newArrival)}
+              onChange={(v) => setForm((f) => ({ ...f, newArrival: v }))}
+            />
+          </EditorCard>
+
+          <EditorCard title="Checkout" bodyClassName="pt-1.5">
+            <SwitchRow
+              label="Cash on delivery"
+              help={
+                isBodyKitProduct(form)
+                  ? "Body kits can't be sold on COD. Checkout offers JazzCash, Meezan or bank transfer."
+                  : "Turn off for prepaid-only items."
+              }
+              checked={isBodyKitProduct(form) ? false : form.codEligible !== false && form.codEnabled !== false}
+              disabled={isBodyKitProduct(form)}
+              onChange={(v) => setForm((f) => ({ ...f, codEligible: v, codEnabled: v }))}
+            />
+            <div className="border-t border-[#f1f1f1] pt-3">
+              <label htmlFor="p-advance" className={editorLabelClass}>
+                Advance payment
+              </label>
+              <select
+                id="p-advance"
+                value={String(form.advancePercentRequired || 0)}
+                onChange={(e) => setForm((f) => ({ ...f, advancePercentRequired: Number(e.target.value) || 0 }))}
+                className={editorFieldClass}
+              >
+                <option value="0">None</option>
+                <option value="25">At least 25% in advance</option>
+                <option value="50">At least 50% in advance</option>
+                <option value="75">At least 75% in advance</option>
+                <option value="100">Full payment in advance</option>
+              </select>
+              <p className={editorHelpClass}>
+                Paid before we dispatch. On cash on delivery orders the booking advance becomes this share or the usual
+                booking amount, whichever is higher.
+              </p>
+            </div>
+          </EditorCard>
+
+          {isEdit && productId ? <ProductSalesPanel productId={productId} asideCardClass="adm-card p-4" /> : null}
+
+          <TabSettings form={form} setForm={setForm} storeUrl={storeBase} displaySlug={displaySlug} />
         </aside>
+      </div>
+
+      <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#e3e3e3] pt-5">
+        {isEdit ? (
+          <button type="button" onClick={() => setDeleteOpen(true)} className="adm-btn adm-btn-critical">
+            Delete product
+          </button>
+        ) : (
+          <span />
+        )}
+        {saveButton}
       </div>
 
       {deleteOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={() => setDeleteOpen(false)} />
-          <div className="relative z-10 w-full max-w-md rounded-xl border border-[#e5e7eb] bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-semibold text-[#111827]">Delete product?</h3>
-            <p className="mt-2 text-sm text-[#6b7280]">This cannot be undone.</p>
+          <div role="dialog" aria-modal="true" aria-labelledby="delete-product-title" className="adm-card relative z-10 w-full max-w-md p-6 shadow-xl">
+            <h3 id="delete-product-title" className="text-base font-semibold text-[#303030]">
+              Delete {form.name.trim() ? `“${form.name.trim()}”` : "this product"}?
+            </h3>
+            <p className="mt-2 text-sm text-[#616161]">It comes off the website straight away. This can&apos;t be undone.</p>
             <div className="mt-6 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDeleteOpen(false)}
-                className="rounded-lg border border-[#e5e7eb] bg-white px-4 py-2 text-sm font-medium text-[#374151] hover:bg-[#f9fafb]"
-              >
+              <button type="button" onClick={() => setDeleteOpen(false)} className="adm-btn">
                 Cancel
               </button>
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={handleDelete}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
-              >
-                {deleting ? "Deleting…" : "Delete"}
+              <button type="button" disabled={deleting} onClick={handleDelete} className="adm-btn adm-btn-primary !border-red-600 !bg-red-600 hover:!bg-red-700">
+                {deleting ? "Deleting…" : "Delete product"}
               </button>
             </div>
           </div>

@@ -515,7 +515,7 @@ export function EditInvoiceForm() {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="order-1 lg:col-span-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900 lg:sticky lg:top-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900 lg:sticky lg:top-[72px]">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Add products</h2>
             <input
               type="search"

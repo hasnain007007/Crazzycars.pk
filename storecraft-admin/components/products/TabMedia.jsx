@@ -86,6 +86,7 @@ export default function TabMedia({
   watermarkEnabled,
   onWatermarkEnabledChange,
   hideWatermarkToolbar = false,
+  hideHeading = false,
   editorUsageContext,
   itemName = "",
   existingImageCount = 0,
@@ -130,7 +131,8 @@ export default function TabMedia({
   }
 
   return (
-    <div className="flex min-h-[500px] flex-col space-y-6">
+    <div className="flex flex-col space-y-6">
+      {hideHeading ? null : (
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-base font-semibold text-[#111827]">Product Images</h3>
@@ -141,6 +143,7 @@ export default function TabMedia({
         <p className="mt-1 text-sm text-[#6b7280]">{subtitle}</p>
         <p className="mt-1 text-xs text-[#9ca3af]">Drag to reorder thumbnails (use the ↕ handle on hover).</p>
       </div>
+      )}
 
       <ImageUploader
         value={list}
@@ -169,7 +172,7 @@ export default function TabMedia({
             The storefront alt text is “{itemName || "Product name"} – view”. Leave empty to use front, side,
             installed, pack contents, detail by position.
           </p>
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">
             {list.map((img, i) => (
               <li key={img.url || i} className="flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -180,7 +183,7 @@ export default function TabMedia({
                   value={img.label || ""}
                   placeholder={IMAGE_VIEW_DEFAULTS[i] || "detail"}
                   onChange={(e) => onChange(list.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
-                  className="h-9 w-full max-w-xs rounded-md border border-[#d1d5db] px-2 text-sm"
+                  className="h-9 w-full min-w-0 rounded-md border border-[#d1d5db] px-2 text-sm"
                   aria-label={`View label for image ${i + 1}`}
                 />
               </li>

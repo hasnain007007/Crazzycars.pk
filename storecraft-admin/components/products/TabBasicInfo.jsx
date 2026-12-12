@@ -1,5 +1,5 @@
 /**
- * Product editor — Basic Info: name, slug, article, categories, short & long descriptions.
+ * Product editor — title, web address (slug), short & long descriptions.
  */
 "use client";
 
@@ -119,7 +119,6 @@ export function TabBasicInfo({
   form,
   setForm,
   onProductNameChange,
-  categories,
   slugManual = false,
   setSlugManual,
   slugWarning,
@@ -168,8 +167,8 @@ export function TabBasicInfo({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-5">
-        <div className="sm:col-span-3">
+      <div>
+        <div>
           <label className="mb-1.5 block text-sm font-medium text-[#374151]" htmlFor="p-name">
             Product name <span className="text-red-500">*</span>
           </label>
@@ -386,147 +385,11 @@ export function TabBasicInfo({
             ) : null}
           </div>
         </div>
-        <div className="sm:col-span-2">
-          <label htmlFor="articleNo" className="mb-1.5 block text-sm font-medium text-[#374151]">
-            Article No <span style={{ color: "#dc2626" }}>*</span>
-          </label>
-          <input
-            id="articleNo"
-            type="text"
-            value={form.articleNo || ""}
-            onChange={(e) => setForm((f) => ({ ...f, articleNo: e.target.value }))}
-            placeholder="e.g. CG-001"
-            className={fieldClass}
-            style={{
-              borderColor: !form.articleNo?.trim() ? "#dc2626" : "#e5e7eb",
-            }}
-          />
-          {!form.articleNo?.trim() ? (
-            <p
-              style={{
-                fontSize: 11,
-                color: "#dc2626",
-                margin: "4px 0 0",
-              }}
-            >
-              Article No is required
-            </p>
-          ) : null}
-
-          {/* EAN Number */}
-          <div style={{ marginBottom: 16, marginTop: 16 }}>
-            <label
-              style={{
-                display: "block",
-                fontSize: 12,
-                fontWeight: 600,
-                color: "#374151",
-                marginBottom: 6,
-                textTransform: "uppercase",
-                letterSpacing: "0.06em",
-              }}
-            >
-              EAN Number
-              <span
-                style={{
-                  fontSize: 11,
-                  color: "#9ca3af",
-                  fontWeight: 400,
-                  marginLeft: 6,
-                  textTransform: "none",
-                  letterSpacing: 0,
-                }}
-              >
-                (European Article Number - 13 digits)
-              </span>
-            </label>
-            <input
-              type="text"
-              value={form.ean || ""}
-              onChange={(e) => {
-                const val = e.target.value.replace(/\D/g, "");
-                if (val.length <= 13) {
-                  setForm((f) => ({ ...f, ean: val }));
-                }
-              }}
-              placeholder="1234567890123"
-              maxLength={13}
-              style={{
-                width: "100%",
-                padding: "9px 12px",
-                border: "1px solid #e5e7eb",
-                borderRadius: 6,
-                fontSize: 14,
-                color: "#111827",
-                outline: "none",
-                boxSizing: "border-box",
-                background: "#fff",
-                fontFamily: "monospace",
-              }}
-            />
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginTop: 4,
-              }}
-            >
-              <p
-                style={{
-                  fontSize: 11,
-                  color: "#9ca3af",
-                  margin: 0,
-                }}
-              >
-                Used for barcode scanning and product identification
-              </p>
-              <p
-                style={{
-                  fontSize: 11,
-                  color: form.ean?.length === 13 ? "#16a34a" : "#9ca3af",
-                  margin: 0,
-                  fontWeight: form.ean?.length === 13 ? 600 : 400,
-                }}
-              >
-                {form.ean?.length || 0}/13
-              </p>
-            </div>
-            {form.ean && form.ean.length > 0 && form.ean.length !== 13 ? (
-              <p
-                style={{
-                  fontSize: 11,
-                  color: "#f59e0b",
-                  margin: "4px 0 0",
-                }}
-              >
-                EAN should be exactly 13 digits
-              </p>
-            ) : null}
-            {form.ean?.length === 13 ? (
-              <p
-                style={{
-                  fontSize: 11,
-                  color: "#16a34a",
-                  margin: "4px 0 0",
-                  fontWeight: 600,
-                }}
-              >
-                Valid EAN number ✓
-              </p>
-            ) : null}
-          </div>
-        </div>
       </div>
 
       {localSlugWarning || slugWarning ? (
         <p className="text-xs font-medium text-amber-600">{localSlugWarning || slugWarning}</p>
       ) : null}
-
-      <div>
-        <label className="mb-1.5 block text-sm font-medium text-[#374151]">Categories</label>
-        <CategoryPicker options={categories} value={form.categories} onChange={(v) => setForm((f) => ({ ...f, categories: v }))} />
-      </div>
 
       <div>
         <div className="mb-1.5 flex justify-between gap-2">

@@ -1,51 +1,61 @@
 "use client";
 
 import { TagInput } from "@/components/ui/TagInput";
+import { CategoryPicker } from "./TabBasicInfo";
+import { editorFieldClass, editorLabelClass } from "./EditorCard";
 
-export function TabOrganisation({ form, setForm, fieldClass }) {
-  const labelClass = "mb-1.5 block text-sm font-medium text-gray-700";
-
+export function TabOrganisation({ form, setForm, categories }) {
   return (
     <div className="space-y-4">
       <div>
-        <label className={labelClass}>Product Type</label>
+        <span className={editorLabelClass}>Categories</span>
+        <CategoryPicker
+          options={categories}
+          value={form.categories}
+          onChange={(v) => setForm((f) => ({ ...f, categories: v }))}
+        />
+      </div>
+      <div>
+        <label htmlFor="p-type" className={editorLabelClass}>
+          Product type
+        </label>
         <input
+          id="p-type"
           type="text"
           value={form.productType ?? ""}
           onChange={(e) => setForm((f) => ({ ...f, productType: e.target.value }))}
-          placeholder="e.g. Seat Covers, Floor Mats, Steering Covers"
-          className={fieldClass}
+          placeholder="e.g. Seat Covers"
+          className={editorFieldClass}
         />
-        <p className="mt-1 text-xs text-gray-500">Categorize your product type</p>
       </div>
       <div>
-        <label className={labelClass}>Vendor / Brand</label>
+        <label htmlFor="p-vendor" className={editorLabelClass}>
+          Brand
+        </label>
         <input
+          id="p-vendor"
           type="text"
           value={form.vendor ?? ""}
           onChange={(e) => setForm((f) => ({ ...f, vendor: e.target.value }))}
-          placeholder="e.g. Premium Leather, Universal Fit, OEM Style"
-          className={fieldClass}
+          placeholder="e.g. OEM Style"
+          className={editorFieldClass}
         />
-        <p className="mt-1 text-xs text-gray-500">The manufacturer or brand for this product</p>
       </div>
       <div>
-        <label className={labelClass}>Collections</label>
+        <span className={editorLabelClass}>Collections</span>
         <TagInput
           value={Array.isArray(form.collections) ? form.collections : []}
           onChange={(tags) => setForm((f) => ({ ...f, collections: tags }))}
-          placeholder="e.g. Leather, Rubber, Universal Fit"
+          placeholder="e.g. Leather, Universal Fit"
         />
-        <p className="mt-1 text-xs text-gray-500">Group products into collections</p>
       </div>
       <div>
-        <label className={labelClass}>Tags</label>
+        <span className={editorLabelClass}>Tags</span>
         <TagInput
           value={Array.isArray(form.tags) ? form.tags : []}
-          onChange={(tags) => setForm((f) => ({ ...f, tags: tags }))}
-          placeholder="e.g. car accessories, seat covers, floor mats, Crazzycars.pk"
+          onChange={(tags) => setForm((f) => ({ ...f, tags }))}
+          placeholder="e.g. seat covers, floor mats"
         />
-        <p className="mt-1 text-xs text-gray-500">Add tags for search and filtering</p>
       </div>
     </div>
   );

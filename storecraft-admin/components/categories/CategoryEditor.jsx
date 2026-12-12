@@ -624,7 +624,7 @@ export function CategoryEditor({ categoryId = null, initialParentId = "" }) {
         ) : null}
       </div>
 
-      <div style={{ position: "sticky", top: 20, alignSelf: "start", display: "grid", gap: 12 }}>
+      <div style={{ position: "sticky", top: 72, alignSelf: "start", display: "grid", gap: 12 }}>
         <div style={cardStyle}>
           <p style={{ margin: "0 0 8px", fontSize: 12, color: "#6b7280" }}>Status</p>
           <div style={{ display: "flex", gap: 8 }}>

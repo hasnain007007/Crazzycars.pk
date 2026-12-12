@@ -397,7 +397,7 @@ export default function BlogPostEditor({ postId = null }) {
         </div>
       </div>
 
-      <div style={{ position: "sticky", top: 20, alignSelf: "start", display: "grid", gap: 12 }}>
+      <div style={{ position: "sticky", top: 72, alignSelf: "start", display: "grid", gap: 12 }}>
         <div style={card}>
           <h3 style={h3}>Publish Settings</h3>
           <div style={{ display: "flex", gap: 8 }}>

@@ -617,7 +617,7 @@ export function CreateInvoiceForm() {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Catalog first on mobile so products are easy to find; sticky on desktop */}
           <div className="order-1 lg:order-none lg:col-span-5">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900 lg:sticky lg:top-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900 lg:sticky lg:top-[72px]">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Product catalog</h2>

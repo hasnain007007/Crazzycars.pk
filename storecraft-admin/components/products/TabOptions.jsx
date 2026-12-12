@@ -1,20 +1,22 @@
 /**
- * Product editor — compact Options grid (pricing + inventory toggles + status + watermark).
+ * Product editor — Pricing (price, sale, cost, profit, sale dates) and Shipping (weight, bulky, estimate).
  */
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { computeProductSaleState } from "@/lib/productSale";
 import { computeShippingForZone, pickShippingZone } from "@/lib/shippingZoneWeight";
-import { isBodyKitProduct } from "@/lib/codEligibility";
 import { formatAdminPrice } from "@/lib/currency";
 import { validateProductPricing } from "@/lib/productPriceRules";
+import { toDatetimeLocalValue } from "@/lib/datetimeLocal";
+import { bulkyFeePkr, formatPkrAmount, standardFeePkr } from "@/lib/storePolicyDefaults";
+import { editorFieldClass, editorHelpClass, editorLabelClass, SwitchRow } from "./EditorCard";
 
 const WEIGHT_UNIT_OPTIONS = [
-  { value: "g", label: "g (grams)" },
-  { value: "kg", label: "kg (kilograms)" },
-  { value: "lb", label: "lb (pounds)" },
-  { value: "oz", label: "oz (ounces)" },
+  { value: "g", label: "g" },
+  { value: "kg", label: "kg" },
+  { value: "lb", label: "lb" },
+  { value: "oz", label: "oz" },
 ];
 
 function toKg(value, unit) {
@@ -27,16 +29,47 @@ function toKg(value, unit) {
   return n;
 }
 
-export function TabOptions({
-  form,
-  setForm,
-  updateFormData,
-  fieldClass,
-  watermarkEnabled,
-  onWatermarkEnabledChange,
-}) {
-  const [activeZones, setActiveZones] = useState([]);
+function MoneyInput({ id, value, onChange, placeholder = "0", step = "1", invalid = false }) {
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-[#616161]">Rs</span>
+      <input
+        id={id}
+        type="number"
+        inputMode="decimal"
+        min={0}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-invalid={invalid || undefined}
+        className={`${editorFieldClass} pl-9 tabular-nums ${invalid ? "border-red-500 focus:border-red-500" : ""}`}
+      />
+    </div>
+  );
+}
+
+function ReadOnlyFigure({ label, value, tone }) {
+  return (
+    <div>
+      <span className={editorLabelClass}>{label}</span>
+      <div
+        className={`flex h-9 items-center rounded-lg border border-dashed border-[#d4d4d8] bg-[#fafafa] px-3 text-sm tabular-nums ${
+          tone === "bad" ? "text-red-700" : tone === "good" ? "text-emerald-700" : "text-[#616161]"
+        }`}
+      >
+        {value}
+      </div>
+    </div>
+  );
+}
+
+export function PriceFields({ form, updateFormData }) {
   const saleState = useMemo(() => computeProductSaleState(form.pricing), [form.pricing]);
+  const sched = form.pricing?.saleSchedule || { enabled: false, startDate: "", endDate: "" };
+  const setPricing = (patch) => updateFormData("pricing", { ...form.pricing, ...patch });
+  const setSchedule = (patch) => setPricing({ saleSchedule: { ...sched, ...patch } });
+
   const pctOff = useMemo(() => {
     const r = Number(form.pricing.regularPrice);
     const s = saleState.effectiveSalePrice;
@@ -53,18 +86,162 @@ export function TabOptions({
         : Number.isFinite(regular) && regular > 0
           ? regular
           : null;
-    const costRaw = form.pricing.costPerItem;
-    const costEntered = costRaw !== "" && costRaw != null;
-    const cost = Number(costRaw);
-    if (sell == null || !costEntered || !Number.isFinite(cost) || cost < 0) {
-      return { sell: null, cost: null, profit: null, marginPct: null };
+    // A blank cost is stored as 0, so 0 means "not entered" — don't claim a 100% margin.
+    const cost = Number(form.pricing.costPerItem);
+    if (sell == null || !Number.isFinite(cost) || cost <= 0) {
+      return { profit: null, marginPct: null };
     }
     const profit = Math.round((sell - cost) * 100) / 100;
     const marginPct = sell > 0 ? Math.round(((sell - cost) / sell) * 1000) / 10 : null;
-    return { sell, cost, profit, marginPct };
+    return { profit, marginPct };
   }, [form.pricing.regularPrice, form.pricing.costPerItem, saleState.effectiveSalePrice]);
 
-  const baseWeightKg = toKg(form.inventory?.weight, form.inventory?.weightUnit);
+  const priceIssue = (() => {
+    const rp = form.pricing?.regularPrice;
+    if (rp === "" || rp === null || rp === undefined) return "";
+    const sp = form.pricing?.salePrice;
+    const check = validateProductPricing({
+      regularPrice: rp,
+      salePrice: sp === "" || sp === null || sp === undefined ? null : sp,
+    });
+    return check.ok ? "" : check.error;
+  })();
+
+  const tone = marginInfo.profit == null ? undefined : marginInfo.profit < 0 ? "bad" : "good";
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-5">
+        <div>
+          <label htmlFor="p-price" className={editorLabelClass}>
+            Price <span className="text-red-600">*</span>
+          </label>
+          <MoneyInput
+            id="p-price"
+            value={form.pricing.regularPrice}
+            onChange={(v) => setPricing({ regularPrice: v })}
+          />
+        </div>
+        <div>
+          <label htmlFor="p-sale" className={editorLabelClass}>
+            Sale price{" "}
+            {pctOff != null && !priceIssue ? (
+              <span className="font-semibold text-emerald-700">· {pctOff}% off</span>
+            ) : (
+              <span className="font-normal text-[#8a8a8a]">(optional)</span>
+            )}
+          </label>
+          <MoneyInput
+            id="p-sale"
+            value={form.pricing.salePrice}
+            onChange={(v) => setPricing({ salePrice: v })}
+            placeholder="No sale"
+            invalid={Boolean(priceIssue)}
+          />
+        </div>
+        <div>
+          <label htmlFor="p-cost" className={editorLabelClass}>
+            Cost per item
+          </label>
+          <MoneyInput
+            id="p-cost"
+            step="0.01"
+            value={form.pricing.costPerItem}
+            onChange={(v) => setPricing({ costPerItem: v })}
+          />
+        </div>
+        <ReadOnlyFigure
+          label="Profit"
+          tone={tone}
+          value={marginInfo.profit == null ? "—" : formatAdminPrice(marginInfo.profit)}
+        />
+        <ReadOnlyFigure
+          label="Margin"
+          tone={tone}
+          value={marginInfo.marginPct == null ? "—" : `${marginInfo.marginPct}%`}
+        />
+      </div>
+
+      {priceIssue ? (
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+          {priceIssue} Not saved yet — autosave starts again once this is fixed.
+        </p>
+      ) : (
+        <p className={editorHelpClass}>
+          Customers pay the sale price when it is lower than the price. Add what the item costs you to see profit — cost never
+          shows on the website.
+        </p>
+      )}
+
+      <div className="border-t border-[#ebebeb] pt-1">
+        <SwitchRow
+          label="Run the sale between two dates"
+          help="Off: the sale price is used all the time. On: only between the dates below."
+          checked={Boolean(sched.enabled)}
+          onChange={(v) => setSchedule({ enabled: v })}
+        />
+        {sched.enabled ? (
+          <div className="grid gap-4 pb-1 sm:grid-cols-2 xl:max-w-2xl">
+            <div>
+              <label htmlFor="p-sale-start" className={editorLabelClass}>
+                Sale starts
+              </label>
+              <input
+                id="p-sale-start"
+                type="datetime-local"
+                value={
+                  typeof sched.startDate === "string" && sched.startDate.includes("T")
+                    ? sched.startDate
+                    : toDatetimeLocalValue(sched.startDate)
+                }
+                onChange={(e) => setSchedule({ startDate: e.target.value })}
+                className={editorFieldClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="p-sale-end" className={editorLabelClass}>
+                Sale ends
+              </label>
+              <input
+                id="p-sale-end"
+                type="datetime-local"
+                value={
+                  typeof sched.endDate === "string" && sched.endDate.includes("T")
+                    ? sched.endDate
+                    : toDatetimeLocalValue(sched.endDate)
+                }
+                onChange={(e) => setSchedule({ endDate: e.target.value })}
+                className={editorFieldClass}
+              />
+            </div>
+            {saleState.saleBadge ? (
+              <p className="sm:col-span-2">
+                <span
+                  className={`adm-badge ${
+                    saleState.saleBadge === "active"
+                      ? "adm-badge-ok"
+                      : saleState.saleBadge === "scheduled"
+                        ? "adm-badge-info"
+                        : ""
+                  }`}
+                >
+                  {saleState.saleBadge === "active"
+                    ? "Sale running now"
+                    : saleState.saleBadge === "scheduled"
+                      ? "Sale scheduled"
+                      : "Sale ended"}
+                </span>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function ShippingFields({ form, setForm, updateFormData }) {
+  const [activeZones, setActiveZones] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,417 +264,111 @@ export function TabOptions({
     activeZones.find((z) => Array.isArray(z.weightRanges) && z.weightRanges.length) ||
     activeZones[0] ||
     null;
-  const baseWeightRaw = Number(form.inventory?.weight);
-  const hasPositiveBaseWeight = Number.isFinite(baseWeightRaw) && baseWeightRaw > 0;
-  const hasVariants = Array.isArray(form.variants) && form.variants.length > 0;
+  const baseWeightKg = toKg(form.inventory?.weight, form.inventory?.weightUnit);
+  const hasWeight = baseWeightKg > 0;
   const orderTotalPreview = Number(form.pricing?.regularPrice) || 0;
-  const baseOnlyShippingEst =
-    hasPositiveBaseWeight && previewZone
-      ? computeShippingForZone(previewZone, Math.round(baseWeightKg * 1000), orderTotalPreview).shippingCost
-      : null;
+  const estimate = (kg) =>
+    previewZone ? computeShippingForZone(previewZone, Math.round(kg * 1000), orderTotalPreview).shippingCost : null;
 
-  const priceIssue = (() => {
-    const rp = form.pricing?.regularPrice;
-    if (rp === "" || rp === null || rp === undefined) return "";
-    const sp = form.pricing?.salePrice;
-    const check = validateProductPricing({
-      regularPrice: rp,
-      salePrice: sp === "" || sp === null || sp === undefined ? null : sp,
+  // Per-option rows: new-style variants first, then old-style variation options.
+  const rows = [];
+  if (Array.isArray(form.variants) && form.variants.length) {
+    form.variants.forEach((v, i) => {
+      rows.push({
+        key: `v-${i}`,
+        label: (v.combination || []).join(" / ") || `Variant ${i + 1}`,
+        extraKg: toKg(v.additionalShippingWeight, v.weightUnit || "g"),
+      });
     });
-    return check.ok ? "" : check.error;
-  })();
+  } else {
+    (form.variations || []).forEach((v, vi) => {
+      (Array.isArray(v?.options) ? v.options : []).forEach((opt, oi) => {
+        const o = typeof opt === "string" ? { value: opt } : opt || {};
+        rows.push({
+          key: `o-${vi}-${oi}`,
+          label: `${v.name || `Option ${vi + 1}`}: ${o.value || "—"}`,
+          extraKg: toKg(o.additionalShippingWeight, o.shippingWeightUnit || o.weightUnit || "g"),
+        });
+      });
+    });
+  }
+  const withExtra = rows.filter((r) => r.extraKg > 0);
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-xl border border-[#e5e7eb] bg-white p-4 shadow-sm">
-        <h3 className="text-base font-semibold text-[#111827]">Price</h3>
-        <p className="mt-0.5 text-xs text-[#6b7280]">
-          Sell price and cost auto-calculate margin for your reference (cost is admin-only).
-        </p>
-
-        <div className="mt-4">
-          <label className="mb-1 block text-sm font-medium text-[#374151]">
-            Price <span className="text-red-500">*</span>
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div>
+          <label htmlFor="p-weight" className={editorLabelClass}>
+            Weight (packed)
           </label>
-          <div className="relative max-w-md">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-[#6b7280]">
-              Rs
-            </span>
+          <div className="flex gap-2">
             <input
-              type="number"
-              min={0}
-              step="1"
-              value={form.pricing.regularPrice}
-              onChange={(e) => updateFormData("pricing", { ...form.pricing, regularPrice: e.target.value })}
-              className={`${fieldClass} pl-10 text-base font-medium`}
-              placeholder="0"
-            />
-          </div>
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#f3f4f6] px-3 py-1.5 text-xs text-[#374151]">
-            <span className="font-medium text-[#6b7280]">Sale</span>
-            <div className="relative">
-              <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] text-[#9ca3af]">
-                Rs
-              </span>
-              <input
-                type="number"
-                min={0}
-                step="1"
-                value={form.pricing.salePrice}
-                onChange={(e) => updateFormData("pricing", { ...form.pricing, salePrice: e.target.value })}
-                className="w-[7.5rem] rounded-md border border-[#e5e7eb] bg-white py-1 pl-7 pr-2 text-xs tabular-nums outline-none focus:border-[#1d6fb8]"
-                placeholder="Optional"
-                title="Optional sale price — customer pays this when lower than Price"
-              />
-            </div>
-            {pctOff != null && !priceIssue ? (
-              <span className="font-semibold text-emerald-600">{pctOff}% off</span>
-            ) : null}
-          </div>
-
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#f3f4f6] px-3 py-1.5 text-xs text-[#374151]">
-            <span className="font-medium text-[#6b7280]">Cost per item</span>
-            <div className="relative">
-              <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] text-[#9ca3af]">
-                Rs
-              </span>
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                value={form.pricing.costPerItem}
-                onChange={(e) => updateFormData("pricing", { ...form.pricing, costPerItem: e.target.value })}
-                className="w-[7.5rem] rounded-md border border-[#e5e7eb] bg-white py-1 pl-7 pr-2 text-xs tabular-nums outline-none focus:border-[#1d6fb8]"
-                placeholder="0.00"
-              />
-            </div>
-          </div>
-
-          {marginInfo.marginPct != null ? (
-            <div
-              className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold"
-              style={{
-                background: marginInfo.marginPct >= 0 ? "#ecfdf5" : "#fef2f2",
-                color: marginInfo.marginPct >= 0 ? "#047857" : "#b91c1c",
-              }}
-              title="Margin = (Sell price − Cost) ÷ Sell price"
-            >
-              <span>Margin {marginInfo.marginPct}%</span>
-              <span className="opacity-70">·</span>
-              <span>
-                Profit {formatAdminPrice(marginInfo.profit)}
-              </span>
-            </div>
-          ) : (
-            <div className="inline-flex items-center rounded-full bg-[#f3f4f6] px-3 py-1.5 text-xs text-[#9ca3af]">
-              Margin — enter price &amp; cost
-            </div>
-          )}
-        </div>
-
-        {priceIssue ? (
-          <p role="alert" className="mt-2 rounded-md bg-red-50 px-2 py-1.5 text-xs font-medium text-red-700">
-            {priceIssue} Not saved yet — autosave resumes once this is fixed.
-          </p>
-        ) : null}
-
-        {marginInfo.sell != null && marginInfo.cost != null ? (
-          <p className="mt-2 text-[11px] text-[#6b7280]">
-            Sell {formatAdminPrice(marginInfo.sell)}
-            {saleState.effectiveSalePrice != null &&
-            Number(saleState.effectiveSalePrice) < Number(form.pricing.regularPrice)
-              ? " (sale)"
-              : ""}{" "}
-            − Cost {formatAdminPrice(marginInfo.cost)} = Profit {formatAdminPrice(marginInfo.profit)}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#374151]">Quantity</label>
-          <input
-            type="number"
-            min={0}
-            value={form.inventory.quantity}
-            onChange={(e) => updateFormData("inventory", { ...form.inventory, quantity: e.target.value })}
-            className={fieldClass}
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#374151]">Weight</label>
-          <div className="flex min-w-0 items-center gap-2">
-            <input
+              id="p-weight"
               type="number"
               min={0}
               step="any"
               value={form.inventory.weight}
               onChange={(e) => updateFormData("inventory", { ...form.inventory, weight: e.target.value })}
-              className={`${fieldClass} min-w-[60px] flex-1`}
+              className={`${editorFieldClass} min-w-0 flex-1 tabular-nums ${hasWeight ? "" : "border-amber-400"}`}
+              placeholder="0"
             />
-            <select
-              value={form.inventory.weightUnit || "g"}
-              onChange={(e) => updateFormData("inventory", { ...form.inventory, weightUnit: e.target.value })}
-              className={`${fieldClass} h-10 min-w-[7rem] shrink-0 px-2`}
-            >
-              {WEIGHT_UNIT_OPTIONS.map(({ value: u, label }) => (
-                <option key={u} value={u}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            <div className="w-20 shrink-0">
+              <select
+                aria-label="Weight unit"
+                value={form.inventory.weightUnit || "g"}
+                onChange={(e) => updateFormData("inventory", { ...form.inventory, weightUnit: e.target.value })}
+                className={`${editorFieldClass} px-2`}
+              >
+                {WEIGHT_UNIT_OPTIONS.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-        </div>
-        <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-[#e5e7eb] bg-[#f9fafb] px-3 py-2 md:min-h-[2.5rem] md:self-end">
-          <input
-            type="checkbox"
-            checked={form.featured}
-            onChange={(e) => setForm((f) => ({ ...f, featured: e.target.checked }))}
-            className="h-4 w-4 rounded border-[#d1d5db] text-[#1d6fb8] focus:ring-[#1d6fb8]"
-          />
-          <span className="text-sm font-medium text-[#374151]">Featured (Best Sellers)</span>
-        </label>
-        <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-[#e5e7eb] bg-[#f9fafb] px-3 py-2 md:min-h-[2.5rem] md:self-end">
-          <input
-            type="checkbox"
-            checked={Boolean(form.isDeal)}
-            onChange={(e) => setForm((f) => ({ ...f, isDeal: e.target.checked }))}
-            className="h-4 w-4 rounded border-[#d1d5db] text-[#C41E1E] focus:ring-[#C41E1E]"
-          />
-          <span className="text-sm font-medium text-[#374151]">Hot Deal</span>
-        </label>
-        <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-[#e5e7eb] bg-[#f9fafb] px-3 py-2 md:min-h-[2.5rem] md:self-end">
-          <input
-            type="checkbox"
-            checked={form.inventory.trackInventory}
-            onChange={(e) => updateFormData("inventory", { ...form.inventory, trackInventory: e.target.checked })}
-            className="h-4 w-4 rounded border-[#d1d5db] text-[#1d6fb8] focus:ring-[#1d6fb8]"
-          />
-          <span className="text-sm font-medium text-[#374151]">Track inventory</span>
-        </label>
-        <label
-          className="flex cursor-pointer items-center gap-3 rounded-lg border border-[#e5e7eb] bg-[#f9fafb] px-3 py-2 md:min-h-[2.5rem] md:self-end"
-          title="When enabled, customers can still place orders if stock is 0"
-        >
-          <input
-            type="checkbox"
-            checked={form.inventory.allowBackorder === true}
-            onChange={(e) => updateFormData("inventory", { ...form.inventory, allowBackorder: e.target.checked })}
-            className="h-4 w-4 rounded border-[#d1d5db] text-[#1d6fb8] focus:ring-[#1d6fb8]"
-          />
-          <span className="text-sm font-medium text-[#374151]">Allow orders when out of stock</span>
-        </label>
-
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#374151]">
-            Status <span className="text-red-500">*</span>
-          </label>
-          <select
-            value={form.status}
-            onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
-            className={fieldClass}
-          >
-            <option value="active">Active</option>
-            <option value="draft">Draft</option>
-            <option value="inactive">Inactive</option>
-          </select>
-        </div>
-        <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-[#e5e7eb] bg-[#f9fafb] px-3 py-2 md:min-h-[2.5rem] md:self-end">
-          <input
-            type="checkbox"
-            checked={form.newArrival}
-            onChange={(e) => setForm((f) => ({ ...f, newArrival: e.target.checked }))}
-            className="h-4 w-4 rounded border-[#d1d5db] text-[#1d6fb8] focus:ring-[#1d6fb8]"
-          />
-          <span className="text-sm font-medium text-[#374151]">New arrival</span>
-        </label>
-        <label
-          className="flex cursor-pointer items-center gap-3 rounded-lg border border-[#e5e7eb] bg-[#f9fafb] px-3 py-2 md:min-h-[2.5rem] md:self-end"
-          title={
-            isBodyKitProduct(form)
-              ? "Body kits cannot be sold on Cash on Delivery"
-              : "When off, checkout will not offer Cash on Delivery for carts that include this product"
-          }
-        >
-          <input
-            type="checkbox"
-            checked={isBodyKitProduct(form) ? false : form.codEligible !== false && form.codEnabled !== false}
-            disabled={isBodyKitProduct(form)}
-            onChange={(e) =>
-              setForm((f) => ({
-                ...f,
-                codEligible: e.target.checked,
-                codEnabled: e.target.checked,
-              }))
-            }
-            className="h-4 w-4 rounded border-[#d1d5db] text-[#1d6fb8] focus:ring-[#1d6fb8]"
-          />
-          <span className="text-sm font-medium text-[#374151]">
-            {isBodyKitProduct(form) ? "COD off (body kit)" : "COD available"}
-          </span>
-        </label>
-        <div className="md:col-span-2">
-          <label className="mb-1 block text-sm font-medium text-[#374151]">Advance payment</label>
-          <select
-            value={String(form.advancePercentRequired || 0)}
-            onChange={(e) =>
-              setForm((f) => ({ ...f, advancePercentRequired: Number(e.target.value) || 0 }))
-            }
-            className={fieldClass}
-          >
-            <option value="0">None</option>
-            <option value="25">Pay at least 25% advance</option>
-            <option value="50">Pay at least 50% advance</option>
-            <option value="75">Pay at least 75% advance</option>
-            <option value="100">Pay 100% in advance</option>
-          </select>
-        </div>
-        <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-[#e5e7eb] bg-[#f9fafb] px-3 py-2 md:min-h-[2.5rem] md:self-end">
-          <input
-            type="checkbox"
-            checked={Boolean(watermarkEnabled)}
-            onChange={(e) => onWatermarkEnabledChange?.(e.target.checked)}
-            className="h-4 w-4 rounded border-[#d1d5db] text-[#1d6fb8] focus:ring-[#1d6fb8]"
-          />
-          <span className="text-sm font-medium text-[#374151]">Watermark</span>
-        </label>
-      </div>
-
-      <div className="rounded-lg border-2 border-[#e5e7eb] bg-[#fffbeb] p-4 shadow-sm ring-1 ring-amber-100">
-        <p className="text-base font-semibold text-[#111827]">📦 Base Shipping Weight</p>
-        <p className="mt-1 text-xs text-[#6b7280]">Used as the starting weight for every shipping quote (plus each variant’s +Ship column).</p>
-        <div className="mt-3 flex min-w-0 items-center gap-2">
-          <input
-            type="number"
-            min={0}
-            step="any"
-            value={form.inventory.weight}
-            onChange={(e) => updateFormData("inventory", { ...form.inventory, weight: e.target.value })}
-            className={`${fieldClass} min-w-[60px] flex-1`}
-          />
-          <select
-            value={form.inventory.weightUnit || "g"}
-            onChange={(e) => updateFormData("inventory", { ...form.inventory, weightUnit: e.target.value })}
-            className={`${fieldClass} h-10 min-w-[7rem] shrink-0 px-2`}
-          >
-            {WEIGHT_UNIT_OPTIONS.map(({ value: u, label }) => (
-              <option key={u} value={u}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        {!hasPositiveBaseWeight ? (
-          <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
-            ⚠️ Set base weight for shipping calculation
-          </div>
-        ) : null}
-      </div>
-
-      <div className="rounded-lg border border-[#93c5fd] bg-[#eff6ff] p-4">
-        <p className="text-sm font-semibold text-[#1e3a8a]">Shipping calculation preview</p>
-        <p className="mt-1 text-xs text-[#1e40af]/80">
-          Uses your first active zone with weight ranges (same city + weight logic as the storefront).
-        </p>
-        <p className="mt-2 text-sm font-medium text-[#111827]">
-          Base weight: <span className="tabular-nums">{baseWeightKg.toFixed(3)} kg</span>
-        </p>
-        {hasPositiveBaseWeight && hasVariants ? (
-          <div className="mt-3 max-h-64 space-y-2 overflow-y-auto rounded-md border border-[#bfdbfe] bg-white p-2 text-xs text-[#374151]">
-            {(form.variants || []).map((variant, idx) => {
-              const label = (variant.combination || []).join(" / ") || `Variant ${idx + 1}`;
-              const shipW = variant.additionalShippingWeight;
-              const shipU = variant.weightUnit || "g";
-              const sur = variant.shippingPriceSurcharge;
-              const extraKg = toKg(shipW, shipU);
-              const totalKg = baseWeightKg + extraKg;
-              const est = previewZone
-                ? computeShippingForZone(
-                    previewZone,
-                    Math.round(totalKg * 1000),
-                    orderTotalPreview
-                  ).shippingCost
-                : 0;
-              return (
-                <div key={`var-${idx}-${label}`} className="rounded border border-[#e5e7eb] bg-[#f8fafc] px-2 py-2">
-                  <p>
-                    <span className="font-semibold text-[#0f172a]">{label}</span>
-                    <span className="text-[#64748b]">
-                      {" "}
-                      — base + <span className="tabular-nums">{extraKg.toFixed(3)}</span> kg ={" "}
-                      <span className="tabular-nums font-medium text-[#0f172a]">{totalKg.toFixed(3)}</span> kg total
-                    </span>
-                  </p>
-                  <p className="mt-1 font-medium text-[#1d4ed8]">
-                    Estimated shipping:{" "}
-                    {previewZone ? `${formatAdminPrice(est)} (${previewZone.name})` : "Add an active shipping zone with weight ranges"}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        ) : hasPositiveBaseWeight && form.variations?.length ? (
-          <div className="mt-3 max-h-64 space-y-2 overflow-y-auto rounded-md border border-[#bfdbfe] bg-white p-2 text-xs text-[#374151]">
-            {form.variations.flatMap((v, vidx) => {
-              const opts = Array.isArray(v?.options) ? v.options : [];
-              if (!opts.length) return [];
-              return opts.map((opt, oidx) => {
-                const label = typeof opt === "string" ? opt : opt?.value || "Option";
-                const shipW = typeof opt === "string" ? "" : opt?.additionalShippingWeight;
-                const shipU = typeof opt === "string" ? "g" : opt?.shippingWeightUnit || opt?.weightUnit || "g";
-                const sur = typeof opt === "string" ? "" : opt?.shippingPriceSurcharge;
-                const extraKg = toKg(shipW, shipU);
-                const totalKg = baseWeightKg + extraKg;
-                const est = previewZone
-                  ? computeShippingForZone(
-                      previewZone,
-                      Math.round(totalKg * 1000),
-                      orderTotalPreview
-                    ).shippingCost
-                  : 0;
-                return (
-                  <div
-                    key={`${v.name || "v"}-${vidx}-${label}-${oidx}`}
-                    className="rounded border border-[#e5e7eb] bg-[#f8fafc] px-2 py-2"
-                  >
-                    <p>
-                      {v.name || `Variation ${vidx + 1}`} → <span className="font-semibold text-[#0f172a]">{label}</span>
-                      <span className="text-[#64748b]">
-                        {" "}
-                        — base + <span className="tabular-nums">{extraKg.toFixed(3)}</span> kg ={" "}
-                        <span className="tabular-nums font-medium text-[#0f172a]">{totalKg.toFixed(3)}</span> kg
-                      </span>
-                    </p>
-                    <p className="mt-1 font-medium text-[#1d4ed8]">
-                      Estimated shipping:{" "}
-                      {previewZone ? `${formatAdminPrice(est)} (${previewZone.name})` : "Add an active shipping zone with weight ranges"}
-                    </p>
-                  </div>
-                );
-              });
-            })}
-          </div>
-        ) : hasPositiveBaseWeight ? (
-          <div className="mt-3 rounded-md border border-[#bfdbfe] bg-white px-3 py-3 text-sm text-[#374151]">
-            <p className="font-medium text-[#0f172a]">Base weight only (no variants yet)</p>
-            <p className="mt-1 text-xs text-[#64748b]">
-              Example for <span className="tabular-nums">{baseWeightKg.toFixed(3)}</span> kg, no extra ship weight:
-            </p>
-            <p className="mt-2 text-base font-semibold text-[#1d4ed8]">
-              {previewZone
-                ? `≈ ${formatAdminPrice(baseOnlyShippingEst ?? 0)} (${previewZone.name})`
-                : "Configure an active shipping zone to see an estimate."}
-            </p>
-          </div>
-        ) : (
-          <p className="mt-3 rounded-md border border-amber-200 bg-amber-50/80 px-3 py-2 text-sm text-amber-950">
-            Set a base shipping weight above to see estimates. With variants, each row adds its +Ship weight to that base.
+          <p className={hasWeight ? editorHelpClass : "mt-1 text-xs font-medium text-amber-700"}>
+            {hasWeight ? "Used to work out the delivery charge." : "Add a weight so the delivery charge is right."}
           </p>
-        )}
+        </div>
+        <div className="xl:col-span-2">
+          <span className={editorLabelClass}>Delivery charge estimate</span>
+          <div className="flex min-h-9 items-center rounded-lg border border-dashed border-[#d4d4d8] bg-[#fafafa] px-3 py-1.5 text-sm text-[#303030]">
+            {!previewZone
+              ? "Add an active shipping zone to see an estimate."
+              : !hasWeight
+                ? "Enter a weight to see the estimate."
+                : `About ${formatAdminPrice(estimate(baseWeightKg) ?? 0)} for ${baseWeightKg.toFixed(2)} kg (${previewZone.name})`}
+          </div>
+          {previewZone && hasWeight && withExtra.length ? (
+            <details className="mt-2 text-xs text-[#616161]">
+              <summary className="cursor-pointer font-medium text-[#1d6fb8]">
+                {withExtra.length} {withExtra.length === 1 ? "option adds" : "options add"} extra weight
+              </summary>
+              <ul className="mt-2 max-h-56 divide-y divide-[#f1f1f1] overflow-y-auto rounded-lg border border-[#ebebeb] bg-white">
+                {withExtra.map((r) => (
+                  <li key={r.key} className="flex items-center justify-between gap-3 px-3 py-1.5">
+                    <span className="min-w-0 truncate text-[#303030]">{r.label}</span>
+                    <span className="shrink-0 tabular-nums">
+                      {(baseWeightKg + r.extraKg).toFixed(2)} kg · {formatAdminPrice(estimate(baseWeightKg + r.extraKg) ?? 0)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="border-t border-[#ebebeb] pt-1">
+        <SwitchRow
+          label={`Bulky item (${formatPkrAmount(bulkyFeePkr())} minimum delivery charge)`}
+          help={`For splitters, side skirts, spoilers, floor mats, body kits and similar. A cart with a bulky item pays at least ${formatPkrAmount(
+            bulkyFeePkr()
+          )} delivery; other carts at least ${formatPkrAmount(standardFeePkr())}.`}
+          checked={Boolean(form.isBulky)}
+          onChange={(v) => setForm((f) => ({ ...f, isBulky: v }))}
+        />
       </div>
     </div>
   );
