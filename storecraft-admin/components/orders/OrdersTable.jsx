@@ -110,7 +110,7 @@ function ItemsCell({ o, label }) {
   );
 }
 
-function CustomerCell({ r }) {
+function CustomerCell({ r, showCity = true }) {
   const o = r.o;
   const waDigits = String(r.phoneRaw || "").replace(/\D/g, "").replace(/^0/, "92");
   return (
@@ -125,6 +125,12 @@ function CustomerCell({ r }) {
           </span>
         ) : null}
       </span>
+      {/* City under the name: always visible, costs no extra column width */}
+      {showCity && r.place ? (
+        <span className="op-cust-city" title={r.place}>
+          {r.place}
+        </span>
+      ) : null}
       <span className="op-hc-card" role="tooltip" onClick={(e) => e.stopPropagation()}>
         <strong>{r.customer.primary}</strong>
         {r.customer.isGuest ? <span className="op-hc-sub">Guest checkout</span> : o.customerEmail ? <span className="op-hc-sub">{o.customerEmail}</span> : null}
@@ -304,7 +310,8 @@ export function OrdersTable({
           </span>
         );
       case "customer":
-        return <CustomerCell r={r} />;
+        // Skip the line under the name when the separate City column is showing.
+        return <CustomerCell r={r} showCity={!shown.some((c) => c.id === "city")} />;
       case "total":
         return <span className="op-num">{formatMoney(o.total)}</span>;
       case "payment":

@@ -69,3 +69,11 @@ test("orders page: filters live in the URL, '/' focuses search, selection resets
   const filters = read("storecraft-admin/components/orders/OrderFilters.jsx");
   assert.match(filters, /export function searchKind\(/);
 });
+
+test("the customer cell shows the city under the name (no extra column width needed)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../storecraft-admin/components/orders/OrdersTable.jsx", import.meta.url), "utf8");
+  assert.match(src, /showCity && r\.place \? \(\s*<span className="op-cust-city"/);
+  assert.match(src, /showCity=\{!shown\.some\(\(c\) => c\.id === "city"\)\}/, "no duplicate when the City column is on");
+  assert.ok(DEFAULT_COLUMNS.indexOf("customer") >= 0);
+});
