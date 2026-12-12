@@ -15,6 +15,10 @@ import {
 } from "@/lib/vehicleCompatibility";
 import { resolveGenerationFromRow } from "@/lib/fitmentGeneration";
 
+/** Editor-only key for a fitment row (never saved). Kept outside the component so render stays pure. */
+let rowSeq = 0;
+const newRowId = () => `row-${Date.now().toString(36)}-${++rowSeq}`;
+
 const CURRENT_YEAR = new Date().getFullYear();
 const YEAR_MIN = 1990;
 const YEAR_MAX = 2026;
@@ -183,7 +187,9 @@ function SearchableSelect({ value, onChange, options, placeholder, disabled }) {
 export default function TabVehicleFitment({ value, onChange, segment = "car" }) {
   const vc = normalizeVehicleCompatibility(value || emptyVehicleCompatibility());
   const [catalog, setCatalog] = useState({ makes: [], carData: {} });
-  const [catalogLoading, setCatalogLoading] = useState(true);
+  // Which catalog ("car" / "bike") has finished loading; anything else means still loading.
+  const [catalogLoadedFor, setCatalogLoadedFor] = useState(null);
+  const catalogLoading = catalogLoadedFor !== segment;
   const [search, setSearch] = useState("");
   const [catalogSearch, setCatalogSearch] = useState("");
   const [yearFilter, setYearFilter] = useState("");
@@ -193,7 +199,6 @@ export default function TabVehicleFitment({ value, onChange, segment = "car" }) 
 
   useEffect(() => {
     let cancelled = false;
-    setCatalogLoading(true);
     fetch(segment === "bike" ? "/api/bike-catalog" : "/api/car-catalog", { credentials: "include" })
       .then((r) => r.json())
       .then((json) => {
@@ -205,7 +210,7 @@ export default function TabVehicleFitment({ value, onChange, segment = "car" }) 
       })
       .catch(() => {})
       .finally(() => {
-        if (!cancelled) setCatalogLoading(false);
+        if (!cancelled) setCatalogLoadedFor(segment);
       });
     return () => {
       cancelled = true;
@@ -354,7 +359,7 @@ export default function TabVehicleFitment({ value, onChange, segment = "car" }) 
       return;
     }
     const row = {
-      _rowId: `row-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      _rowId: newRowId(),
       make,
       model: modelVal,
       generationId: genId,
@@ -398,7 +403,7 @@ export default function TabVehicleFitment({ value, onChange, segment = "car" }) 
         existing.add(key);
         existingIds.add(genId);
         newRows.push({
-          _rowId: `row-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          _rowId: newRowId(),
           make: preset.make,
           model: modelVal,
           generationId: genId,
@@ -428,7 +433,7 @@ export default function TabVehicleFitment({ value, onChange, segment = "car" }) 
 
     // Blank draft row — kept in editor until make/model filled (save filters empties)
     const row = {
-      _rowId: `row-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      _rowId: newRowId(),
       make: "",
       model: "",
       generationId: null,

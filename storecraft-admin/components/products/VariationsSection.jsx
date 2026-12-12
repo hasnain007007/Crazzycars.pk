@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import toast from "react-hot-toast";
 import { formatAdminPrice } from "@/lib/currency";
 import { TagInput } from "../ui/TagInput";
@@ -350,9 +351,9 @@ export default function VariationsSection({ form, setForm }) {
           {productOptions.length === 0 ? (
             <p style={{ color: "#9ca3af", fontSize: 13, gridColumn: "1 / -1" }}>
               No options found.
-              <a href="/product-options/new" style={{ color: "#009688", marginLeft: 4 }}>
+              <Link href="/product-options/new" style={{ color: "#009688", marginLeft: 4 }}>
                 Add product options first
-              </a>
+              </Link>
             </p>
           ) : (
             productOptions.map((option) => {

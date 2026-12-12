@@ -2,38 +2,36 @@
 
 import { useEffect, useState } from "react";
 
+const NO_NEIGHBORS = Object.freeze({ prev: null, next: null });
+
 /**
  * Fetch neighbors from `/api/.../[id]/neighbors`.
  * @param {string|null|undefined} id
  * @param {string} apiBase e.g. "/api/coupons" → GET `${apiBase}/${id}/neighbors`
  */
 export function useEntityNeighbors(id, apiBase) {
-  const [neighbors, setNeighbors] = useState({ prev: null, next: null });
+  const base = String(apiBase || "").replace(/\/$/, "");
+  const key = id && base ? `${base}/${id}` : null;
+  // Results remember which record they are for, so a stale answer is never shown.
+  const [found, setFound] = useState({ key: null, prev: null, next: null });
 
   useEffect(() => {
+    if (!key) return undefined;
     let cancelled = false;
-    const base = String(apiBase || "").replace(/\/$/, "");
-    if (!id || !base) {
-      setNeighbors({ prev: null, next: null });
-      return undefined;
-    }
     (async () => {
       try {
-        const res = await fetch(`${base}/${id}/neighbors`, { credentials: "include" });
+        const res = await fetch(`${key}/neighbors`, { credentials: "include" });
         const json = await res.json();
         if (cancelled || !res.ok || !json.success) return;
-        setNeighbors({
-          prev: json.prev || json.previous || null,
-          next: json.next || null,
-        });
+        setFound({ key, prev: json.prev || json.previous || null, next: json.next || null });
       } catch {
-        if (!cancelled) setNeighbors({ prev: null, next: null });
+        if (!cancelled) setFound({ key, prev: null, next: null });
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [id, apiBase]);
+  }, [key]);
 
-  return neighbors;
+  return found.key === key && key ? found : NO_NEIGHBORS;
 }

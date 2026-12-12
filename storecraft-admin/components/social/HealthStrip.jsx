@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Clock, Camera, Music2 } from "lucide-react";
 import { COLORS, cardClass, softCardStyle } from "./socialTheme";
 
@@ -31,18 +31,20 @@ function HealthCard({ title, ok, detail, fixHref }) {
 export function HealthStrip({ nextScheduledAt }) {
   const [health, setHealth] = useState(null);
 
-  const load = useCallback(async () => {
-    try {
-      const h = await fetch("/api/social/health", { credentials: "include" }).then((r) => r.json());
-      if (h.success) setHealth(h);
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    fetch("/api/social/health", { credentials: "include" })
+      .then((r) => r.json())
+      .then((h) => {
+        if (!cancelled && h.success) setHealth(h);
+      })
+      .catch(() => {
+        /* ignore */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const fbOk = health?.facebook?.ok !== false && health?.facebook?.connected;
   const igOk = health?.instagram?.ok !== false && health?.instagram?.connected;

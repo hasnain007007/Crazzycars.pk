@@ -32,8 +32,8 @@ const NAV = [
       { href: "/orders", label: "Orders", icon: "cart" },
       { href: "/abandoned-carts", label: "Abandoned carts", icon: "cart" },
       { href: "/invoices", label: "Invoices", icon: "invoice" },
-      { href: "/accounts/receive", label: "Receive payment", icon: "cash" },
-      { href: "/accounts/ledger", label: "Account ledger", icon: "ledger" },
+      // "Receive payment" (/accounts/receive) and "Account ledger" (/accounts/ledger) come back
+      // here once those pages are built; their APIs (/api/receipts, customer ledger) already exist.
       { href: "/customers", label: "Customers", icon: "users" },
       { href: "/coupons", label: "Coupons", icon: "tag" },
     ],

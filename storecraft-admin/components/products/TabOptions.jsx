@@ -64,10 +64,7 @@ export function TabOptions({
     return { sell, cost, profit, marginPct };
   }, [form.pricing.regularPrice, form.pricing.costPerItem, saleState.effectiveSalePrice]);
 
-  const baseWeightKg = useMemo(
-    () => toKg(form.inventory?.weight, form.inventory?.weightUnit),
-    [form.inventory?.weight, form.inventory?.weightUnit]
-  );
+  const baseWeightKg = toKg(form.inventory?.weight, form.inventory?.weightUnit);
 
   useEffect(() => {
     let cancelled = false;

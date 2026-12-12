@@ -26,18 +26,18 @@ export function InvoicePreviewFrame({
   title = "Invoice preview",
 }) {
   const ref = useRef(null);
-  const [ready, setReady] = useState(false);
+  const [loaded, setLoaded] = useState(null);
+  const ready = !!loaded && loaded.invoice === invoice && loaded.storeMeta === storeMeta;
 
   useEffect(() => {
     if (!invoice || !ref.current) return undefined;
-    setReady(false);
 
     const html = buildPreviewHtml(invoice, storeMeta);
     const blob = new Blob([html], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const frame = ref.current;
 
-    const onLoad = () => setReady(true);
+    const onLoad = () => setLoaded({ invoice, storeMeta });
     frame.addEventListener("load", onLoad);
     frame.src = url;
 

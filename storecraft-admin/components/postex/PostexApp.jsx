@@ -74,9 +74,11 @@ function CitySearchSelect({
     return scored.slice(0, 80).map((s) => s.name);
   }, [cities, query]);
 
-  useEffect(() => {
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
     if (!open) setQuery("");
-  }, [open]);
+  }
 
   useEffect(() => {
     function onDoc(e) {

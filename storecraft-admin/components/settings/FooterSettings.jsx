@@ -397,7 +397,11 @@ export function FooterSettings({ settings, setSettings, onSave }) {
     Array.isArray(f.categoriesLinks) && f.categoriesLinks.length > 0 ? f.categoriesLinks : DEFAULT_CATEGORIES_LINKS
   );
 
-  useEffect(() => {
+  // Saved settings arrived or changed: show their link lists (adjusting state during render,
+  // as React recommends, instead of an effect).
+  const [linksFrom, setLinksFrom] = useState([f.shopLinks, f.customerCareLinks, f.categoriesLinks]);
+  if (linksFrom[0] !== f.shopLinks || linksFrom[1] !== f.customerCareLinks || linksFrom[2] !== f.categoriesLinks) {
+    setLinksFrom([f.shopLinks, f.customerCareLinks, f.categoriesLinks]);
     setShopLinks(Array.isArray(f.shopLinks) && f.shopLinks.length > 0 ? f.shopLinks : DEFAULT_SHOP_LINKS);
     setCustomerCareLinks(
       Array.isArray(f.customerCareLinks) && f.customerCareLinks.length > 0 ? f.customerCareLinks : DEFAULT_CUSTOMER_CARE_LINKS
@@ -405,7 +409,7 @@ export function FooterSettings({ settings, setSettings, onSave }) {
     setCategoriesLinks(
       Array.isArray(f.categoriesLinks) && f.categoriesLinks.length > 0 ? f.categoriesLinks : DEFAULT_CATEGORIES_LINKS
     );
-  }, [f.shopLinks, f.customerCareLinks, f.categoriesLinks]);
+  }
 
   const setFooter = (patch) => setSettings({ ...settings, footer: { ...f, ...patch } });
 
