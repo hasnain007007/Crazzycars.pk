@@ -678,7 +678,7 @@ export default function VariationsSection({ form, setForm }) {
                 onClick={applyBulkValues}
                 style={{
                   padding: "5px 12px",
-                  background: "#009688",
+                  background: "var(--a-solid)",
                   color: "#fff",
                   border: "none",
                   borderRadius: 6,

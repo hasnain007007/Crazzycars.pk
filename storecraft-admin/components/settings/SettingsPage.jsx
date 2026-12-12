@@ -34,29 +34,66 @@ import {
   normalizeProductImageWatermark,
 } from "@/lib/productImageWatermark";
 import { WatermarkCssOverlay } from "@/components/ui/WatermarkCssOverlay";
+import { AdminPage, PageHeader } from "@/components/ui/AdminPage";
 
 const TABS = [
   "General",
   "Notifications",
-  "Payments 🇵🇰",
+  "Payments",
   "Appearance",
   "SEO",
   "Email templates",
   "Footer",
-  "Checkout Messages",
+  "Checkout messages",
   "WhatsApp",
-  "Announcement Bar",
-  "Brand Story",
-  "About Page",
-  "Contact Page",
-  "City Pages",
-  "Mega Menu",
-  "Product Badges",
+  "Announcement bar",
+  "Brand story",
+  "About page",
+  "Contact page",
+  "City pages",
+  "Mega menu",
+  "Product badges",
   "Checkout",
   "Homepage",
   "Courier",
-  "Mobile App",
+  "Mobile app",
 ];
+
+/** Short plain-language line under each section title. */
+const TAB_HINTS = [
+  "Shop name, phone, logo, order numbers and other basics.",
+  "Which emails go out for new orders, payments, delivery and low stock.",
+  "Payment rules at checkout and your bank and wallet details.",
+  "The watermark and look of product photos.",
+  "How the website shows up on Google.",
+  "Emails the website sends to customers.",
+  "Links and text at the bottom of every page.",
+  "What customers read after they place an order.",
+  "WhatsApp number, button and ready-made messages.",
+  "The thin bar at the top of the website.",
+  "The story section on the homepage.",
+  "The About us page.",
+  "The Contact us page.",
+  "Pages for each city you deliver to.",
+  "The big menu under the main categories.",
+  "Labels like New or Sale on product photos.",
+  "Guest checkout and whether customers must sign in.",
+  "What shows on the homepage and in which order.",
+  "Courier accounts and booking defaults.",
+  "Settings for the CrazzyCars phone app.",
+];
+
+/** Grouped like Shopify settings so 20 sections are easy to scan. Numbers point into TABS. */
+const TAB_GROUPS = [
+  { label: "Shop", tabs: [0, 2, 18, 16, 7, 1] },
+  { label: "Messages", tabs: [8, 5] },
+  { label: "Website look", tabs: [3, 17, 9, 14, 6, 15] },
+  { label: "Pages and Google", tabs: [4, 11, 12, 10, 13] },
+  { label: "Apps", tabs: [19] },
+];
+
+const tabSlug = (i) => TABS[i].toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
 
 function deepClone(o) {
   return JSON.parse(JSON.stringify(o || {}));
@@ -127,6 +164,19 @@ function buildGeneralSavePayload(general) {
 
 export function SettingsPage() {
   const [tab, setTab] = useState(0);
+  // Open the section named in the address bar (?section=whatsapp) so links and refresh keep your place.
+  useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get("section");
+    const i = want ? TABS.findIndex((_, n) => tabSlug(n) === want) : -1;
+    if (i >= 0) setTab(i);
+  }, []);
+  const pickTab = useCallback((i) => {
+    setTab(i);
+    const url = new URL(window.location.href);
+    url.searchParams.set("section", tabSlug(i));
+    window.history.replaceState(null, "", url);
+    window.scrollTo({ top: 0 });
+  }, []);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [s, setS] = useState(null);
@@ -206,7 +256,7 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={load}
-            className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white hover:bg-[#185f9e]"
+            className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--a-solid-hover)]"
           >
             Retry
           </button>
@@ -285,23 +335,49 @@ export function SettingsPage() {
   const cx = sf.checkoutSuccess || {};
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Settings</h1>
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2 dark:border-slate-700">
-        {TABS.map((label, i) => (
-          <button
-            key={label}
-            type="button"
-            onClick={() => setTab(i)}
-            className={[
-              "rounded-lg px-3 py-2 text-sm font-medium",
-              tab === i ? "bg-[#1d6fb8] text-white" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
-            ].join(" ")}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+    <AdminPage>
+      <PageHeader title="Settings" subtitle="How the shop, website and messages work. Changes go live when you save." />
+      <div className="adm-settings">
+        <nav className="adm-settings-nav" aria-label="Settings sections">
+          <label className="adm-settings-select">
+            <span className="sr-only">Settings section</span>
+            <select className="adm-select" value={tab} onChange={(e) => pickTab(Number(e.target.value))}>
+              {TAB_GROUPS.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.tabs.map((i) => (
+                    <option key={i} value={i}>
+                      {TABS[i]}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <div className="adm-settings-list">
+            {TAB_GROUPS.map((g) => (
+              <div key={g.label}>
+                <p className="adm-settings-group">{g.label}</p>
+                {g.tabs.map((i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-current={tab === i ? "page" : undefined}
+                    onClick={() => pickTab(i)}
+                  >
+                    {TABS[i]}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+        </nav>
+        <div className="adm-settings-body">
+          <header className="adm-settings-head">
+            <h2 className="adm-card-title" style={{ fontSize: 16 }}>
+              {TABS[tab]}
+            </h2>
+            <p className="adm-card-sub">{TAB_HINTS[tab]}</p>
+          </header>
 
       {tab === 0 ? (
         <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
@@ -687,7 +763,7 @@ export function SettingsPage() {
                 },
               })
             }
-            className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white"
+            className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white"
           >
             Save general
           </button>
@@ -715,7 +791,7 @@ export function SettingsPage() {
             value={n.notificationEmail || ""}
             onChange={(v) => setS({ ...s, notifications: { ...n, notificationEmail: v } })}
           />
-          <button type="button" onClick={() => save({ notifications: s.notifications })} className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white">
+          <button type="button" onClick={() => save({ notifications: s.notifications })} className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white">
             Save notifications
           </button>
         </div>
@@ -999,7 +1075,7 @@ export function SettingsPage() {
                 },
               })
             }
-            className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white"
+            className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white"
           >
             Save checkout success page
           </button>
@@ -1132,7 +1208,7 @@ export function SettingsPage() {
                 productImageWatermark: buildProductImageWatermarkSavePayload(),
               })
             }
-            className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white"
+            className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white"
           >
             Save appearance
           </button>
@@ -1256,7 +1332,7 @@ export function SettingsPage() {
                 },
               })
             }
-            className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white"
+            className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white"
           >
             Save checkout messages
           </button>
@@ -1337,7 +1413,9 @@ export function SettingsPage() {
           <MobileAppSettings />
         </div>
       ) : null}
-    </div>
+        </div>
+      </div>
+    </AdminPage>
   );
 }
 
@@ -1472,7 +1550,7 @@ function CourierSettingsTab({ courier, onPatch, onSave }) {
         <button
           type="button"
           onClick={onSave}
-          className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white hover:bg-[#185f9e]"
+          className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--a-solid-hover)]"
         >
           Save Courier Settings
         </button>

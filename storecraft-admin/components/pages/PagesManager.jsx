@@ -427,7 +427,7 @@ export default function PagesManager() {
             }}
             style={{
               padding: "10px 18px",
-              background: "#009688",
+              background: "var(--a-solid)",
               color: "#fff",
               border: "none",
               borderRadius: 8,
@@ -798,7 +798,7 @@ export default function PagesManager() {
             <button type="button" onClick={() => setShowTemplates(true)} style={{ padding: "10px 20px", background: "#fff", border: "1px solid #e5e7eb", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer", color: "#374151" }}>
               Use Template
             </button>
-            <button type="button" onClick={() => setShowForm(true)} style={{ padding: "10px 20px", background: "#009688", color: "#fff", border: "none", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+            <button type="button" onClick={() => setShowForm(true)} style={{ padding: "10px 20px", background: "var(--a-solid)", color: "#fff", border: "none", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
               + New Page
             </button>
           </div>

@@ -152,14 +152,17 @@ export function profitSummary(orders, costByProduct) {
   };
 }
 
-/** Booked sales + order count per Karachi day (non-void for money, all for count). */
+/** Per Karachi day: booked sales and live orders (not cancelled/returned), plus every order placed. */
 export function ordersByDay(orders) {
   const map = new Map();
   for (const o of orders || []) {
     const key = karachiDayKey(new Date(o.createdAt));
-    const row = map.get(key) || { orders: 0, booked: 0 };
+    const row = map.get(key) || { orders: 0, live: 0, booked: 0 };
     row.orders += 1;
-    if (!isVoidOrder(o)) row.booked += orderTotal(o);
+    if (!isVoidOrder(o)) {
+      row.live += 1;
+      row.booked += orderTotal(o);
+    }
     map.set(key, row);
   }
   return map;

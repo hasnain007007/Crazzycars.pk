@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import OrderTimeline from "@/components/orders/OrderTimeline";
+import { OrderJourney } from "./OrderJourney";
 import {
   packingSlipInnerHtml,
   printDocumentShell,
@@ -508,9 +508,9 @@ function ShippingDetailsCard({ order, orderId, onUpdated }) {
                 type="button"
                 disabled={saving}
                 onClick={saveAddress}
-                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-900"
               >
-                {saving ? "Saving…" : "Save Address"}
+                {saving ? "Saving…" : "Save address"}
               </button>
               <button
                 type="button"
@@ -691,7 +691,7 @@ function PaymentInformationSection({ order, orderId, onRefunded, onUpdated, orde
                 style={{
                   padding: "6px 10px",
                   borderRadius: 6,
-                  background: "#C41E1E",
+                  background: "#1f2937",
                   color: "#fff",
                   fontSize: 12,
                   fontWeight: 600,
@@ -1363,7 +1363,7 @@ export function OrderDetail({ orderId }) {
         data = await res.json();
       }
       if (data.success) {
-        setPostexSuccess(`✅ Booked with Postex! Tracking: ${data.trackingNumber}`);
+        setPostexSuccess(`Booked with PostEx. Tracking: ${data.trackingNumber}`);
         setShowPostexForm(false);
         setPostexRebook(false);
         setTrackingNumber(data.trackingNumber || "");
@@ -1529,21 +1529,9 @@ export function OrderDetail({ orderId }) {
             setPostexHandling(courierSettings.defaultHandling || "Normal");
             setShowPostexForm(true);
           }}
-          style={{
-            background: "#C41E1E",
-            color: "#fff",
-            border: "none",
-            borderRadius: 8,
-            padding: "10px 20px",
-            fontWeight: 700,
-            fontSize: 14,
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-          }}
+          className="mt-2 inline-flex h-8 items-center justify-center rounded-lg bg-slate-900 px-3 text-[13px] font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
         >
-          🚀 Book with Postex
+          Book PostEx
         </button>
       ) : (
         <div
@@ -1556,7 +1544,7 @@ export function OrderDetail({ orderId }) {
           }}
         >
           <h4 style={{ margin: "0 0 16px", fontSize: 15, fontWeight: 700, color: "#111" }}>
-            📦 Review Shipment Details
+            Check the shipment details
             {postexRebook ? " (Re-book)" : ""}
           </h4>
 
@@ -1824,7 +1812,7 @@ export function OrderDetail({ orderId }) {
               onClick={handleBookPostex}
               disabled={bookingPostex}
               style={{
-                background: bookingPostex ? "#9CA3AF" : "#C41E1E",
+                background: bookingPostex ? "#9CA3AF" : "#1f2937",
                 color: "#fff",
                 border: "none",
                 borderRadius: 8,
@@ -1835,7 +1823,7 @@ export function OrderDetail({ orderId }) {
                 flex: 1,
               }}
             >
-              {bookingPostex ? "⏳ Booking..." : "✅ Confirm & Book with Postex"}
+              {bookingPostex ? "Booking…" : "Confirm and book PostEx"}
             </button>
           </div>
         </div>
@@ -1853,6 +1841,27 @@ export function OrderDetail({ orderId }) {
           minute: "2-digit",
         })
       : "—";
+
+  const changeStatus = async (newStatus) => {
+    try {
+      const res = await fetch(`/api/orders/${order.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ orderStatus: newStatus }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast.success(`Order marked ${newStatus}`);
+        setOrder(data.order);
+        router.refresh();
+      } else {
+        toast.error(data.error || "Could not update the order");
+      }
+    } catch {
+      toast.error("Could not update the order");
+    }
+  };
 
   return (
     <div className="w-full max-w-none">
@@ -1920,7 +1929,7 @@ export function OrderDetail({ orderId }) {
                     <button
                       type="submit"
                       disabled={savingOrderNumber}
-                      className="rounded-lg bg-[#1d6fb8] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#185a96] disabled:opacity-50"
+                      className="rounded-lg bg-[var(--a-solid)] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#185a96] disabled:opacity-50"
                     >
                       {savingOrderNumber ? "Saving…" : "Save"}
                     </button>
@@ -1957,29 +1966,6 @@ export function OrderDetail({ orderId }) {
                 )}
                 <OrderStatusBadges order={order} />
                 <CustomerConfirmBadge order={order} />
-                <span
-                  className="inline-flex items-center rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-800 dark:bg-violet-900/40 dark:text-violet-200"
-                  title={
-                    order.attribution?.firstTouch?.label
-                      ? `First touch: ${order.attribution.firstTouch.label}${
-                          order.attribution?.lastTouch?.label
-                            ? ` · Last: ${order.attribution.lastTouch.label}`
-                            : ""
-                        }`
-                      : "Traffic origin (where the customer came from)"
-                  }
-                >
-                  Origin: {order.origin && order.origin !== "—" ? order.origin : "Direct"}
-                </span>
-                {order.customerIp ? (
-                  <span
-                    className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                    title={order.customerIpSummary || order.customerIp}
-                  >
-                    {order.customerDevice ? `${order.customerDevice} · ` : ""}
-                    {order.customerIp}
-                  </span>
-                ) : null}
                 <span className="text-sm font-bold text-slate-900 dark:text-white">
                   {formatCurrencyAmount(order, effectiveTotal)}
                 </span>
@@ -2072,30 +2058,30 @@ export function OrderDetail({ orderId }) {
             <button
               type="button"
               onClick={printInvoiceDoc}
-              className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800 shadow-[0_1px_0_rgba(0,0,0,0.05)] hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
-              Print Invoice
+              Print invoice
             </button>
             <button
               type="button"
               onClick={printPackingSlip}
-              className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800 shadow-[0_1px_0_rgba(0,0,0,0.05)] hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
-              Print Packing Slip
+              Packing slip
             </button>
             <button
               type="button"
               onClick={() => setShowInvoicePanel(true)}
-              className="rounded-md bg-[#1d6fb8] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#185f9e]"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800 shadow-[0_1px_0_rgba(0,0,0,0.05)] hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
-              Send Invoice
+              Send invoice
             </button>
             <Link
               href={`/invoices/new?fromOrder=${encodeURIComponent(orderId)}`}
-              className="rounded-md bg-[#1A7A4C] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#15663f]"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800 shadow-[0_1px_0_rgba(0,0,0,0.05)] hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
               title="Create a new sale for this customer with name, phone, and address prefilled"
             >
-              New Order
+              New sale for this customer
             </Link>
             <div className="min-w-[140px] [&_button]:!py-1.5 [&_button]:!text-xs">
               <OrderWhatsAppButton order={order} settings={settings} />
@@ -2103,7 +2089,16 @@ export function OrderDetail({ orderId }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
+        <div className="mb-3">
+          <OrderJourney
+            order={order}
+            onStatusChange={changeStatus}
+            onPrintSlip={printPackingSlip}
+            onUpdated={setOrder}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
           <div className="min-w-0 space-y-3">
             {/* Products first — visible without scrolling past tall meta cards */}
             <OrderItemsEditor
@@ -2138,145 +2133,30 @@ export function OrderDetail({ orderId }) {
           </div>
 
           <div className="min-w-0 space-y-3">
-            <div className="rounded-xl border border-violet-200 bg-violet-50/60 p-3 shadow-sm dark:border-violet-900/50 dark:bg-violet-950/30">
-                <h2 className="text-sm font-semibold text-violet-950 dark:text-violet-100">Origin</h2>
-                <p className="mt-1 text-base font-bold text-violet-900 dark:text-violet-50">
-                  {order.origin && order.origin !== "—" ? order.origin : "Direct"}
-                </p>
-                <dl className="mt-2 space-y-1 text-xs text-violet-900/80 dark:text-violet-200/80">
-                  {order.customerIp ? (
-                    <div className="flex justify-between gap-2">
-                      <dt>IP address</dt>
-                      <dd className="font-medium font-mono tabular-nums">{order.customerIp}</dd>
-                    </div>
-                  ) : (
-                    <div className="flex justify-between gap-2">
-                      <dt>IP address</dt>
-                      <dd className="font-medium text-violet-900/50 dark:text-violet-200/50">
-                        Not captured (older order)
-                      </dd>
-                    </div>
-                  )}
-                  {order.customerDevice ? (
-                    <div className="flex justify-between gap-2">
-                      <dt>Device</dt>
-                      <dd className="font-medium">{order.customerDevice}</dd>
-                    </div>
-                  ) : null}
-                  {order.customerIpGeo?.city ||
-                  order.customerIpGeo?.region ||
-                  order.customerIpGeo?.country ||
-                  order.customerIpGeo?.countryCode ? (
-                    <div className="flex justify-between gap-2">
-                      <dt>IP location</dt>
-                      <dd className="font-medium text-right">
-                        {[
-                          order.customerIpGeo?.city,
-                          order.customerIpGeo?.region,
-                          order.customerIpGeo?.countryCode || order.customerIpGeo?.country,
-                        ]
-                          .filter(Boolean)
-                          .join(", ")}
-                      </dd>
-                    </div>
-                  ) : null}
-                  {order.customerIpGeo?.isp ? (
-                    <div className="flex justify-between gap-2">
-                      <dt>ISP</dt>
-                      <dd className="font-medium truncate text-right" title={order.customerIpGeo.isp}>
-                        {order.customerIpGeo.isp}
-                      </dd>
-                    </div>
-                  ) : null}
-                  {order.attribution?.source ? (
-                    <div className="flex justify-between gap-2 border-t border-violet-200/60 pt-1 dark:border-violet-800/60">
-                      <dt>Source</dt>
-                      <dd className="font-medium">{order.attribution.source}</dd>
-                    </div>
-                  ) : null}
-                  {order.attribution?.medium ? (
-                    <div className="flex justify-between gap-2">
-                      <dt>Medium</dt>
-                      <dd className="font-medium">{order.attribution.medium}</dd>
-                    </div>
-                  ) : null}
-                  {order.attribution?.campaign ? (
-                    <div className="flex justify-between gap-2">
-                      <dt>Campaign</dt>
-                      <dd className="font-medium truncate" title={order.attribution.campaign}>
-                        {order.attribution.campaign}
-                      </dd>
-                    </div>
-                  ) : null}
-                  {order.attribution?.referrerHost ? (
-                    <div className="flex justify-between gap-2">
-                      <dt>Referrer</dt>
-                      <dd className="font-medium">{order.attribution.referrerHost}</dd>
-                    </div>
-                  ) : null}
-                  {order.attribution?.landingPath ? (
-                    <div className="flex justify-between gap-2">
-                      <dt>Landing</dt>
-                      <dd className="font-medium truncate" title={order.attribution.landingPath}>
-                        {order.attribution.landingPath}
-                      </dd>
-                    </div>
-                  ) : null}
-                  {order.attribution?.firstTouch?.label ? (
-                    <div className="flex justify-between gap-2 border-t border-violet-200/60 pt-1 dark:border-violet-800/60">
-                      <dt>First touch</dt>
-                      <dd className="font-medium text-right">{order.attribution.firstTouch.label}</dd>
-                    </div>
-                  ) : null}
-                  {order.attribution?.lastTouch?.label ? (
-                    <div className="flex justify-between gap-2">
-                      <dt>Last touch</dt>
-                      <dd className="font-medium text-right">{order.attribution.lastTouch.label}</dd>
-                    </div>
-                  ) : null}
-                </dl>
-              </div>
-            <OrderStatusCard order={order} onUpdated={setOrder} />
-            <PaymentStatusCard order={order} onUpdated={setOrder} orderTotalOverride={effectiveTotal} />
-
-            <PaymentInformationSection
-              order={order}
-              orderId={orderId}
-              onRefunded={load}
-              onUpdated={setOrder}
-              orderTotal={effectiveTotal}
-            />
-
-            <CustomerOrderHistory orderId={orderId} />
-
-            <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-                <span aria-hidden>📦</span>
-                Shipping &amp; Tracking
-              </h2>
+            <div
+              id="order-shipping"
+              className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-shadow dark:border-slate-700 dark:bg-slate-900"
+            >
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Courier and tracking</h2>
 
               {!hasTracking ? (
                 <div className="mt-2 space-y-3">
-                  <div
-                    className="rounded-lg border border-slate-200 p-3 dark:border-slate-600"
-                    style={{ background: "#FAFAFA" }}
-                  >
-                    <p className="text-sm font-bold text-slate-900 dark:text-white">📦 Book Postex Shipment</p>
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      PostEx only — does not use Run Courier / Leopard / TCS / Trax.
+                  <p className="m-0 text-xs text-slate-500 dark:text-slate-400">
+                    {["shipped", "delivered", "returned"].includes(String(order.orderStatus || "").toLowerCase())
+                      ? "Marked as sent, but no tracking number is saved. Book it here or add the number below."
+                      : "Not booked yet. Pick one courier."}
+                  </p>
+                  <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                    <p className="m-0 text-[13px] font-semibold text-slate-900 dark:text-white">PostEx</p>
+                    <p className="mt-0.5 mb-0 text-xs text-slate-500 dark:text-slate-400">
+                      Books PostEx only.
                     </p>
                     {postexBookingSection}
                   </div>
-                  <div
-                    className="rounded-lg border border-emerald-200 p-3 dark:border-emerald-900/40"
-                    style={{ background: "#F0FDF4" }}
-                  >
-                    <p className="text-sm font-bold text-emerald-900 dark:text-emerald-100">
-                      🚚 Book with Leopards
-                    </p>
-                    <p className="mt-1 text-xs text-emerald-800/80 dark:text-emerald-200/80">
-                      Books Leopards by default (via Run Courier). Will not book PostEx unless you
-                      tick that option inside the form.
+                  <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                    <p className="m-0 text-[13px] font-semibold text-slate-900 dark:text-white">Leopards</p>
+                    <p className="mt-0.5 mb-0 text-xs text-slate-500 dark:text-slate-400">
+                      Books Leopards through Run Courier.
                     </p>
                     {!showRunCourierForm ? (
                       <button
@@ -2286,22 +2166,9 @@ export function OrderDetail({ orderId }) {
                           setShowRunCourierForm(true);
                           setShowPostexForm(false);
                         }}
-                        style={{
-                          marginTop: 10,
-                          background: "#059669",
-                          color: "#fff",
-                          border: "none",
-                          borderRadius: 8,
-                          padding: "10px 20px",
-                          fontWeight: 700,
-                          fontSize: 14,
-                          cursor: "pointer",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 8,
-                        }}
+                        className="mt-2 inline-flex h-8 items-center justify-center rounded-lg bg-slate-900 px-3 text-[13px] font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
                       >
-                        🚚 Book with Leopards
+                        Book Leopards
                       </button>
                     ) : (
                       <RunCourierBookingPanel
@@ -2333,13 +2200,13 @@ export function OrderDetail({ orderId }) {
                 </div>
               ) : (
                 <div className="mt-3 space-y-3 text-sm">
-                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-emerald-900 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-100">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-slate-800 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-100">
                     <p className="font-semibold">
-                      ✓ {order.courier || trackingCarrier || (order.runCourierApi ? "Leopards" : "Postex")} —{" "}
+                      {order.courier || trackingCarrier || (order.runCourierApi ? "Leopards" : "Postex")} —{" "}
                       {order.trackingNumber || order.tracking?.number || trackingNumber}
                     </p>
                     {Array.isArray(order.previousTrackings) && order.previousTrackings.length > 0 ? (
-                      <div className="mt-2 rounded-md border border-emerald-200/80 bg-white/60 px-2 py-1.5 text-xs text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100">
+                      <div className="mt-2 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                         <p className="font-semibold">Previous tracking ID(s)</p>
                         <ul className="mt-1 space-y-0.5">
                           {order.previousTrackings.map((row) => (
@@ -2448,7 +2315,7 @@ export function OrderDetail({ orderId }) {
                       rel="noreferrer"
                       className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#1d6fb8] hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800"
                     >
-                      Track shipment →
+                      Track parcel
                     </a>
                     {(hasLabel || order.hasPostexLabel || order.hasRunCourierLabel) ? (
                       <>
@@ -2456,7 +2323,7 @@ export function OrderDetail({ orderId }) {
                           <button
                             type="button"
                             onClick={printRunCourierLabel}
-                            className="rounded-md border border-emerald-600 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-500 dark:bg-slate-800 dark:text-emerald-300"
+                            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                           >
                             Print Label
                           </button>
@@ -2481,7 +2348,7 @@ export function OrderDetail({ orderId }) {
                     <button
                       type="button"
                       onClick={sendTrackingWhatsApp}
-                      className="rounded-md bg-[#25D366] px-2.5 py-1 text-xs font-semibold text-white"
+                      className="rounded-md bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900"
                     >
                       Send tracking to customer
                     </button>
@@ -2502,9 +2369,9 @@ export function OrderDetail({ orderId }) {
                           setPostexError("");
                         }
                       }}
-                      className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                      className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                     >
-                      Re-book Postex
+                      Re-book PostEx
                     </button>
                     <button
                       type="button"
@@ -2519,7 +2386,7 @@ export function OrderDetail({ orderId }) {
                           setShowPostexForm(false);
                         }
                       }}
-                      className="rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
+                      className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                     >
                       Re-book Leopards
                     </button>
@@ -2590,9 +2457,9 @@ export function OrderDetail({ orderId }) {
                     type="button"
                     disabled={trackingSaving}
                     onClick={saveTracking}
-                    className="w-full rounded-lg bg-[#1d6fb8] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#185f9e] disabled:opacity-60"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                   >
-                    {trackingSaving ? "Saving..." : "Save Tracking"}
+                    {trackingSaving ? "Saving…" : "Save tracking"}
                   </button>
                   {hasTracking ? (
                     <button
@@ -2608,29 +2475,119 @@ export function OrderDetail({ orderId }) {
               </div>
             </div>
 
-            <OrderTimeline
-              order={order}
-              onStatusChange={async (newStatus) => {
-                try {
-                  const res = await fetch(`/api/orders/${order.id}`, {
-                    method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                    credentials: "include",
-                    body: JSON.stringify({ orderStatus: newStatus }),
-                  });
-                  const data = await res.json();
-                  if (data.success) {
-                    toast.success(`Order status updated to ${newStatus}`);
-                    setOrder(data.order);
-                    router.refresh();
-                  } else {
-                    toast.error(data.error || "Failed to update status");
-                  }
-                } catch {
-                  toast.error("Failed to update status");
-                }
-              }}
-            />
+            <OrderStatusCard order={order} onUpdated={setOrder} />
+            <div id="order-payment" className="scroll-mt-20 space-y-3 rounded-xl transition-shadow">
+              <PaymentStatusCard order={order} onUpdated={setOrder} orderTotalOverride={effectiveTotal} />
+
+              <PaymentInformationSection
+                order={order}
+                orderId={orderId}
+                onRefunded={load}
+                onUpdated={setOrder}
+                orderTotal={effectiveTotal}
+              />
+            </div>
+
+            <CustomerOrderHistory orderId={orderId} />
+
+            <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Where they came from</h2>
+                <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
+                  {order.origin && order.origin !== "—" ? order.origin : "Direct"}
+                </p>
+                <dl className="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                  {order.customerIp ? (
+                    <div className="flex justify-between gap-2">
+                      <dt>IP address</dt>
+                      <dd className="font-medium font-mono tabular-nums">{order.customerIp}</dd>
+                    </div>
+                  ) : (
+                    <div className="flex justify-between gap-2">
+                      <dt>IP address</dt>
+                      <dd className="font-medium text-slate-400 dark:text-slate-500">
+                        Not captured (older order)
+                      </dd>
+                    </div>
+                  )}
+                  {order.customerDevice ? (
+                    <div className="flex justify-between gap-2">
+                      <dt>Device</dt>
+                      <dd className="font-medium">{order.customerDevice}</dd>
+                    </div>
+                  ) : null}
+                  {order.customerIpGeo?.city ||
+                  order.customerIpGeo?.region ||
+                  order.customerIpGeo?.country ||
+                  order.customerIpGeo?.countryCode ? (
+                    <div className="flex justify-between gap-2">
+                      <dt>IP location</dt>
+                      <dd className="font-medium text-right">
+                        {[
+                          order.customerIpGeo?.city,
+                          order.customerIpGeo?.region,
+                          order.customerIpGeo?.countryCode || order.customerIpGeo?.country,
+                        ]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </dd>
+                    </div>
+                  ) : null}
+                  {order.customerIpGeo?.isp ? (
+                    <div className="flex justify-between gap-2">
+                      <dt>ISP</dt>
+                      <dd className="font-medium truncate text-right" title={order.customerIpGeo.isp}>
+                        {order.customerIpGeo.isp}
+                      </dd>
+                    </div>
+                  ) : null}
+                  {order.attribution?.source ? (
+                    <div className="flex justify-between gap-2 border-t border-slate-100 pt-1 dark:border-slate-800">
+                      <dt>Source</dt>
+                      <dd className="font-medium">{order.attribution.source}</dd>
+                    </div>
+                  ) : null}
+                  {order.attribution?.medium ? (
+                    <div className="flex justify-between gap-2">
+                      <dt>Medium</dt>
+                      <dd className="font-medium">{order.attribution.medium}</dd>
+                    </div>
+                  ) : null}
+                  {order.attribution?.campaign ? (
+                    <div className="flex justify-between gap-2">
+                      <dt>Campaign</dt>
+                      <dd className="font-medium truncate" title={order.attribution.campaign}>
+                        {order.attribution.campaign}
+                      </dd>
+                    </div>
+                  ) : null}
+                  {order.attribution?.referrerHost ? (
+                    <div className="flex justify-between gap-2">
+                      <dt>Referrer</dt>
+                      <dd className="font-medium">{order.attribution.referrerHost}</dd>
+                    </div>
+                  ) : null}
+                  {order.attribution?.landingPath ? (
+                    <div className="flex justify-between gap-2">
+                      <dt>Landing</dt>
+                      <dd className="font-medium truncate" title={order.attribution.landingPath}>
+                        {order.attribution.landingPath}
+                      </dd>
+                    </div>
+                  ) : null}
+                  {order.attribution?.firstTouch?.label ? (
+                    <div className="flex justify-between gap-2 border-t border-slate-100 pt-1 dark:border-slate-800">
+                      <dt>First touch</dt>
+                      <dd className="font-medium text-right">{order.attribution.firstTouch.label}</dd>
+                    </div>
+                  ) : null}
+                  {order.attribution?.lastTouch?.label ? (
+                    <div className="flex justify-between gap-2">
+                      <dt>Last touch</dt>
+                      <dd className="font-medium text-right">{order.attribution.lastTouch.label}</dd>
+                    </div>
+                  ) : null}
+                </dl>
+              </div>
           </div>
         </div>
       </div>

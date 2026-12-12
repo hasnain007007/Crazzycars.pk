@@ -10,43 +10,46 @@ import { getAdminSettings } from "@/lib/adminSettingsCache";
 
 const NAV = [
   {
-    label: "MAIN",
-    items: [{ href: "/dashboard", label: "Dashboard", icon: "home" }],
+    label: "Main",
+    items: [
+      { href: "/dashboard", label: "Dashboard", icon: "home" },
+      { href: "/live", label: "Live view", icon: "globe" },
+    ],
   },
   {
-    label: "CATALOG",
+    label: "Catalog",
     items: [
       { href: "/catalog/categories", label: "Categories", icon: "folder" },
-      { href: "/car-catalog", label: "Car Catalog", icon: "car" },
+      { href: "/car-catalog", label: "Car catalog", icon: "car" },
       { href: "/catalog/products", label: "Products", icon: "cube" },
-      { href: "/product-options", label: "Product Options", icon: "sliders" },
+      { href: "/product-options", label: "Product options", icon: "sliders" },
       { href: "/reviews", label: "Reviews", icon: "star" },
     ],
   },
   {
-    label: "SALES",
+    label: "Sales",
     items: [
       { href: "/orders", label: "Orders", icon: "cart" },
-      { href: "/abandoned-carts", label: "Abandoned Carts", icon: "cart" },
+      { href: "/abandoned-carts", label: "Abandoned carts", icon: "cart" },
       { href: "/invoices", label: "Invoices", icon: "invoice" },
-      { href: "/accounts/receive", label: "Receiving", icon: "cash" },
-      { href: "/accounts/ledger", label: "Account Ledger", icon: "ledger" },
+      { href: "/accounts/receive", label: "Receive payment", icon: "cash" },
+      { href: "/accounts/ledger", label: "Account ledger", icon: "ledger" },
       { href: "/customers", label: "Customers", icon: "users" },
       { href: "/coupons", label: "Coupons", icon: "tag" },
     ],
   },
   {
-    label: "CONTENT",
+    label: "Content",
     items: [
       { href: "/blog-manager", label: "Blog", icon: "doc" },
       { href: "/pages", label: "Pages", icon: "page" },
-      { href: "/featured-media", label: "Featured Media", icon: "playCircle" },
+      { href: "/featured-media", label: "Featured media", icon: "playCircle" },
       { href: "/banners", label: "Banners", icon: "image" },
-      { href: "/social", label: "Social Posts", icon: "image" },
+      { href: "/social", label: "Social posts", icon: "image" },
     ],
   },
   {
-    label: "STORE",
+    label: "Store",
     items: [
       { href: "/shipping", label: "Shipping", icon: "shippingEmoji" },
       { href: "/postex", label: "PostEx", icon: "truck" },
@@ -55,19 +58,19 @@ const NAV = [
     ],
   },
   {
-    label: "REPORTS",
+    label: "Reports",
     items: [
       { href: "/finance", label: "Finance", icon: "cash" },
-      { href: "/reports/stock", label: "Stock Report", icon: "chartBar" },
-      { href: "/reports/sales", label: "Sales Report", icon: "chartLine" },
+      { href: "/reports/stock", label: "Stock report", icon: "chartBar" },
+      { href: "/reports/sales", label: "Sales report", icon: "chartLine" },
     ],
   },
   {
-    label: "SYSTEM",
+    label: "System",
     items: [
       { href: "/users", label: "Users", icon: "shield" },
-      { href: "/activity-log", label: "Activity Log", icon: "clock" },
-      { href: "/website-check", label: "Website Check", icon: "check" },
+      { href: "/activity-log", label: "Activity log", icon: "clock" },
+      { href: "/website-check", label: "Website check", icon: "check" },
       { href: "/settings", label: "Settings", icon: "cog" },
     ],
   },
@@ -91,6 +94,12 @@ function Icon({ name }) {
       return (
         <svg {...svgProps} strokeWidth={1.5} stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+        </svg>
+      );
+    case "globe":
+      return (
+        <svg {...svgProps} strokeWidth={1.5} stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" />
         </svg>
       );
     case "folder":
@@ -282,6 +291,8 @@ export function Sidebar({ mobileOpen, onClose }) {
   const [stockAlertTotal, setStockAlertTotal] = useState(0);
   /** Abandoned carts with a phone that nobody has messaged yet (sidebar badge). */
   const [cartFollowUps, setCartFollowUps] = useState(0);
+  /** Orders waiting on us: customer to confirm + ready to send (sidebar badge, like Shopify). */
+  const [ordersToAct, setOrdersToAct] = useState({ total: 0, toConfirm: 0, toShip: 0 });
   const [storeSettings, setStoreSettings] = useState(null);
   const [settingsLoading, setSettingsLoading] = useState(true);
 
@@ -332,6 +343,21 @@ export function Sidebar({ mobileOpen, onClose }) {
         /* ignore */
       }
     }
+    async function pollOrders() {
+      try {
+        const res = await fetch("/api/orders/badge", { credentials: "include" });
+        const json = await res.json();
+        if (!cancelled && json.success) {
+          setOrdersToAct({
+            total: Number(json.total) || 0,
+            toConfirm: Number(json.toConfirm) || 0,
+            toShip: Number(json.toShip) || 0,
+          });
+        }
+      } catch {
+        /* ignore */
+      }
+    }
     async function pollCarts() {
       try {
         const res = await fetch("/api/abandoned-carts/count", { credentials: "include" });
@@ -343,9 +369,11 @@ export function Sidebar({ mobileOpen, onClose }) {
     }
     poll();
     pollCarts();
+    pollOrders();
     const t = setInterval(() => {
       poll();
       pollCarts();
+      pollOrders();
     }, 5 * 60 * 1000);
     return () => {
       cancelled = true;
@@ -364,7 +392,7 @@ export function Sidebar({ mobileOpen, onClose }) {
     <aside
       style={{ width: 220 }}
       className={[
-        "fixed left-0 top-0 z-40 flex h-screen h-[100dvh] w-[220px] flex-col border-r border-[#e5e7eb] bg-[#ffffff] transition-transform print:hidden dark:border-slate-800 dark:bg-slate-900",
+        "fixed left-0 top-0 z-40 flex h-screen h-[100dvh] w-[220px] flex-col border-r border-[#e3e3e3] bg-[#f4f4f5] transition-transform print:hidden dark:border-[#2e3033] dark:bg-[#161718]",
         mobileOpen ? "translate-x-0" : "-translate-x-full",
         "md:translate-x-0",
       ].join(" ")}
@@ -383,7 +411,7 @@ export function Sidebar({ mobileOpen, onClose }) {
             style={{ maxHeight: 36, maxWidth: 36, width: "auto", height: "auto", objectFit: "contain" }}
           />
         ) : (
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1d6fb8] text-xs font-bold text-white">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--a-solid)] text-xs font-bold text-white">
             CC
           </div>
         )}
@@ -397,8 +425,8 @@ export function Sidebar({ mobileOpen, onClose }) {
 
       <nav className="flex-1 overflow-y-auto px-2 py-3">
         {NAV.map((section) => (
-          <div key={section.label} className="mb-4">
-            <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#9ca3af]">
+          <div key={section.label} className="mb-3">
+            <p className="px-2 pb-1 text-[11.5px] font-semibold text-[#8a8a8a] dark:text-slate-500">
               {section.label}
             </p>
             <ul className="space-y-0.5">
@@ -410,10 +438,10 @@ export function Sidebar({ mobileOpen, onClose }) {
                       href={item.href}
                       onClick={() => onClose()}
                       className={[
-                        "flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium transition",
+                        "flex items-center gap-2 rounded-lg px-2 py-[7px] text-[13px] font-medium transition-colors [&_svg]:h-[18px] [&_svg]:w-[18px]",
                         active
-                          ? "bg-[#eff6ff] text-[#1d4ed8] dark:bg-blue-500/15 dark:text-blue-400"
-                          : "text-[#374151] hover:bg-[#f9fafb] dark:text-slate-300 dark:hover:bg-slate-800",
+                          ? "bg-white font-semibold text-[#111] shadow-[0_1px_0_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.06)] dark:bg-[#2a2c2f] dark:text-white dark:shadow-none [&_svg]:text-[#111] dark:[&_svg]:text-white"
+                          : "text-[#303030] hover:bg-black/[0.045] dark:text-slate-300 dark:hover:bg-slate-800/70 [&_svg]:text-[#5c5f62] dark:[&_svg]:text-slate-400",
                       ].join(" ")}
                     >
                       <Icon name={item.icon} />
@@ -425,9 +453,17 @@ export function Sidebar({ mobileOpen, onClose }) {
                           aria-hidden
                         />
                       ) : null}
+                      {item.href === "/orders" && ordersToAct.total > 0 ? (
+                        <span
+                          className="ml-auto inline-flex min-w-[20px] shrink-0 items-center justify-center rounded-md bg-black/[0.07] px-1.5 text-[11px] font-semibold leading-5 text-[#303030] tabular-nums dark:bg-white/10 dark:text-slate-200"
+                          title={`${ordersToAct.toConfirm} to confirm, ${ordersToAct.toShip} ready to send`}
+                        >
+                          {ordersToAct.total > 99 ? "99+" : ordersToAct.total}
+                        </span>
+                      ) : null}
                       {item.href === "/abandoned-carts" && cartFollowUps > 0 ? (
                         <span
-                          className="ml-auto inline-flex min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#25D366] px-1.5 text-[10px] font-bold leading-5 text-white"
+                          className="ml-auto inline-flex min-w-[20px] shrink-0 items-center justify-center rounded-md bg-black/[0.07] px-1.5 text-[11px] font-semibold leading-5 text-[#303030] tabular-nums dark:bg-white/10 dark:text-slate-200"
                           title={`${cartFollowUps} abandoned cart${cartFollowUps === 1 ? "" : "s"} with a phone to follow up on WhatsApp`}
                         >
                           {cartFollowUps > 99 ? "99+" : cartFollowUps}
@@ -442,16 +478,35 @@ export function Sidebar({ mobileOpen, onClose }) {
         ))}
       </nav>
 
-      <div className="shrink-0 border-t border-[#e5e7eb] p-3 dark:border-slate-800">
-        <div className="rounded-lg bg-[#f9fafb] px-2 py-2 dark:bg-slate-800/80">
-          <p className="truncate text-sm font-medium text-[#111827] dark:text-white">{displayName}</p>
-          <p className="truncate text-xs text-[#6b7280] dark:text-slate-400">{displayRole}</p>
+      <div className="shrink-0 border-t border-[#e3e3e3] p-2 dark:border-slate-800">
+        <div className="flex items-center gap-2 rounded-lg px-2 py-1.5">
+          <span
+            aria-hidden
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--a-solid)] text-[11px] font-semibold text-white"
+          >
+            {String(displayName || "")
+              .trim()
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((w) => w[0]?.toUpperCase() || "")
+              .join("")}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="m-0 truncate text-[13px] font-medium text-[#111827] dark:text-white">{displayName}</p>
+            <p className="m-0 truncate text-[11.5px] text-[#6b7280] dark:text-slate-400">{displayRole}</p>
+          </div>
           <button
             type="button"
             onClick={logout}
-            className="mt-2 w-full rounded-md border border-[#e5e7eb] bg-white px-2 py-1.5 text-xs font-medium text-[#374151] hover:bg-[#f9fafb] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            title="Log out"
+            aria-label="Log out"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#5c5f62] hover:bg-black/[0.06] hover:text-[#111] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
           >
-            Log out
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
           </button>
         </div>
       </div>

@@ -4,28 +4,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { CsvImportExportBar } from "@/components/ui/CsvImportExportBar";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { AdminPage, PageHeader, StatRow, SearchInput, Segmented, MoreMenu } from "@/components/ui/AdminPage";
 import { thumbProps } from "@/lib/mediaThumb";
-
-function statusBadge(status) {
-  const active = status === "active";
-  return {
-    label: active ? "Active" : "Draft",
-    style: {
-      fontSize: 11,
-      fontWeight: 700,
-      borderRadius: 999,
-      padding: "3px 8px",
-      background: active ? "#dcfce7" : "#e5e7eb",
-      color: active ? "#166534" : "#374151",
-    },
-  };
-}
-
-function levelBadge(level) {
-  if (level === 0) return { label: "Top Level", bg: "#dbeafe", color: "#1d4ed8" };
-  if (level === 1) return { label: "Sub", bg: "#ccfbf1", color: "#0f766e" };
-  return { label: "Sub-Sub", bg: "#ffedd5", color: "#c2410c" };
-}
 
 export default function CategoriesPage() {
   const [loading, setLoading] = useState(true);
@@ -132,40 +113,14 @@ export default function CategoriesPage() {
     return (
       <button
         type="button"
+        className="adm-switch"
         disabled={busy}
         onClick={() => toggleFeatured(row)}
         aria-pressed={featured}
-        aria-label={featured ? "Unfeature category" : "Make category featured"}
-        title={featured ? "Featured — click to remove" : "Make featured"}
-        style={{
-          position: "relative",
-          display: "inline-flex",
-          height: 24,
-          width: 44,
-          flexShrink: 0,
-          cursor: busy ? "wait" : "pointer",
-          borderRadius: 999,
-          border: "2px solid transparent",
-          padding: 0,
-          background: featured ? "#1d6fb8" : "#e5e7eb",
-          opacity: busy ? 0.6 : 1,
-          transition: "background 0.15s ease, opacity 0.15s ease",
-          verticalAlign: "middle",
-        }}
+        aria-label={featured ? `Stop featuring ${row.name}` : `Feature ${row.name}`}
+        title={featured ? "Featured on the website — click to remove" : "Feature on the website"}
       >
-        <span
-          style={{
-            pointerEvents: "none",
-            display: "inline-block",
-            height: 20,
-            width: 20,
-            borderRadius: "50%",
-            background: "#fff",
-            boxShadow: "0 1px 2px rgba(0,0,0,0.2)",
-            transform: featured ? "translateX(20px)" : "translateX(2px)",
-            transition: "transform 0.15s ease",
-          }}
-        />
+        <span aria-hidden />
       </button>
     );
   };
@@ -189,249 +144,213 @@ export default function CategoriesPage() {
     }
   };
 
-  const renderTree = (nodes, level = 0) => {
-    return nodes.map((node) => {
+  const subLabel = (row) => {
+    const n = (row.children || []).length;
+    const parts = [`${row.productCount || 0} ${row.productCount === 1 ? "product" : "products"}`];
+    if (n) parts.push(`${n} ${n === 1 ? "sub-category" : "sub-categories"}`);
+    return parts.join(" · ");
+  };
+
+  const rowActions = (row) => (
+    <div className="adm-actions" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
+      <Link href={`/catalog/categories/${row._id}/edit`} className="adm-btn adm-btn-sm">
+        Edit
+      </Link>
+      <MoreMenu>
+        <Link role="menuitem" href={`/catalog/categories/new?parent=${row._id}`}>
+          Add a sub-category
+        </Link>
+        <button type="button" role="menuitem" className="adm-menu-crit" onClick={() => tryDelete(row)}>
+          Delete
+        </button>
+      </MoreMenu>
+    </div>
+  );
+
+  const renderTree = (nodes, level = 0) =>
+    nodes.flatMap((node) => {
       const hasChildren = (node.children || []).length > 0;
       const open = expanded[String(node._id)] ?? true;
-      const sb = statusBadge(node.status);
-      return (
-        <div key={node._id} style={{ marginTop: 8 }}>
-          <div
-            style={{
-              ...rowStyle,
-              paddingLeft: 12 + level * 20,
-              display: "grid",
-              gridTemplateColumns: "minmax(0,1fr) auto",
-              alignItems: "center",
-              gap: 10,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+      const active = node.status === "active";
+      const out = [
+        <tr key={node._id}>
+          <td>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, paddingLeft: level * 22, minWidth: 0 }}>
               {hasChildren ? (
                 <button
                   type="button"
+                  className="adm-btn adm-btn-plain adm-btn-sm"
+                  style={{ color: "var(--a-sub)", width: 24, padding: 0 }}
+                  aria-expanded={open}
+                  aria-label={open ? `Hide ${node.name} sub-categories` : `Show ${node.name} sub-categories`}
                   onClick={() => setExpanded((s) => ({ ...s, [String(node._id)]: !open }))}
-                  style={{ border: "none", background: "none", cursor: "pointer", color: "#6b7280" }}
                 >
-                  {open ? "▼" : "▶"}
+                  {open ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
                 </button>
               ) : (
-                <span style={{ color: "#9ca3af" }}>•</span>
+                <span style={{ width: 24, flex: "none" }} />
               )}
               <div style={{ minWidth: 0 }}>
-                <p style={{ margin: 0, fontWeight: 600, color: "#111827", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {node.name}{" "}
-                  <span style={{ fontSize: 12, color: "#6b7280" }}>
-                    ({(node.children || []).length} sub)
-                  </span>
-                </p>
-                <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                  <span style={{ fontSize: 11, borderRadius: 999, padding: "2px 8px", background: "#eef2ff", color: "#3730a3" }}>
-                    Products: {node.productCount || 0}
-                  </span>
-                  <span style={sb.style}>{sb.label}</span>
+                <Link href={`/catalog/categories/${node._id}/edit`} className="adm-link" style={{ color: "var(--a-text)" }}>
+                  {node.name}
+                </Link>
+                <div className="adm-muted" style={{ fontSize: 12 }}>
+                  {subLabel(node)}
                 </div>
               </div>
             </div>
-            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ fontSize: 11, color: "#6b7280", fontWeight: 600 }}>Featured</span>
-                {featuredToggle(node)}
-              </div>
-              <Link href={`/catalog/categories/new?parent=${node._id}`}>
-                <button style={smallBtn}>Add Sub</button>
-              </Link>
-              <Link href={`/catalog/categories/${node._id}/edit`}>
-                <button style={smallBtn}>Edit</button>
-              </Link>
-              <button onClick={() => tryDelete(node)} style={{ ...smallBtn, color: "#dc2626", borderColor: "#fecaca" }}>
-                Delete
-              </button>
-            </div>
-          </div>
-          {hasChildren && open ? <div>{renderTree(node.children, level + 1)}</div> : null}
-        </div>
-      );
+          </td>
+          <td>
+            <span className={`adm-badge ${active ? "adm-badge-ok" : ""}`}>{active ? "Active" : "Draft"}</span>
+          </td>
+          <td>{featuredToggle(node)}</td>
+          <td className="adm-num">{rowActions(node)}</td>
+        </tr>,
+      ];
+      if (hasChildren && open) out.push(...renderTree(node.children, level + 1));
+      return out;
     });
-  };
+
+  const statusOptions = [
+    { value: "all", label: "All" },
+    { value: "active", label: "Active" },
+    { value: "draft", label: "Draft" },
+  ];
 
   return (
-    <div style={{ display: "grid", gap: 14 }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
-      >
-        <div>
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>Categories</h1>
-          <p style={{ margin: "5px 0 0", color: "#6b7280" }}>
-            Manage parent/subcategory hierarchy and storefront visibility.
-          </p>
+    <AdminPage>
+      <PageHeader
+        title="Categories"
+        subtitle="How products are grouped on the website. Sub-categories sit under a main one."
+        actions={
+          <>
+            <CsvImportExportBar endpoint="/api/categories/csv" label="Categories" onImported={load} />
+            <Link href="/catalog/categories/new" className="adm-btn adm-btn-primary">
+              Add category
+            </Link>
+          </>
+        }
+      />
+
+      <StatRow
+        items={[
+          { label: "All categories", value: stats.total },
+          { label: "Main categories", value: stats.top },
+          { label: "Sub-categories", value: stats.sub },
+        ]}
+      />
+
+      <div className="adm-card">
+        <div className="adm-toolbar">
+          <Segmented value={statusFilter} onChange={setStatusFilter} options={statusOptions} label="Category status" />
+          <SearchInput value={search} onChange={setSearch} placeholder="Search categories" />
+          <Segmented
+            value={view}
+            onChange={setView}
+            label="Layout"
+            options={[
+              { value: "tree", label: "Grouped" },
+              { value: "flat", label: "List" },
+            ]}
+          />
         </div>
-        <Link href="/catalog/categories/new">
-          <button
-            style={{
-              ...smallBtn,
-              background: "#009688",
-              color: "#fff",
-              borderColor: "#009688",
-              padding: "9px 14px",
-              fontWeight: 600,
-            }}
-          >
-            + Add Category
-          </button>
-        </Link>
-      </div>
-
-      <div
-        style={{
-          ...cardStyle,
-          display: "flex",
-          gap: 12,
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          background: "#f8fbff",
-          borderColor: "#dbeafe",
-        }}
-      >
-        <div>
-          <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#1e3a8a" }}>CSV Import / Export</p>
-          <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748b" }}>
-            Download a template, export all categories, or import a CSV to create/update categories (including parent slugs and SEO).
-          </p>
-        </div>
-        <CsvImportExportBar endpoint="/api/categories/csv" label="Categories" onImported={load} />
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 10 }}>
-        <Card title="Total Categories" value={stats.total} />
-        <Card title="Top Level" value={stats.top} />
-        <Card title="Sub Categories" value={stats.sub} />
-      </div>
-
-      <div style={{ ...cardStyle, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name"
-          style={{ ...inputStyle, maxWidth: 320 }}
-        />
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} style={{ ...inputStyle, width: 160 }}>
-          <option value="all">All</option>
-          <option value="active">Active</option>
-          <option value="draft">Draft</option>
-        </select>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
-          <button
-            type="button"
-            onClick={() => setView("flat")}
-            style={{ ...smallBtn, background: view === "flat" ? "#eff6ff" : "#fff" }}
-          >
-            Flat View
-          </button>
-          <button
-            type="button"
-            onClick={() => setView("tree")}
-            style={{ ...smallBtn, background: view === "tree" ? "#eff6ff" : "#fff" }}
-          >
-            Tree View
-          </button>
-        </div>
-      </div>
-
-      <div style={cardStyle}>
-        {loading ? (
-          <div style={{ padding: 40, textAlign: "center", color: "#9ca3af" }}>Loading categories...</div>
-        ) : view === "tree" ? (
-          filteredTree.length ? (
-            renderTree(filteredTree)
-          ) : (
-            <div style={{ padding: 30, textAlign: "center", color: "#6b7280" }}>No categories match your filters.</div>
-          )
-        ) : filteredFlat.length ? (
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+        <div className="adm-table-wrap">
+          {loading ? (
+            <div className="adm-empty">Loading categories…</div>
+          ) : view === "tree" ? (
+            filteredTree.length ? (
+              <table className="adm-table" style={{ minWidth: 620 }}>
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Featured</th>
+                    <th className="adm-num">
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>{renderTree(filteredTree)}</tbody>
+              </table>
+            ) : (
+              <EmptyCats />
+            )
+          ) : filteredFlat.length ? (
+            <table className="adm-table" style={{ minWidth: 760 }}>
               <thead>
-                <tr style={{ background: "#f9fafb" }}>
-                  {["Image", "Name", "Parent", "Products", "Status", "Featured", "Actions"].map((h) => (
-                    <th key={h} style={thStyle}>{h}</th>
-                  ))}
+                <tr>
+                  <th>Category</th>
+                  <th>Sits under</th>
+                  <th className="adm-num">Products</th>
+                  <th>Status</th>
+                  <th>Featured</th>
+                  <th className="adm-num">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {filteredFlat.map((row) => {
-                  const lb = levelBadge(Number(row.level || 0));
-                  const sb = statusBadge(row.status);
+                  const active = row.status === "active";
                   return (
-                    <tr key={row._id} style={{ borderBottom: "1px solid #f3f4f6" }}>
-                      <td style={tdStyle}>
-                        {row.image?.url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img {...thumbProps(row.image.url)} alt={row.image?.altText || row.name} style={{ width: 40, height: 40, borderRadius: 8, objectFit: "cover" }} />
-                        ) : (
-                          <div style={{ width: 40, height: 40, borderRadius: 8, background: "#f3f4f6", display: "grid", placeItems: "center" }}>🏷️</div>
-                        )}
-                      </td>
-                      <td style={tdStyle}>
-                        <p style={{ margin: 0, fontWeight: 600 }}>{row.name}</p>
-                        <span style={{ marginTop: 4, display: "inline-block", fontSize: 11, borderRadius: 999, padding: "3px 8px", background: lb.bg, color: lb.color }}>{lb.label}</span>
-                      </td>
-                      <td style={tdStyle}>{row.parentName || "—"}</td>
-                      <td style={tdStyle}>{row.productCount || 0}</td>
-                      <td style={tdStyle}><span style={sb.style}>{sb.label}</span></td>
-                      <td style={tdStyle}>{featuredToggle(row)}</td>
-                      <td style={tdStyle}>
-                        <div style={{ display: "flex", gap: 8 }}>
-                          <Link href={`/catalog/categories/new?parent=${row._id}`}><button style={smallBtn}>Add Sub</button></Link>
-                          <Link href={`/catalog/categories/${row._id}/edit`}><button style={smallBtn}>Edit</button></Link>
-                          <button onClick={() => tryDelete(row)} style={{ ...smallBtn, color: "#dc2626", borderColor: "#fecaca" }}>Delete</button>
+                    <tr key={row._id}>
+                      <td>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                          {row.image?.url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              {...thumbProps(row.image.url)}
+                              alt={row.image?.altText || row.name}
+                              style={{ width: 36, height: 36, borderRadius: 8, objectFit: "cover", flex: "none" }}
+                            />
+                          ) : (
+                            <div
+                              aria-hidden
+                              style={{
+                                width: 36,
+                                height: 36,
+                                borderRadius: 8,
+                                background: "var(--a-subdued)",
+                                border: "1px solid var(--a-border)",
+                                flex: "none",
+                              }}
+                            />
+                          )}
+                          <Link
+                            href={`/catalog/categories/${row._id}/edit`}
+                            className="adm-link"
+                            style={{ color: "var(--a-text)" }}
+                          >
+                            {row.name}
+                          </Link>
                         </div>
                       </td>
+                      <td className="adm-muted">{row.parentName || "Main category"}</td>
+                      <td className="adm-num">{row.productCount || 0}</td>
+                      <td>
+                        <span className={`adm-badge ${active ? "adm-badge-ok" : ""}`}>{active ? "Active" : "Draft"}</span>
+                      </td>
+                      <td>{featuredToggle(row)}</td>
+                      <td className="adm-num">{rowActions(row)}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-          </div>
-        ) : (
-          <div style={{ padding: 30, textAlign: "center", color: "#6b7280" }}>No categories match your filters.</div>
-        )}
+          ) : (
+            <EmptyCats />
+          )}
+        </div>
       </div>
-    </div>
+    </AdminPage>
   );
 }
 
-const inputStyle = {
-  border: "1px solid #e5e7eb",
-  borderRadius: 8,
-  padding: "9px 12px",
-  fontSize: 14,
-};
-
-const cardStyle = { background: "#fff", border: "1px solid #e5e7eb", borderRadius: 12, padding: 14 };
-const rowStyle = { background: "#fff", border: "1px solid #e5e7eb", borderRadius: 8, padding: 10 };
-const thStyle = { textAlign: "left", padding: "10px 12px", fontSize: 12, color: "#374151", borderBottom: "1px solid #e5e7eb" };
-const tdStyle = { padding: "10px 12px", fontSize: 14, color: "#374151" };
-const smallBtn = {
-  border: "1px solid #e5e7eb",
-  borderRadius: 8,
-  padding: "6px 10px",
-  background: "#fff",
-  cursor: "pointer",
-  fontSize: 12,
-};
-
-function Card({ title, value }) {
+function EmptyCats() {
   return (
-    <div style={cardStyle}>
-      <p style={{ margin: 0, fontSize: 12, color: "#6b7280" }}>{title}</p>
-      <p style={{ margin: "6px 0 0", fontSize: 22, fontWeight: 800 }}>{value}</p>
+    <div className="adm-empty">
+      <strong>No categories match</strong>
+      Try a different name or clear the filter.
     </div>
   );
 }

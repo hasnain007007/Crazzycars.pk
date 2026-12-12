@@ -391,7 +391,7 @@ export function SettlementDetail({ batchId }) {
               type="button"
               disabled={posting}
               onClick={() => void postBatch()}
-              className="rounded-lg bg-[#1A7A4C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#15633d] disabled:opacity-50"
+              className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white hover:bg-[#15633d] disabled:opacity-50"
             >
               {posting ? "Posting…" : "Post settlement"}
             </button>
@@ -571,7 +571,7 @@ export function SettlementDetail({ batchId }) {
                   <button
                     type="button"
                     onClick={() => void linkOrder(o.id)}
-                    className="rounded bg-[#1d6fb8] px-2 py-1 text-xs font-semibold text-white"
+                    className="rounded bg-[var(--a-solid)] px-2 py-1 text-xs font-semibold text-white"
                   >
                     Link
                   </button>

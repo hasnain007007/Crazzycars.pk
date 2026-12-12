@@ -83,13 +83,13 @@ export function WhatsAppQueueButton({ count, waSettings, onLogged }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#25D366] px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#1fbe5b]"
+        className="adm-btn adm-btn-primary"
         title="Message every cart with a phone, one tap each — free"
       >
         <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
           <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z" />
         </svg>
-        WhatsApp queue{count ? ` (${count})` : ""}
+        Follow up on WhatsApp{count ? ` · ${count}` : ""}
       </button>
 
       {open ? (

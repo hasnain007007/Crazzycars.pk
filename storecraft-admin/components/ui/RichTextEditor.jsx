@@ -492,7 +492,7 @@ export function RichTextEditor({
                       Rows
                       <span
                         style={{
-                          background: "#009688",
+                          background: "var(--a-solid)",
                           color: "#fff",
                           borderRadius: 4,
                           padding: "1px 8px",
@@ -541,7 +541,7 @@ export function RichTextEditor({
                       Columns
                       <span
                         style={{
-                          background: "#009688",
+                          background: "var(--a-solid)",
                           color: "#fff",
                           borderRadius: 4,
                           padding: "1px 8px",
@@ -607,7 +607,7 @@ export function RichTextEditor({
                               style={{
                                 width: 16,
                                 height: 12,
-                                background: "#009688",
+                                background: "var(--a-solid)",
                                 borderRadius: 2,
                               }}
                             />
@@ -630,7 +630,7 @@ export function RichTextEditor({
                     style={{
                       width: "100%",
                       padding: "8px",
-                      background: "#009688",
+                      background: "var(--a-solid)",
                       color: "#fff",
                       border: "none",
                       borderRadius: 6,
@@ -1006,7 +1006,7 @@ export function RichTextEditor({
           }}
           style={{
             padding: "6px 12px",
-            background: "#009688",
+            background: "var(--a-solid)",
             color: "#fff",
             border: "none",
             borderRadius: 6,
@@ -1072,7 +1072,7 @@ export function RichTextEditor({
             }}
             style={{
               padding: "6px 12px",
-              background: "#009688",
+              background: "var(--a-solid)",
               color: "#fff",
               border: "none",
               borderRadius: 6,
@@ -1197,7 +1197,7 @@ export function RichTextEditor({
               }}
               style={{
                 padding: "6px 16px",
-                background: "#009688",
+                background: "var(--a-solid)",
                 color: "#fff",
                 border: "none",
                 borderRadius: 6,
@@ -1236,7 +1236,7 @@ export function RichTextEditor({
             }}
             style={{
               padding: "6px 16px",
-              background: "#009688",
+              background: "var(--a-solid)",
               color: "#fff",
               border: "none",
               borderRadius: 6,
@@ -1316,7 +1316,7 @@ export function RichTextEditor({
           </button>
           <button
             type="button"
-            style={{ padding: "6px 12px", border: "none", borderRadius: 6, background: "#009688", color: "#fff", cursor: "pointer" }}
+            style={{ padding: "6px 12px", border: "none", borderRadius: 6, background: "var(--a-solid)", color: "#fff", cursor: "pointer" }}
             onClick={applySourceToEditor}
           >
             Apply HTML
@@ -1339,7 +1339,7 @@ export function RichTextEditor({
               <li>Fullscreen: press Escape or Close to exit.</li>
               <li>Source: edit raw HTML, then Apply HTML.</li>
             </ul>
-            <button type="button" className="mt-4 rounded-lg bg-[#009688] px-4 py-2 text-sm text-white" onClick={() => setHelpOpen(false)}>
+            <button type="button" className="mt-4 rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm text-white" onClick={() => setHelpOpen(false)}>
               OK
             </button>
           </div>

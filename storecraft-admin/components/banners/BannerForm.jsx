@@ -143,7 +143,7 @@ const cardClass = "mb-6 rounded-xl border border-slate-200 bg-white p-6";
 const titleClass = "mb-4 border-b border-[#f3f4f6] pb-2.5 text-[15px] font-semibold text-[#111827]";
 const labelClass = "mb-1.5 block text-[13px] font-medium text-[#374151]";
 const pickBtn = (on) =>
-  `rounded-md border px-3.5 py-1.5 text-[13px] whitespace-nowrap ${on ? "border-[#009688] bg-[#009688] text-white" : "border-[#e5e7eb] bg-white text-[#374151]"}`;
+  `rounded-md border px-3.5 py-1.5 text-[13px] whitespace-nowrap ${on ? "border-[#009688] bg-[var(--a-solid)] text-white" : "border-[#e5e7eb] bg-white text-[#374151]"}`;
 
 export function BannerForm({ bannerId }) {
   const router = useRouter();

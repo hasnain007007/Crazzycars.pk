@@ -56,7 +56,7 @@ export function ShippingZoneListPage() {
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Shipping zones</h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Countries and delivery rates.</p>
         </div>
-        <Link href="/shipping/new" className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white">
+        <Link href="/shipping/new" className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white">
           Add zone
         </Link>
       </div>

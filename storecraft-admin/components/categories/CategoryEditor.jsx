@@ -787,7 +787,7 @@ export function CategoryEditor({ categoryId = null, initialParentId = "" }) {
               <span style={{ position: "absolute", top: 2, left: form.showOnHomepage ? 22 : 2, width: 20, height: 20, background: "#fff", borderRadius: "50%" }} />
             </button>
           </div>
-          <button type="submit" disabled={saving} style={{ marginTop: 12, width: "100%", border: "none", borderRadius: 8, padding: "10px 12px", background: "#009688", color: "#fff", fontWeight: 700 }}>
+          <button type="submit" disabled={saving} style={{ marginTop: 12, width: "100%", border: "none", borderRadius: 8, padding: "10px 12px", background: "var(--a-solid)", color: "#fff", fontWeight: 700 }}>
             {saving ? "Saving..." : "Save Category"}
           </button>
           {isEdit ? (

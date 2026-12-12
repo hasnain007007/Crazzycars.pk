@@ -315,7 +315,7 @@ export function ProductBulkSpreadsheet({ selectedIds, onClose, onSaved }) {
             type="button"
             onClick={save}
             disabled={loading || saving || !dirty}
-            className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white hover:bg-[#185f9e] disabled:opacity-60"
+            className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--a-solid-hover)] disabled:opacity-60"
           >
             {saving ? "Saving…" : "Save"}
           </button>

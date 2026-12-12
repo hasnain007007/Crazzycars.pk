@@ -255,7 +255,7 @@ export default function ShippingPage() {
             setShowForm(true);
           }}
           style={{
-            background: "#009688",
+            background: "var(--a-solid)",
             color: "#fff",
             border: "none",
             borderRadius: 8,

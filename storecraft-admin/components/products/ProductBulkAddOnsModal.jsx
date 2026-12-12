@@ -230,7 +230,7 @@ export function ProductBulkAddOnsModal({ selectedCount, selectedIds, onClose, on
               "rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-60",
               mode === "clear" || mode === "remove"
                 ? "bg-red-600 hover:bg-red-700"
-                : "bg-[#1d6fb8] hover:bg-[#185f9e]",
+                : "bg-[var(--a-solid)] hover:bg-[var(--a-solid-hover)]",
             ].join(" ")}
           >
             {saving

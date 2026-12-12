@@ -38,7 +38,7 @@ test("admin abandoned carts: settings behind a button, responsive cards, friendl
   const page = read("storecraft-admin/components/abandoned-carts/AbandonedCartsPage.jsx");
   assert.match(page, /const \[showSettings, setShowSettings\] = useState\(false\);/);
   assert.match(page, /\{showSettings \? \(/);
-  assert.match(page, /<ul className="space-y-2\.5">/);
+  assert.match(page, /<ul className="adm-cart-list">/);
   assert.doesNotMatch(page, /<table/);
   assert.match(page, /checkout_details: \{ label: "At checkout"/);
   assert.match(page, /No phone yet — left before entering it/);
@@ -61,7 +61,7 @@ test("follow-up queue: hot-first buckets, to-follow-up filter, sidebar badge, me
   const page = read("storecraft-admin/components/abandoned-carts/AbandonedCartsPage.jsx");
   assert.match(page, /✓ Messaged \{timeAgo\(lastWa\)\}/);
   assert.match(page, /lastWa \? "Message again" : "WhatsApp"/);
-  assert.match(page, /key: "to_follow_up"/);
+  assert.match(page, /value: "to_follow_up"/);
 });
 
 test("reviews: WhatsApp request adds the Google link; on-site thank-you offers Google to everyone", async () => {

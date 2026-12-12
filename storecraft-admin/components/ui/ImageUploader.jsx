@@ -603,7 +603,7 @@ export function ImageUploader({
                   <div
                     className={[
                       "h-full rounded-full transition-all",
-                      q.status === "error" ? "bg-red-500" : q.status === "done" ? "bg-emerald-500" : "bg-[#1d6fb8]",
+                      q.status === "error" ? "bg-red-500" : q.status === "done" ? "bg-emerald-500" : "bg-[var(--a-solid)]",
                     ].join(" ")}
                     style={{ width: `${q.progress}%` }}
                   />
@@ -1326,7 +1326,7 @@ function CropModal({ url, onClose, onApply, aspectPreset = "free", orientation: 
           <button
             type="button"
             disabled={busy}
-            className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-medium text-white hover:bg-[#185f9e] disabled:opacity-50"
+            className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--a-solid-hover)] disabled:opacity-50"
             onClick={handleApply}
           >
             {busy ? "Applying…" : "Apply"}

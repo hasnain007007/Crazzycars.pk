@@ -12,6 +12,7 @@ import { formatAdminPrice } from "@/lib/currency";
 import { getInvoiceStoreMeta } from "@/lib/invoiceStoreMeta";
 import { downloadInvoicePdf, printInvoice } from "@/lib/downloadInvoicePdf";
 import { InvoicePreviewFrame } from "@/components/invoices/InvoicePreviewFrame";
+import { AdminPage, PageHeader, SearchInput, Pager, MoreMenu } from "@/components/ui/AdminPage";
 
 export function InvoicesPage() {
   const router = useRouter();
@@ -202,225 +203,204 @@ export function InvoicesPage() {
     }
   }
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Invoices</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            {total} invoice{total === 1 ? "" : "s"}
-            {customerIdFilter
-              ? ` for ${customerNameHint || "this customer"}`
-              : " · separate from online orders"}
-          </p>
-          {customerIdFilter ? (
-            <div className="mt-2 flex flex-wrap gap-3 text-xs">
-              <Link
-                href={`/customers/${customerIdFilter}`}
-                className="font-semibold text-[#1A7A4C] hover:underline"
-              >
-                Open customer profile
-              </Link>
-              <Link href="/invoices" className="font-semibold text-slate-500 hover:underline">
-                Clear customer filter
-              </Link>
-            </div>
-          ) : null}
-        </div>
-        <Link
-          href="/invoices/new"
-          className="shrink-0 rounded-lg bg-[#1A7A4C] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#15663f]"
-        >
-          + New invoice
-        </Link>
-      </div>
+  const subtitle = customerIdFilter
+    ? `Invoices for ${customerNameHint || "this customer"}.`
+    : "Bills made in the shop or over the phone. They stay separate from website orders until you add them.";
 
-      <input
-        type="search"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search invoice #, customer, phone…"
-        className="w-full max-w-md rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900"
+  return (
+    <AdminPage>
+      <PageHeader
+        title="Invoices"
+        subtitle={subtitle}
+        actions={
+          <>
+            {customerIdFilter ? (
+              <>
+                <Link href={`/customers/${customerIdFilter}`} className="adm-btn">
+                  Customer profile
+                </Link>
+                <Link href="/invoices" className="adm-btn">
+                  Show all invoices
+                </Link>
+              </>
+            ) : null}
+            <Link href="/invoices/new" className="adm-btn adm-btn-primary">
+              New invoice
+            </Link>
+          </>
+        }
       />
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-        {loading ? (
-          <p className="px-5 py-12 text-center text-sm text-slate-400">Loading…</p>
-        ) : !invoices.length ? (
-          <p className="px-5 py-12 text-center text-sm text-slate-400">No invoices yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-[10px] uppercase tracking-wider text-slate-400 dark:border-slate-800">
-                  <th className="px-5 py-3 font-semibold">Invoice</th>
-                  <th className="px-5 py-3 font-semibold">Customer</th>
-                  <th className="px-5 py-3 font-semibold">Date</th>
-                  <th className="px-5 py-3 font-semibold">Amount</th>
-                  <th className="px-5 py-3 font-semibold">Status</th>
-                  <th className="px-5 py-3 font-semibold">Actions</th>
+      <div className="adm-card">
+        <div className="adm-toolbar">
+          <SearchInput value={search} onChange={setSearch} placeholder="Search invoice number, customer or phone" />
+        </div>
+        <div className="adm-table-wrap">
+          <table className="adm-table" style={{ minWidth: 820 }}>
+            <thead>
+              <tr>
+                <th>Invoice</th>
+                <th>Customer</th>
+                <th>Date</th>
+                <th className="adm-num">Amount</th>
+                <th>Payment</th>
+                <th className="adm-num">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="adm-empty">
+                    Loading invoices…
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
-                {invoices.map((inv) => (
-                  <tr key={inv.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
-                    <td className="whitespace-nowrap px-5 py-3 font-mono text-xs font-semibold">
-                      {inv.invoiceNumber}
-                    </td>
-                    <td className="px-5 py-3">
-                      <div className="font-medium text-slate-800 dark:text-slate-100">
-                        {inv.customerId ? (
-                          <Link
-                            href={`/customers/${inv.customerId}`}
-                            className="hover:text-[#1A7A4C] hover:underline"
-                          >
-                            {inv.customer?.name}
-                          </Link>
-                        ) : (
-                          inv.customer?.name
-                        )}
-                      </div>
-                      <div className="text-xs text-slate-400">{inv.customer?.phone}</div>
-                      {inv.customerId ? (
-                        <Link
-                          href={`/invoices?customerId=${inv.customerId}&customerName=${encodeURIComponent(inv.customer?.name || "")}`}
-                          className="text-[10px] font-semibold text-[#1A7A4C] hover:underline"
-                        >
-                          All invoices for customer
-                        </Link>
-                      ) : null}
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-3 text-slate-500">
-                      {inv.createdAt ? new Date(inv.createdAt).toLocaleDateString() : "—"}
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-3 font-semibold tabular-nums">
-                      {formatAdminPrice(inv.pricing?.total)}
-                      {(inv.paymentStatus === "partial" || inv.paymentStatus === "unpaid") &&
-                      Number(inv.remainingBalance) > 0 ? (
-                        <div className="mt-0.5 text-[10px] font-medium text-amber-600">
-                          Due {formatAdminPrice(inv.remainingBalance)}
-                        </div>
-                      ) : null}
-                      {inv.paymentStatus === "partial" && Number(inv.amountPaid) > 0 ? (
-                        <div className="text-[10px] font-medium text-emerald-600">
-                          Paid {formatAdminPrice(inv.amountPaid)}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td className="px-5 py-3">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                          inv.paymentStatus === "paid"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : inv.paymentStatus === "partial"
-                              ? "bg-amber-50 text-amber-700"
-                              : "bg-slate-100 text-slate-600"
-                        }`}
-                      >
-                        {inv.paymentStatus}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3">
-                      <div className="flex flex-wrap gap-3">
-                        <button
-                          type="button"
-                          onClick={() => openPreview(inv)}
-                          className="text-xs font-semibold text-slate-700 hover:underline dark:text-slate-200"
-                        >
-                          Preview
-                        </button>
-                        <Link
-                          href={`/invoices/${inv.id}`}
-                          className="text-xs font-semibold text-[#1d6fb8] hover:underline"
-                        >
-                          Edit
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              const full = await loadFullInvoice(inv);
-                              handlePrint(full);
-                            } catch (err) {
-                              toast.error(err.message || "Could not print.");
-                            }
-                          }}
-                          className="text-xs font-semibold text-slate-700 hover:underline dark:text-slate-200"
-                        >
-                          Print
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              const full = await loadFullInvoice(inv);
-                              await handleDownloadPdf(full);
-                            } catch (err) {
-                              toast.error(err.message || "Could not download PDF.");
-                            }
-                          }}
-                          className="text-xs font-semibold text-[#1A7A4C] hover:underline"
-                        >
-                          Download PDF
+              ) : !invoices.length ? (
+                <tr>
+                  <td colSpan={6} className="adm-empty">
+                    <strong>{debounced ? "No invoices match" : "No invoices yet"}</strong>
+                    {debounced
+                      ? "Try a different number, name or phone."
+                      : "Make one for a walk-in or phone sale with New invoice."}
+                  </td>
+                </tr>
+              ) : (
+                invoices.map((inv) => {
+                  const ps = inv.paymentStatus || "unpaid";
+                  const due =
+                    (ps === "partial" || ps === "unpaid") && Number(inv.remainingBalance) > 0
+                      ? Number(inv.remainingBalance)
+                      : 0;
+                  return (
+                    <tr key={inv.id}>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        <button type="button" className="adm-link" onClick={() => openPreview(inv)}>
+                          {inv.invoiceNumber}
                         </button>
                         {inv.linkedOrderId ? (
-                          <Link
-                            href={`/orders/${inv.linkedOrderId}`}
-                            className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-                          >
-                            View order{inv.linkedOrderNumber ? ` (${inv.linkedOrderNumber})` : ""}
+                          <div style={{ fontSize: 12 }}>
+                            <Link href={`/orders/${inv.linkedOrderId}`} className="adm-muted">
+                              Order {inv.linkedOrderNumber || ""}
+                            </Link>
+                          </div>
+                        ) : null}
+                      </td>
+                      <td>
+                        {inv.customerId ? (
+                          <Link href={`/customers/${inv.customerId}`} className="adm-link">
+                            {inv.customer?.name || "Customer"}
                           </Link>
                         ) : (
+                          <span style={{ fontWeight: 550 }}>{inv.customer?.name || "Walk-in"}</span>
+                        )}
+                        {inv.customer?.phone ? (
+                          <div className="adm-muted" style={{ fontSize: 12 }}>
+                            {inv.customer.phone}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="adm-muted" style={{ whiteSpace: "nowrap" }}>
+                        {inv.createdAt
+                          ? new Date(inv.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })
+                          : "—"}
+                      </td>
+                      <td className="adm-num">
+                        <span style={{ fontWeight: 600 }}>{formatAdminPrice(inv.pricing?.total)}</span>
+                        {due ? (
+                          <div style={{ fontSize: 12, color: "var(--a-warn)" }}>Due {formatAdminPrice(due)}</div>
+                        ) : null}
+                      </td>
+                      <td>
+                        <span
+                          className={`adm-badge ${
+                            ps === "paid" ? "adm-badge-ok" : ps === "partial" ? "adm-badge-warn" : ""
+                          }`}
+                        >
+                          {ps === "paid" ? "Paid" : ps === "partial" ? "Part paid" : "Not paid"}
+                        </span>
+                      </td>
+                      <td className="adm-num">
+                        <div className="adm-actions" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
+                          <Link href={`/invoices/${inv.id}`} className="adm-btn adm-btn-sm">
+                            Edit
+                          </Link>
                           <button
                             type="button"
-                            disabled={creatingOrderId === inv.id}
-                            onClick={() => void handleAddToOrders(inv)}
-                            className="text-xs font-semibold text-[#1d6fb8] hover:underline disabled:opacity-50"
+                            className="adm-btn adm-btn-sm"
+                            onClick={async () => {
+                              try {
+                                const full = await loadFullInvoice(inv);
+                                await handleDownloadPdf(full);
+                              } catch (err) {
+                                toast.error(err.message || "Could not download PDF.");
+                              }
+                            }}
                           >
-                            {creatingOrderId === inv.id ? "Adding…" : "Add to orders"}
+                            PDF
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          disabled={deletingId === inv.id}
-                          onClick={() => void handleDelete(inv)}
-                          className="text-xs font-semibold text-red-600 hover:underline disabled:opacity-50"
-                        >
-                          {deletingId === inv.id ? "Deleting…" : "Delete"}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {totalPages > 1 ? (
-        <div className="flex items-center justify-center gap-3 text-sm">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-            className="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold disabled:opacity-40 dark:border-slate-600"
-          >
-            Prev
-          </button>
-          <span className="text-slate-500">
-            Page {page} / {totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold disabled:opacity-40 dark:border-slate-600"
-          >
-            Next
-          </button>
+                          <MoreMenu>
+                              <button type="button" role="menuitem" onClick={() => openPreview(inv)}>
+                                Preview
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={async () => {
+                                  try {
+                                    const full = await loadFullInvoice(inv);
+                                    handlePrint(full);
+                                  } catch (err) {
+                                    toast.error(err.message || "Could not print.");
+                                  }
+                                }}
+                              >
+                                Print
+                              </button>
+                              {inv.customerId ? (
+                                <Link
+                                  role="menuitem"
+                                  href={`/invoices?customerId=${inv.customerId}&customerName=${encodeURIComponent(inv.customer?.name || "")}`}
+                                >
+                                  All invoices for this customer
+                                </Link>
+                              ) : null}
+                              {inv.linkedOrderId ? null : (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  disabled={creatingOrderId === inv.id}
+                                  onClick={() => void handleAddToOrders(inv)}
+                                >
+                                  {creatingOrderId === inv.id ? "Adding…" : "Add to orders"}
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="adm-menu-crit"
+                                disabled={deletingId === inv.id}
+                                onClick={() => void handleDelete(inv)}
+                              >
+                                {deletingId === inv.id ? "Deleting…" : "Delete"}
+                              </button>
+                          </MoreMenu>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
-      ) : null}
+        <Pager
+          page={page}
+          totalPages={totalPages}
+          onPage={setPage}
+          summary={`${total} ${total === 1 ? "invoice" : "invoices"}${totalPages > 1 ? ` · page ${page} of ${totalPages}` : ""}`}
+        />
+      </div>
 
       {previewLoading ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
@@ -441,28 +421,28 @@ export function InvoicesPage() {
               <div className="flex flex-wrap gap-2">
                 <Link
                   href={`/invoices/${previewInv.id}`}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold dark:border-slate-600"
+                  className="adm-btn adm-btn-sm"
                 >
                   Edit
                 </Link>
                 <button
                   type="button"
                   onClick={() => handlePrint(previewInv)}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold dark:border-slate-600"
+                  className="adm-btn adm-btn-sm"
                 >
                   Print
                 </button>
                 <button
                   type="button"
                   onClick={() => handleDownloadPdf(previewInv)}
-                  className="rounded-lg bg-[#1A7A4C] px-3 py-1.5 text-xs font-bold text-white"
+                  className="adm-btn adm-btn-sm adm-btn-primary"
                 >
                   Download PDF
                 </button>
                 {previewInv.linkedOrderId ? (
                   <Link
                     href={`/orders/${previewInv.linkedOrderId}`}
-                    className="rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:text-emerald-400"
+                    className="adm-btn adm-btn-sm"
                   >
                     View order
                   </Link>
@@ -471,7 +451,7 @@ export function InvoicesPage() {
                     type="button"
                     disabled={creatingOrderId === previewInv.id}
                     onClick={() => void handleAddToOrders(previewInv)}
-                    className="rounded-lg bg-[#1d6fb8] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+                    className="adm-btn adm-btn-sm"
                   >
                     {creatingOrderId === previewInv.id ? "Adding…" : "Add to orders"}
                   </button>
@@ -480,14 +460,14 @@ export function InvoicesPage() {
                   type="button"
                   disabled={deletingId === previewInv.id}
                   onClick={() => void handleDelete(previewInv)}
-                  className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 dark:border-red-900"
+                  className="adm-btn adm-btn-sm adm-btn-critical"
                 >
                   {deletingId === previewInv.id ? "Deleting…" : "Delete"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewInv(null)}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold dark:border-slate-600"
+                  className="adm-btn adm-btn-sm"
                 >
                   Close
                 </button>
@@ -505,6 +485,6 @@ export function InvoicesPage() {
           </div>
         </div>
       ) : null}
-    </div>
+    </AdminPage>
   );
 }

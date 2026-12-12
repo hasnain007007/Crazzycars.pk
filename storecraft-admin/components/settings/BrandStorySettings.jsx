@@ -408,7 +408,7 @@ export default function BrandStorySettings() {
             onClick={addStat}
             style={{
               padding: "6px 14px",
-              background: "#009688",
+              background: "var(--a-solid)",
               color: "#fff",
               border: "none",
               borderRadius: 6,

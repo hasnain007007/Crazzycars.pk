@@ -520,7 +520,7 @@ function buildPayload(form, readTime, draftAutosave) {
 
 const card = { background: "#fff", border: "1px solid #e5e7eb", borderRadius: 12, padding: 14 };
 const input = { width: "100%", border: "1px solid #e5e7eb", borderRadius: 8, padding: "9px 12px", fontSize: 14 };
-const primaryBtn = { background: "#009688", color: "#fff", border: "none", borderRadius: 8, padding: "10px 14px", fontWeight: 700, cursor: "pointer" };
+const primaryBtn = { background: "var(--a-solid)", color: "#fff", border: "none", borderRadius: 8, padding: "10px 14px", fontWeight: 700, cursor: "pointer" };
 const outlineBtn = { border: "1px solid #e5e7eb", background: "#fff", borderRadius: 8, padding: "8px 12px", fontSize: 13, cursor: "pointer" };
 const tinyBtn = { border: "1px solid #e5e7eb", background: "#fff", borderRadius: 8, padding: "5px 8px", fontSize: 12, cursor: "pointer" };
 const label = { display: "block", marginBottom: 6, fontSize: 13, fontWeight: 600, color: "#374151" };

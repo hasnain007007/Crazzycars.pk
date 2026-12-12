@@ -21,6 +21,11 @@ export function OrderStatusBadges({ order, orderStatus, paymentStatus, mode = "a
     return <PaymentStatusBadge paymentStatus={ps} />;
   }
 
+  /** Delivery status only (the orders list shows the advance note under Payment instead). */
+  if (mode === "fulfillmentOnly") {
+    return <FulfillmentStatusBadge orderStatus={os} />;
+  }
+
   if (mode === "fulfillment") {
     return (
       <span className="inline-flex max-w-[14rem] flex-wrap items-center gap-1">

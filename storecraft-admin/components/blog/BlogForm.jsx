@@ -203,7 +203,7 @@ export function BlogForm({ postId }) {
               <SeoPreview title={metaTitle || title} description={metaDescription} slug={`blog/${slug}`} baseUrl="crazzycars.pk" />
             </div>
           </details>
-          <button type="submit" disabled={saving} className="w-full rounded-lg bg-[#1d6fb8] py-2 text-sm font-semibold text-white">
+          <button type="submit" disabled={saving} className="w-full rounded-lg bg-[var(--a-solid)] py-2 text-sm font-semibold text-white">
             {saving ? "Saving…" : "Save blog"}
           </button>
         </div>

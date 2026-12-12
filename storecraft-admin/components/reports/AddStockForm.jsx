@@ -88,7 +88,7 @@ export function AddStockForm({ product, onSaved, onCancel }) {
         <button
           type="submit"
           disabled={saving}
-          className="rounded-md bg-[#1d6fb8] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#185d9c] disabled:opacity-50"
+          className="rounded-md bg-[var(--a-solid)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--a-solid-hover)] disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save"}
         </button>

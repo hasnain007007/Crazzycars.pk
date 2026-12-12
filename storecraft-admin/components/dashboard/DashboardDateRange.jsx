@@ -1,24 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { DASHBOARD_RANGES } from "@/lib/dashboardRanges";
 
-/**
- * Clean period control: select + optional custom dates (no pill clutter).
- */
-const LIGHT =
-  "border-slate-200 bg-white text-slate-800 focus:border-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
-const DARK = "border-white/15 bg-white/10 text-white backdrop-blur focus:border-teal-300/60 [color-scheme:dark]";
-
-export function DashboardDateRange({ rangeId, from, to, onChange, loading, variant = "light" }) {
-  const skin = variant === "dark" ? DARK : LIGHT;
+/** Period picker: one select, plus two dates and Apply when "Custom" is chosen. */
+export function DashboardDateRange({ rangeId, from, to, onChange, loading }) {
   const [draftFrom, setDraftFrom] = useState(from || "");
   const [draftTo, setDraftTo] = useState(to || "");
-
-  useEffect(() => {
-    if (from) setDraftFrom(from);
-    if (to) setDraftTo(to);
-  }, [from, to]);
 
   const onSelect = (id) => {
     if (id === "custom") {
@@ -38,15 +26,9 @@ export function DashboardDateRange({ rangeId, from, to, onChange, loading, varia
       <label className="sr-only" htmlFor="dashboard-range">
         Period
       </label>
-      <select
-        id="dashboard-range"
-        value={rangeId}
-        disabled={loading}
-        onChange={(e) => onSelect(e.target.value)}
-        className={`h-9 rounded-lg border px-3 text-sm font-medium outline-none ${skin}`}
-      >
+      <select id="dashboard-range" value={rangeId} disabled={loading} onChange={(e) => onSelect(e.target.value)} className="dsh-select">
         {DASHBOARD_RANGES.map((r) => (
-          <option key={r.id} value={r.id} className={variant === "dark" ? "bg-[#0b2027] text-white" : undefined}>
+          <option key={r.id} value={r.id}>
             {r.label}
           </option>
         ))}
@@ -56,23 +38,20 @@ export function DashboardDateRange({ rangeId, from, to, onChange, loading, varia
         <>
           <input
             type="date"
+            aria-label="From"
             value={draftFrom}
             onChange={(e) => setDraftFrom(e.target.value)}
-            className={`h-9 rounded-lg border px-2 text-sm outline-none ${skin}`}
+            className="dsh-select px-2"
           />
-          <span className={`text-xs ${variant === "dark" ? "text-white/50" : "text-slate-400"}`}>to</span>
+          <span className="dsh-sub">to</span>
           <input
             type="date"
+            aria-label="To"
             value={draftTo}
             onChange={(e) => setDraftTo(e.target.value)}
-            className={`h-9 rounded-lg border px-2 text-sm outline-none ${skin}`}
+            className="dsh-select px-2"
           />
-          <button
-            type="button"
-            onClick={applyCustom}
-            disabled={loading || !draftFrom || !draftTo}
-            className={`h-9 rounded-lg px-3 text-sm font-medium disabled:opacity-50 ${variant === "dark" ? "bg-gradient-to-b from-teal-300 to-emerald-400 text-[#05201b]" : "bg-slate-900 text-white dark:bg-white dark:text-slate-900"}`}
-          >
+          <button type="button" onClick={applyCustom} disabled={loading || !draftFrom || !draftTo} className="dsh-btn disabled:opacity-50">
             Apply
           </button>
         </>

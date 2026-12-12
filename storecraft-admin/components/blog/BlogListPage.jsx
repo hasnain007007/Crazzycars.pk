@@ -47,7 +47,7 @@ export function BlogListPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Blogs</h1>
         </div>
-        <Link href="/blog-manager/new" className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white">
+        <Link href="/blog-manager/new" className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white">
           Add blog
         </Link>
       </div>

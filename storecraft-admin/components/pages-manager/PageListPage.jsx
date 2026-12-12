@@ -53,7 +53,7 @@ export function PageListPage() {
         </div>
         <Link
           href="/pages-manager/new"
-          className="inline-flex justify-center rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white"
+          className="inline-flex justify-center rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white"
         >
           Add page
         </Link>

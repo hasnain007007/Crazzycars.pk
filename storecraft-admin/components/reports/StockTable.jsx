@@ -395,7 +395,7 @@ export function StockTable({ products, onProductUpdated }) {
                 <button
                   type="submit"
                   disabled={bulkSending}
-                  className="rounded-md bg-[#1d6fb8] px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+                  className="rounded-md bg-[var(--a-solid)] px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
                 >
                   {bulkSending ? "Sending…" : "Send requests"}
                 </button>

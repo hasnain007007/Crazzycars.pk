@@ -8,35 +8,42 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StockAlertDropdown } from "@/components/stock-alerts/StockAlertDropdown";
 import { getAdminSettings } from "@/lib/adminSettingsCache";
+import { Bell } from "lucide-react";
+import { GlobalSearch } from "./GlobalSearch";
 
 const PATH_TITLES = [
   { prefix: "/dashboard", title: "Dashboard" },
+  { prefix: "/live", title: "Live view" },
   { prefix: "/catalog/categories", title: "Categories" },
   { prefix: "/catalog/products", title: "Products" },
   { prefix: "/orders", title: "Orders" },
+  { prefix: "/abandoned-carts", title: "Abandoned carts" },
+  { prefix: "/car-catalog", title: "Car catalog" },
+  { prefix: "/featured-media", title: "Featured media" },
+  { prefix: "/website-check", title: "Website check" },
   { prefix: "/invoices", title: "Invoices" },
-  { prefix: "/accounts/receive", title: "Single Receiving" },
-  { prefix: "/accounts/ledger", title: "Account Ledger" },
+  { prefix: "/accounts/receive", title: "Receive payment" },
+  { prefix: "/accounts/ledger", title: "Account ledger" },
   { prefix: "/customers", title: "Customers" },
   { prefix: "/reviews", title: "Reviews" },
   { prefix: "/coupons", title: "Coupons" },
-  { prefix: "/blog-manager/new", title: "New Blog" },
+  { prefix: "/blog-manager/new", title: "New blog post" },
   { prefix: "/blog-manager", title: "Blog" },
-  { prefix: "/social", title: "Social Posts" },
+  { prefix: "/social", title: "Social posts" },
   { prefix: "/pages-manager", title: "Pages" },
   { prefix: "/pages", title: "Pages" },
   { prefix: "/banners", title: "Banners" },
-  { prefix: "/product-options", title: "Product Options" },
-  { prefix: "/postex", title: "PostEx Courier" },
+  { prefix: "/product-options", title: "Product options" },
+  { prefix: "/postex", title: "PostEx" },
   { prefix: "/runcourier", title: "Run Courier" },
   { prefix: "/shipping", title: "Shipping" },
   { prefix: "/redirects", title: "Redirects" },
   { prefix: "/finance/settlements", title: "Settlement" },
   { prefix: "/finance", title: "Finance" },
-  { prefix: "/reports/stock", title: "Stock Report" },
-  { prefix: "/reports/sales", title: "Sales Report" },
+  { prefix: "/reports/stock", title: "Stock report" },
+  { prefix: "/reports/sales", title: "Sales report" },
   { prefix: "/users", title: "Users" },
-  { prefix: "/activity-log", title: "Activity Log" },
+  { prefix: "/activity-log", title: "Activity log" },
   { prefix: "/settings", title: "Settings" },
 ];
 
@@ -191,7 +198,7 @@ export function Topbar({ onMenuClick }) {
   const logoUrl = storeSettings?.logoUrl || "";
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-[#e5e7eb] bg-white/95 px-4 text-[#111827] backdrop-blur print:hidden dark:border-slate-800 dark:bg-slate-900/95 dark:text-slate-100 md:px-6">
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-[#e5e7eb] bg-white/95 px-4 text-[#111827] backdrop-blur print:hidden dark:border-[#2e3033] dark:bg-[#161718]/95 dark:text-slate-100 md:px-6">
       <button
         type="button"
         className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#e5e7eb] text-[#374151] md:hidden dark:border-slate-700 dark:text-slate-200"
@@ -216,20 +223,25 @@ export function Topbar({ onMenuClick }) {
         ) : settingsLoading && !storeSettings ? (
           <div className="hidden h-8 w-24 animate-pulse rounded bg-slate-200 md:block dark:bg-slate-700" />
         ) : null}
-        <h1 className="min-w-0 truncate text-lg font-semibold text-[#111827] dark:text-white">{title}</h1>
+        <h1 className="min-w-0 truncate text-[15px] font-semibold text-[#111827] md:text-base dark:text-white">{title}</h1>
       </div>
+
+      <div className="flex min-w-0 flex-[1.4] justify-center">
+        <GlobalSearch />
+      </div>
+      <div className="hidden flex-1 lg:block" aria-hidden />
 
       <div className="relative shrink-0" ref={stockRef}>
         <button
           type="button"
           onClick={() => setStockOpen((o) => !o)}
-          className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#e5e7eb] text-lg hover:bg-[#f9fafb] dark:border-slate-700 dark:hover:bg-slate-800"
-          aria-label="Stock alerts"
+          className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb] dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+          aria-label={stockData.total ? `Stock alerts: ${stockData.total}` : "Stock alerts"}
           aria-expanded={stockOpen}
         >
-          <span aria-hidden>🔔</span>
+          <Bell aria-hidden className="h-[18px] w-[18px]" strokeWidth={1.75} />
           {stockData.total > 0 ? (
-            <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-0.5 text-[10px] font-bold text-white">
+            <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c4320a] px-1 text-[10px] font-semibold text-white ring-2 ring-white tabular-nums dark:ring-slate-900">
               {stockData.total > 99 ? "99+" : stockData.total}
             </span>
           ) : null}
@@ -267,7 +279,7 @@ export function Topbar({ onMenuClick }) {
         <button
           type="button"
           onClick={() => setMenuOpen((o) => !o)}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#1d6fb8] text-xs font-semibold text-white ring-2 ring-white dark:ring-slate-900"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--a-solid)] text-xs font-semibold text-white ring-2 ring-white dark:ring-slate-900"
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           aria-label={userName ? `Account menu for ${userName}` : "Account menu"}

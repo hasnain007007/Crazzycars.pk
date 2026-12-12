@@ -142,7 +142,7 @@ export function StockReport() {
               type="button"
               onClick={() => loadStock()}
               disabled={loading}
-              className="rounded-lg bg-[#1d6fb8] px-3 py-2 text-sm font-medium text-white shadow-sm hover:bg-[#185d9c] disabled:opacity-50"
+              className="rounded-lg bg-[var(--a-solid)] px-3 py-2 text-sm font-medium text-white shadow-sm hover:bg-[var(--a-solid-hover)] disabled:opacity-50"
             >
               {loading ? "Refreshing…" : "Refresh"}
             </button>

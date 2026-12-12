@@ -210,16 +210,16 @@ export function buildVehicleCompatibilityPayload(formVc) {
 export function getFitmentBadge(product) {
   const vc = vehicleCompatibilityFromProduct(product);
   if (vc.fitmentType === "universal") {
-    return { icon: "🌐", label: "Universal", className: "bg-sky-50 text-sky-800" };
+    return { icon: "🌐", label: "Universal", className: "bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-200" };
   }
   if (vc.fitmentType === "semi-universal") {
-    return { icon: "⚡", label: "Semi", className: "bg-amber-50 text-amber-800" };
+    return { icon: "⚡", label: "Semi", className: "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200" };
   }
   const n = vc.vehicles.length;
   return {
     icon: "🚗",
     label: n ? `${n} vehicles` : "Specific",
-    className: "bg-emerald-50 text-emerald-800",
+    className: "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200",
   };
 }
 

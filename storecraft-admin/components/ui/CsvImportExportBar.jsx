@@ -69,19 +69,8 @@ export function CsvImportExportBar({ endpoint, label = "CSV", onImported }) {
     }
   };
 
-  const btn = {
-    border: "1px solid #e5e7eb",
-    borderRadius: 8,
-    padding: "8px 12px",
-    background: "#fff",
-    cursor: "pointer",
-    fontSize: 13,
-    fontWeight: 600,
-    color: "#374151",
-  };
-
   return (
-    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+    <div className="adm-actions">
       <input
         ref={inputRef}
         type="file"
@@ -89,19 +78,26 @@ export function CsvImportExportBar({ endpoint, label = "CSV", onImported }) {
         style={{ display: "none" }}
         onChange={onFile}
       />
-      <button type="button" style={btn} disabled={!!busy} onClick={() => download("template")}>
-        {busy === "template" ? "…" : "CSV Template"}
+      <button
+        type="button"
+        className="adm-btn"
+        disabled={!!busy}
+        onClick={() => inputRef.current?.click()}
+        title={`Add or update ${label.toLowerCase()} from a CSV file`}
+      >
+        {busy === "import" ? "Importing…" : "Import"}
       </button>
-      <button type="button" style={btn} disabled={!!busy} onClick={() => download("export")}>
-        {busy === "export" ? "…" : "Export CSV"}
+      <button type="button" className="adm-btn" disabled={!!busy} onClick={() => download("export")}>
+        {busy === "export" ? "Exporting…" : "Export"}
       </button>
       <button
         type="button"
-        style={{ ...btn, background: "#eff6ff", borderColor: "#bfdbfe", color: "#1d4ed8" }}
+        className="adm-btn adm-btn-plain"
         disabled={!!busy}
-        onClick={() => inputRef.current?.click()}
+        onClick={() => download("template")}
+        title="Download an empty CSV with the right columns"
       >
-        {busy === "import" ? "Importing…" : "Import CSV"}
+        {busy === "template" ? "Downloading…" : "CSV template"}
       </button>
     </div>
   );

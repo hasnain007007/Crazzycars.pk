@@ -29,7 +29,7 @@ test("projection keeps Pakistan inside the map box", () => {
 
 test("smart API: to-do links, funnel order, map + heatmap + repeat; separate from core KPIs", () => {
   const api = read("storecraft-admin/app/api/dashboard/smart/route.js");
-  for (const href of ["/orders?status=pending", "/orders?status=shipped", "/abandoned-carts", "/orders?view=reviewDue"]) {
+  for (const href of ["/orders?view=awaitingCustomer", "/orders?view=advanceUnpaid", "/orders?view=toShip", "/orders?view=stuck", "/abandoned-carts", "/orders?view=reviewDue"]) {
     assert.ok(api.includes(`href: "${href}"`), href);
   }
   assert.match(api, /"visitors".*\n.*"carts".*\n.*"checkout".*\n.*"orders".*\n.*"delivered"/);
@@ -37,14 +37,35 @@ test("smart API: to-do links, funnel order, map + heatmap + repeat; separate fro
   assert.match(api, /if \(!user\) return NextResponse\.json\(\{ success: false, error: "Unauthorized" \}, \{ status: 401 \}\)/);
   const view = read("storecraft-admin/components/dashboard/DashboardView.jsx");
   assert.match(view, /fetch\(`\/api\/dashboard\/smart\?\$\{queryString\}`/);
-  assert.match(view, /<LiveMapSection map=\{smart\?\.map\}/);
-  // the flat SVG map stays as the no-WebGL fallback
-  assert.match(read("storecraft-admin/components/dashboard/LiveMapSection.jsx"), /if \(!webgl\) return <PakistanOrdersMap /);
-  assert.match(view, /<ActionCenterCard /);
+  assert.match(view, /<GeoCard\s+map=\{smart\?\.map\}/);
+  assert.match(view, /<TodoCard\s+actions=\{smart\?\.actions\}/);
+  assert.match(view, /<FunnelCard funnel=\{smart\?\.funnel\}/);
 });
 
 test("orders page opens on the view/status from a dashboard link", () => {
   const p = read("storecraft-admin/components/orders/OrdersPage.jsx");
   assert.match(p, /useState\(\(\) => \(searchParams\.get\("status"\) \|\| "all"\)/);
-  assert.match(p, /SAVED_VIEWS\.some\(\(x\) => x\.key === v\)/);
+  assert.match(p, /return VIEW_LABELS\[v\] \? v : "all"/);
+  // every pipeline step is a real API view with its own count
+  const api = read("storecraft-admin/app/api/orders/route.js");
+  for (const key of ["awaitingCustomer", "advanceUnpaid", "toShip", "withCourier", "stuck", "returned", "reviewDue"]) {
+    assert.match(p, new RegExp(`key: "${key}"`), `pipeline/label ${key}`);
+    assert.match(api, new RegExp(`${key}: view[A-Z]\\w+`), `count ${key}`);
+  }
+  // view filters are merged with $and so a search box $or is never overwritten
+  assert.match(api, /const addClause = \(clause\) => \{\n\s+filter\.\$and = \[\.\.\.\(filter\.\$and \|\| \[\]\), clause\]/);
+});
+
+test("chart compares with the previous period; staff keep order counts but not rupees", async () => {
+  const api = read("storecraft-admin/app/api/dashboard/route.js");
+  assert.match(api, /salesTrendPrior = buckets\.map/);
+  assert.match(api, /shiftDayKey\(karachiDayKey\(b\.from\), -prior\.days\)/);
+  const { stripFinancialDashboardData } = await import("../storecraft-admin/lib/permissions.js");
+  const data = stripFinancialDashboardData({
+    salesTrend: [{ date: "2026-12-01", revenue: 5000, orders: 2, visitors: 40 }],
+    salesTrendPrior: [{ date: "2026-11-01", revenue: 3000, orders: 1, visitors: 30 }],
+  });
+  assert.deepEqual(data.salesTrend, [{ date: "2026-12-01", orders: 2, visitors: 40 }]);
+  assert.deepEqual(data.salesTrendPrior, [{ date: "2026-11-01", orders: 1, visitors: 30 }]);
+  assert.equal(data.financialsHidden, true);
 });

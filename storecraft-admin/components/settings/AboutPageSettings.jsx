@@ -465,7 +465,7 @@ export default function AboutPageSettings() {
               onClick={() => setStats((prev) => [...prev, { number: "0+", label: "New Stat" }])}
               style={{
                 padding: "6px 14px",
-                background: "#009688",
+                background: "var(--a-solid)",
                 color: "#fff",
                 border: "none",
                 borderRadius: 6,
@@ -554,7 +554,7 @@ export default function AboutPageSettings() {
               }
               style={{
                 padding: "6px 14px",
-                background: "#009688",
+                background: "var(--a-solid)",
                 color: "#fff",
                 border: "none",
                 borderRadius: 6,
@@ -706,7 +706,7 @@ export default function AboutPageSettings() {
               onClick={() => setFaq((prev) => [...prev, { question: "New question?", answer: "Answer here..." }])}
               style={{
                 padding: "6px 14px",
-                background: "#009688",
+                background: "var(--a-solid)",
                 color: "#fff",
                 border: "none",
                 borderRadius: 6,

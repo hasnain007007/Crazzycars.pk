@@ -320,7 +320,7 @@ export function CustomerDetailPage({ customerId }) {
         <div className="space-y-6">
           <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-900">
             <div className="flex gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#1d6fb8] text-lg font-bold text-white">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--a-solid)] text-lg font-bold text-white">
                 {initials(c.name)}
               </div>
               <div>

@@ -2,24 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Download } from "lucide-react";
+import { AdminPage, PageHeader, StatRow, Segmented } from "@/components/ui/AdminPage";
 import { formatAdminPrice } from "@/lib/currency";
 import { karachiDayKey, shiftDayKey } from "@/lib/karachiDay";
 
 const ORDER_STATUSES = [
-  { value: "all", label: "All (excl. cancelled / returned)" },
+  { value: "all", label: "All sales (not cancelled or returned)" },
   { value: "pending", label: "Pending" },
   { value: "confirmed", label: "Confirmed" },
   { value: "processing", label: "Processing" },
@@ -32,25 +22,44 @@ const ORDER_STATUSES = [
   { value: "disputed", label: "Disputed" },
 ];
 
-const PIE_COLORS = ["#1d6fb8", "#22c55e", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6", "#64748b", "#ef4444"];
+/** One series colour (same blue as the dashboard chart); reads on light and dark cards. */
+const SERIES = "#257de0";
 
 function formatMoney(n) {
   return formatAdminPrice(Number(n) || 0);
 }
 
-function StatCard({ title, value, subtitle }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{title}</p>
-      <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900 dark:text-white">{value}</p>
-      {subtitle ? <p className="mt-1 text-xs text-slate-500">{subtitle}</p> : null}
-    </div>
-  );
+function shortMoney(n) {
+  const v = Number(n) || 0;
+  if (v >= 1e7) return `${(v / 1e7).toFixed(1).replace(/\.0$/, "")} cr`;
+  if (v >= 1e5) return `${(v / 1e5).toFixed(1).replace(/\.0$/, "")} lac`;
+  if (v >= 1e3) return `${Math.round(v / 1e3)}k`;
+  return String(Math.round(v));
+}
+
+function dayLabel(key) {
+  if (!key) return "";
+  const d = new Date(`${key}T12:00:00Z`);
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+function weekdayLabel(key) {
+  const d = new Date(`${key}T12:00:00Z`);
+  return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+function presetRange(id) {
+  const today = karachiDayKey(new Date());
+  if (id === "7") return { from: shiftDayKey(today, -6), to: today };
+  if (id === "30") return { from: shiftDayKey(today, -29), to: today };
+  if (id === "90") return { from: shiftDayKey(today, -89), to: today };
+  if (id === "month") return { from: `${today.slice(0, 8)}01`, to: today };
+  return null;
 }
 
 function defaultDateRange() {
   const toStr = karachiDayKey(new Date());
-  const fromStr = shiftDayKey(toStr, -30);
+  const fromStr = shiftDayKey(toStr, -29);
   return { fromStr, toStr };
 }
 
@@ -150,166 +159,220 @@ export function SalesReport() {
   }
 
   const tp = summary.topProduct || {};
+  const activePreset = ["7", "30", "90", "month"].find((id) => {
+    const r = presetRange(id);
+    return r && r.from === from && r.to === to;
+  });
+  const catTotal = pieData.reduce((sum, c) => sum + c.value, 0);
+  const catMax = Math.max(1, ...pieData.map((c) => c.value));
+  const busiest = (byDay || []).reduce((best, d) => (!best || d.revenue > best.revenue ? d : best), null);
+  const fade = { opacity: loading ? 0.55 : 1, transition: "opacity 0.15s" };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Sales report</h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Revenue, orders, and category mix.</p>
-        </div>
-        <button
-          type="button"
-          onClick={downloadCsv}
-          className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
-        >
-          Export CSV
-        </button>
-      </div>
+    <AdminPage>
+      <PageHeader
+        title="Sales report"
+        subtitle="Money in from orders, day by day and by category. Cancelled and returned orders are left out unless you pick them."
+        actions={
+          <button type="button" onClick={downloadCsv} className="adm-btn" disabled={!byDay.length}>
+            <Download aria-hidden />
+            Download CSV
+          </button>
+        }
+      />
 
-      <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900 lg:flex-row lg:items-end">
-        <div className="grid flex-1 gap-3 sm:grid-cols-3">
-          <div>
-            <label className="text-xs font-medium text-slate-600 dark:text-slate-400">From</label>
+      <div className="adm-card">
+        <div className="adm-toolbar">
+          <Segmented
+            label="Date range"
+            value={activePreset || ""}
+            onChange={(id) => {
+              const r = presetRange(id);
+              if (r) {
+                setFrom(r.from);
+                setTo(r.to);
+              }
+            }}
+            options={[
+              { value: "7", label: "7 days" },
+              { value: "30", label: "30 days" },
+              { value: "90", label: "90 days" },
+              { value: "month", label: "This month" },
+            ]}
+          />
+          <label className="adm-actions" style={{ gap: 6 }}>
+            <span className="adm-label">From</span>
             <input
               type="date"
+              className="adm-input"
               value={from}
+              max={to || undefined}
               onChange={(e) => setFrom(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800"
             />
-          </div>
-          <div>
-            <label className="text-xs font-medium text-slate-600 dark:text-slate-400">To</label>
+          </label>
+          <label className="adm-actions" style={{ gap: 6 }}>
+            <span className="adm-label">To</span>
             <input
               type="date"
+              className="adm-input"
               value={to}
+              min={from || undefined}
               onChange={(e) => setTo(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800"
             />
-          </div>
-          <div>
-            <label className="text-xs font-medium text-slate-600 dark:text-slate-400">Order status</label>
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800"
-            >
-              {ORDER_STATUSES.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          </label>
+          <select
+            className="adm-select"
+            aria-label="Order status"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+            style={{ marginLeft: "auto" }}
+          >
+            {ORDER_STATUSES.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
         </div>
-        <button
-          type="button"
-          onClick={load}
-          className="rounded-lg bg-[#1d6fb8] px-5 py-2 text-sm font-semibold text-white"
-        >
-          Apply
-        </button>
       </div>
 
-      {loading ? (
-        <p className="text-sm text-slate-500">Loading…</p>
-      ) : (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard title="Total revenue" value={formatMoney(summary.totalRevenue)} />
-            <StatCard title="Total orders" value={String(summary.totalOrders ?? 0)} />
-            <StatCard title="Avg order value" value={formatMoney(summary.avgOrderValue)} />
-            <StatCard
-              title="Top product"
-              value={tp.name || "—"}
-              subtitle={tp.revenue != null ? `Revenue ${formatMoney(tp.revenue)}` : undefined}
-            />
-          </div>
+      <div style={fade} aria-busy={loading}>
+        <StatRow
+          items={[
+            { label: "Sales", value: formatMoney(summary.totalRevenue) },
+            { label: "Orders", value: String(summary.totalOrders ?? 0) },
+            { label: "Average order", value: formatMoney(summary.avgOrderValue) },
+            {
+              label: "Best-selling product",
+              value: tp.name && tp.name !== "—" ? tp.name : "—",
+              note:
+                tp.name && tp.name !== "—"
+                  ? `${formatMoney(tp.revenue)}${tp.count ? ` · ${tp.count} sold` : ""}`
+                  : undefined,
+            },
+          ]}
+        />
+      </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">Revenue by day</p>
-              <div className="mt-4 h-72 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={barData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-slate-200 dark:stroke-slate-700" />
-                    <XAxis dataKey="date" tick={{ fontSize: 10 }} stroke="#94a3b8" />
-                    <YAxis tick={{ fontSize: 11 }} stroke="#94a3b8" />
-                    <Tooltip
-                      formatter={(v) => [formatMoney(v), "Revenue"]}
-                      contentStyle={{ borderRadius: 8, borderColor: "#e5e7eb" }}
-                    />
-                    <Bar dataKey="revenue" fill="#1d6fb8" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">Revenue by category</p>
-              <div className="mt-4 h-72 w-full">
-                {pieData.length === 0 ? (
-                  <div className="flex h-full items-center justify-center text-sm text-slate-500">No category data for this range.</div>
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={pieData}
-                        dataKey="value"
-                        nameKey="name"
-                        cx="50%"
-                        cy="50%"
-                        outerRadius={90}
-                      >
-                        {pieData.map((_, i) => (
-                          <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip formatter={(v) => formatMoney(v)} />
-                      <Legend />
-                    </PieChart>
-                  </ResponsiveContainer>
-                )}
-              </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" style={fade}>
+        <section className="adm-card">
+          <div className="adm-card-head">
+            <div>
+              <h2 className="adm-card-title">Sales by day</h2>
+              <p className="adm-card-sub">
+                {busiest && busiest.revenue > 0
+                  ? `Best day: ${dayLabel(busiest.date)} with ${formatMoney(busiest.revenue)}`
+                  : "No sales in this range yet."}
+              </p>
             </div>
           </div>
+          <div className="h-72 w-full px-2 pb-3 pt-4">
+            {barData.length ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={barData} margin={{ top: 4, right: 12, left: 0, bottom: 0 }} barCategoryGap="18%">
+                  <CartesianGrid vertical={false} stroke="var(--a-border)" />
+                  <XAxis
+                    dataKey="date"
+                    tickFormatter={dayLabel}
+                    tick={{ fontSize: 11, fill: "var(--a-faint)" }}
+                    axisLine={false}
+                    tickLine={false}
+                    minTickGap={24}
+                  />
+                  <YAxis
+                    tickFormatter={shortMoney}
+                    tick={{ fontSize: 11, fill: "var(--a-faint)" }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={44}
+                  />
+                  <Tooltip
+                    cursor={{ fill: "var(--a-subdued)" }}
+                    labelFormatter={weekdayLabel}
+                    formatter={(v, _n, item) => [`${formatMoney(v)} · ${item?.payload?.orders ?? 0} orders`, "Sales"]}
+                    contentStyle={{
+                      borderRadius: 8,
+                      border: "1px solid var(--a-border)",
+                      background: "var(--a-surface)",
+                      color: "var(--a-text)",
+                      fontSize: 12,
+                    }}
+                  />
+                  <Bar dataKey="revenue" fill={SERIES} radius={[4, 4, 0, 0]} maxBarSize={28} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="adm-empty">No orders in this range.</div>
+            )}
+          </div>
+        </section>
 
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-            <div className="border-b px-4 py-3">
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">Daily breakdown</p>
+        <section className="adm-card">
+          <div className="adm-card-head">
+            <div>
+              <h2 className="adm-card-title">Sales by category</h2>
+              <p className="adm-card-sub">Based on the items inside each order.</p>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[480px] text-left text-sm">
-                <thead className="border-b bg-slate-50 text-xs uppercase text-slate-600 dark:border-slate-700 dark:bg-slate-800/80">
-                  <tr>
-                    <th className="px-4 py-3">Date</th>
-                    <th className="px-4 py-3">Orders</th>
-                    <th className="px-4 py-3">Revenue</th>
-                    <th className="px-4 py-3">Avg</th>
+          </div>
+          {pieData.length === 0 || catTotal === 0 ? (
+            <div className="adm-empty">No category sales in this range.</div>
+          ) : (
+            <ul className="adm-rank">
+              {pieData.map((c) => (
+                <li key={c.name}>
+                  <div className="adm-rank-row">
+                    <span className="adm-rank-name">{c.name}</span>
+                    <span className="adm-rank-val">
+                      {formatMoney(c.value)}
+                      <span className="adm-muted"> · {Math.round((c.value / catTotal) * 100)}%</span>
+                    </span>
+                  </div>
+                  <div className="adm-rank-track" aria-hidden>
+                    <span style={{ width: `${Math.max(2, (c.value / catMax) * 100)}%`, background: SERIES }} />
+                  </div>
+                  <p className="adm-rank-note">{c.count} sold</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      <section className="adm-card" style={fade}>
+        <div className="adm-card-head" style={{ paddingBottom: 12 }}>
+          <h2 className="adm-card-title">Day by day</h2>
+        </div>
+        <div className="adm-table-wrap" style={{ borderTop: "1px solid var(--a-border)" }}>
+          <table className="adm-table" style={{ minWidth: 480 }}>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th className="adm-num">Orders</th>
+                <th className="adm-num">Sales</th>
+                <th className="adm-num">Average order</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(byDay || []).length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="adm-empty">
+                    No orders in this range.
+                  </td>
+                </tr>
+              ) : (
+                [...byDay].reverse().map((d) => (
+                  <tr key={d.date}>
+                    <td style={{ whiteSpace: "nowrap" }}>{weekdayLabel(d.date)}</td>
+                    <td className="adm-num">{d.orders}</td>
+                    <td className="adm-num">{formatMoney(d.revenue)}</td>
+                    <td className="adm-num adm-muted">{formatMoney(d.avg)}</td>
                   </tr>
-                </thead>
-                <tbody className="divide-y dark:divide-slate-800">
-                  {(byDay || []).length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="px-4 py-8 text-center text-slate-500">
-                        No orders in this range.
-                      </td>
-                    </tr>
-                  ) : (
-                    byDay.map((d) => (
-                      <tr key={d.date}>
-                        <td className="px-4 py-3 font-mono text-xs">{d.date}</td>
-                        <td className="px-4 py-3 tabular-nums">{d.orders}</td>
-                        <td className="px-4 py-3 tabular-nums">{formatMoney(d.revenue)}</td>
-                        <td className="px-4 py-3 tabular-nums">{formatMoney(d.avg)}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </>
-      )}
-    </div>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </AdminPage>
   );
 }

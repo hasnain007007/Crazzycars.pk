@@ -727,7 +727,7 @@ export function OrderItemsEditor({ order, onUpdated, onDraftPricingChange }) {
       ) : null}
 
       <div className="mt-2 overflow-x-auto">
-        <table className="w-full table-fixed text-left text-sm">
+        <table className="w-full min-w-[720px] table-fixed text-left text-sm">
           <thead className="border-b border-slate-200 text-[10px] font-semibold uppercase text-slate-500 dark:border-slate-700 dark:text-slate-400">
             <tr>
               <th className="w-12 py-1.5 pr-1">Img</th>
@@ -1001,7 +1001,7 @@ export function OrderItemsEditor({ order, onUpdated, onDraftPricingChange }) {
               }}
               className={[
                 "relative h-6 w-10 shrink-0 rounded-full transition",
-                deliveryOn ? "bg-[#1d6fb8]" : "bg-slate-300 dark:bg-slate-600",
+                deliveryOn ? "bg-[var(--a-solid)]" : "bg-slate-300 dark:bg-slate-600",
               ].join(" ")}
             >
               <span
@@ -1050,7 +1050,7 @@ export function OrderItemsEditor({ order, onUpdated, onDraftPricingChange }) {
           type="button"
           onClick={save}
           disabled={saving}
-          className="mt-3 w-full rounded-lg bg-[#1d6fb8] py-2 text-sm font-semibold text-white hover:bg-[#185d9c] disabled:opacity-50"
+          className="mt-3 w-full rounded-lg bg-[var(--a-solid)] py-2 text-sm font-semibold text-white hover:bg-[var(--a-solid-hover)] disabled:opacity-50"
         >
           {saving ? "Saving…" : dirty ? "Save order changes" : "Save order changes"}
         </button>

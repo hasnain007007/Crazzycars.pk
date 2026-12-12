@@ -450,7 +450,7 @@ export function EditInvoiceForm() {
                 toast.error("Could not download PDF.", { id: toastId });
               }
             }}
-            className="rounded-lg bg-[#1A7A4C] px-3 py-2 text-sm font-bold text-white hover:bg-[#15663f]"
+            className="rounded-lg bg-[var(--a-solid)] px-3 py-2 text-sm font-bold text-white hover:bg-[var(--a-solid-hover)]"
           >
             Download PDF
           </button>
@@ -499,7 +499,7 @@ export function EditInvoiceForm() {
                   setCreatingOrder(false);
                 }
               }}
-              className="rounded-lg bg-[#1d6fb8] px-3 py-2 text-sm font-bold text-white hover:bg-[#185fa0] disabled:opacity-50"
+              className="rounded-lg bg-[var(--a-solid)] px-3 py-2 text-sm font-bold text-white hover:bg-[#185fa0] disabled:opacity-50"
             >
               {creatingOrder ? "Adding…" : "Add to orders"}
             </button>
@@ -761,7 +761,7 @@ export function EditInvoiceForm() {
             <button
               type="submit"
               disabled={saving}
-              className="mt-4 w-full rounded-xl bg-[#1A7A4C] py-3 text-sm font-bold text-white disabled:opacity-60"
+              className="mt-4 w-full rounded-xl bg-[var(--a-solid)] py-3 text-sm font-bold text-white disabled:opacity-60"
             >
               {saving ? "Saving…" : "Save changes"}
             </button>
@@ -823,7 +823,7 @@ export function EditInvoiceForm() {
                 type="button"
                 disabled={recordingPayment || remainingBalance <= 0}
                 onClick={(e) => void recordInstallment(e)}
-                className="sm:col-span-2 rounded-xl bg-[#1d6fb8] py-2.5 text-sm font-bold text-white disabled:opacity-50"
+                className="sm:col-span-2 rounded-xl bg-[var(--a-solid)] py-2.5 text-sm font-bold text-white disabled:opacity-50"
               >
                 {recordingPayment
                   ? "Saving…"

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { useAdminSearchSeed } from "@/lib/useAdminSearchSeed";
 import { formatAdminPrice } from "@/lib/currency";
+import { AdminPage, PageHeader, StatRow, SearchInput, Segmented, Pager } from "@/components/ui/AdminPage";
 
 function formatMoney(n) {
   return formatAdminPrice(n);
@@ -20,6 +22,7 @@ function formatDate(d) {
 
 export function CustomersPage() {
   const [search, setSearch] = useState("");
+  useAdminSearchSeed(setSearch);
   const [debounced, setDebounced] = useState("");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
@@ -100,7 +103,7 @@ export function CustomersPage() {
         toast.error(data.error || "Action failed");
         return;
       }
-      toast.success(isCurrentlyBlocked ? "Customer unblocked!" : "Customer blocked!");
+      toast.success(isCurrentlyBlocked ? "Customer unblocked" : "Customer blocked");
       load();
     } catch {
       toast.error("Something went wrong");
@@ -136,81 +139,62 @@ export function CustomersPage() {
     }
   }
 
+  const statusOptions = [
+    { value: "all", label: "All", count: stats.total },
+    { value: "active", label: "Active", count: stats.active },
+    { value: "blocked", label: "Blocked", count: stats.blocked },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Customers</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{total} matching customers</p>
-      </div>
+    <AdminPage>
+      <PageHeader
+        title="Customers"
+        subtitle="People with an account on the website. Guest buyers show up under Orders."
+      />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          ["Total", stats.total],
-          ["Active", stats.active],
-          ["Blocked", stats.blocked],
-          ["New this month", stats.newThisMonth],
-        ].map(([label, val]) => (
-          <div
-            key={label}
-            className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900"
-          >
-            <p className="text-xs font-semibold uppercase text-slate-500">{label}</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900 dark:text-white">{val}</p>
-          </div>
-        ))}
-      </div>
+      <StatRow
+        items={[
+          { label: "All customers", value: stats.total },
+          { label: "Active", value: stats.active },
+          { label: "Blocked", value: stats.blocked, tone: stats.blocked ? "crit" : undefined },
+          { label: "Joined this month", value: stats.newThisMonth },
+        ]}
+      />
 
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:flex-row sm:items-end">
-        <div className="flex-1">
-          <label className="text-xs font-medium text-slate-600 dark:text-slate-400">Search</label>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Name, email, or phone"
-            className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800"
-          />
+      <div className="adm-card">
+        <div className="adm-toolbar">
+          <Segmented value={status} onChange={setStatus} options={statusOptions} label="Customer status" />
+          <SearchInput value={search} onChange={setSearch} placeholder="Search name, email or phone" />
         </div>
-        <div className="w-full sm:w-48">
-          <label className="text-xs font-medium text-slate-600 dark:text-slate-400">Status</label>
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800"
-          >
-            <option value="all">All</option>
-            <option value="active">Active</option>
-            <option value="blocked">Blocked</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-        <div className="overflow-x-auto">
-          <table className="min-w-[960px] w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-400">
+        <div className="adm-table-wrap">
+          <table className="adm-table" style={{ minWidth: 860 }}>
+            <thead>
               <tr>
-                <th className="px-4 py-3">ID</th>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Email</th>
-                <th className="px-4 py-3">Phone</th>
-                <th className="px-4 py-3">Orders</th>
-                <th className="px-4 py-3">Spent</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Joined</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th>Customer</th>
+                <th>Phone</th>
+                <th className="adm-num">Orders</th>
+                <th className="adm-num">Spent</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th className="adm-num">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-8 text-center text-slate-500">
-                    Loading…
+                  <td colSpan={7} className="adm-empty">
+                    Loading customers…
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-12 text-center text-slate-500">
-                    No customers found.
+                  <td colSpan={7} className="adm-empty">
+                    <strong>{debounced || status !== "all" ? "No customers match" : "No customers yet"}</strong>
+                    {debounced || status !== "all"
+                      ? "Try a different name or phone, or clear the filter."
+                      : "When someone makes an account on the website, they will show here."}
                   </td>
                 </tr>
               ) : (
@@ -218,91 +202,56 @@ export function CustomersPage() {
                   const isBlocked =
                     c.status === "blocked" || c.status === "inactive" || c.isActive === false;
                   return (
-                  <tr key={c.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="px-4 py-3 font-mono text-xs text-slate-500">{c.id.slice(-8)}</td>
-                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{c.name}</td>
-                    <td className="px-4 py-3 text-slate-700 dark:text-slate-200">{c.email}</td>
-                    <td className="px-4 py-3 text-slate-600">{c.phone || "—"}</td>
-                    <td className="px-4 py-3 tabular-nums">{c.orderCount}</td>
-                    <td className="px-4 py-3 tabular-nums">{formatMoney(c.totalSpent)}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={
-                          !isBlocked
-                            ? "rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100"
-                            : "rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-900 dark:bg-red-950/40 dark:text-red-100"
-                        }
-                      >
-                        {isBlocked ? "blocked" : "active"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">{formatDate(c.joinedAt)}</td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex justify-end gap-2">
-                        <Link
-                          href={`/customers/${c.id}`}
-                          className="rounded-md border border-slate-200 px-2 py-1 text-xs font-semibold text-[#1d6fb8] dark:border-slate-600"
-                        >
-                          View
+                    <tr key={c.id}>
+                      <td>
+                        <Link href={`/customers/${c.id}`} className="adm-link">
+                          {c.name || "No name"}
                         </Link>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleBlock(c)}
-                          style={{
-                            padding: "4px 10px",
-                            background: isBlocked ? "#d1fae5" : "#fee2e2",
-                            color: isBlocked ? "#065f46" : "#991b1b",
-                            border: "none",
-                            borderRadius: 4,
-                            fontSize: 11,
-                            fontWeight: 600,
-                            cursor: "pointer",
-                          }}
-                        >
-                          {isBlocked ? "Unblock" : "Block"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteCustomer(c)}
-                          className="rounded-md border border-red-200 px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-900/40 dark:text-red-400"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                        <div className="adm-muted" style={{ fontSize: 12 }}>
+                          {c.email || "—"}
+                        </div>
+                      </td>
+                      <td className="adm-muted" style={{ whiteSpace: "nowrap" }}>
+                        {c.phone || "—"}
+                      </td>
+                      <td className="adm-num">{c.orderCount ?? 0}</td>
+                      <td className="adm-num">{formatMoney(c.totalSpent)}</td>
+                      <td>
+                        <span className={`adm-badge ${isBlocked ? "adm-badge-crit" : "adm-badge-ok"}`}>
+                          {isBlocked ? "Blocked" : "Active"}
+                        </span>
+                      </td>
+                      <td className="adm-muted" style={{ whiteSpace: "nowrap" }}>
+                        {formatDate(c.joinedAt)}
+                      </td>
+                      <td className="adm-num">
+                        <div className="adm-actions" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
+                          <button type="button" className="adm-btn adm-btn-sm" onClick={() => handleToggleBlock(c)}>
+                            {isBlocked ? "Unblock" : "Block"}
+                          </button>
+                          <button
+                            type="button"
+                            className="adm-btn adm-btn-sm adm-btn-critical"
+                            onClick={() => deleteCustomer(c)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
                   );
                 })
               )}
             </tbody>
           </table>
         </div>
-        {totalPages > 1 ? (
-          <div className="flex justify-between border-t border-slate-200 px-4 py-3 text-sm dark:border-slate-800">
-            <span>
-              Page {page} / {totalPages}
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-                className="rounded border px-3 py-1 disabled:opacity-40"
-              >
-                Prev
-              </button>
-              <button
-                type="button"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-                className="rounded border px-3 py-1 disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
-          </div>
-        ) : null}
+        <Pager
+          page={page}
+          totalPages={totalPages}
+          onPage={setPage}
+          summary={`${total} ${total === 1 ? "customer" : "customers"}${totalPages > 1 ? ` · page ${page} of ${totalPages}` : ""}`}
+        />
       </div>
-    </div>
+    </AdminPage>
   );
 }

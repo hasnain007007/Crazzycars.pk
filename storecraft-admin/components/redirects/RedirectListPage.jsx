@@ -116,7 +116,7 @@ export function RedirectListPage() {
         <button
           type="submit"
           disabled={adding}
-          className="rounded-lg bg-[#1d6fb8] px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
+          className="rounded-lg bg-[var(--a-solid)] px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
         >
           {adding ? "Adding…" : "Add"}
         </button>

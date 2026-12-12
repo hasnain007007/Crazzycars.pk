@@ -4,27 +4,20 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { useAdminSearchSeed } from "@/lib/useAdminSearchSeed";
 import { ProductsTable } from "@/components/products/ProductsTable";
 import { ProductBulkAddOnsModal } from "@/components/products/ProductBulkAddOnsModal";
 import { ProductBulkSpreadsheet } from "@/components/products/ProductBulkSpreadsheet";
 import { CsvImportExportBar } from "@/components/ui/CsvImportExportBar";
-
-function EmptyIllustration() {
-  return (
-    <svg className="mx-auto h-32 w-32 text-[#e5e7eb]" viewBox="0 0 120 120" fill="none" aria-hidden>
-      <rect x="20" y="28" width="80" height="64" rx="8" stroke="currentColor" strokeWidth="2" />
-      <circle cx="44" cy="52" r="10" stroke="currentColor" strokeWidth="2" />
-      <path d="M20 88 L48 60 L68 78 L100 48" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
+import { AdminPage, PageHeader, StatRow, SearchInput, Segmented } from "@/components/ui/AdminPage";
 
 export default function ProductsPage() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  useAdminSearchSeed(setSearch);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [status, setStatus] = useState("");
   const [category, setCategory] = useState("");
@@ -172,230 +165,195 @@ export default function ProductsPage() {
     }
   };
 
-  const statCards = useMemo(
-    () => [
-      { label: "Total Products", value: stats.total },
-      { label: "Active", value: stats.active },
-      { label: "Draft", value: stats.draft },
-      { label: "Low Stock", value: stats.lowStock },
-    ],
-    [stats]
-  );
+  const filtered = Boolean(debouncedSearch || status || category);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h2 className="text-xl font-semibold text-[#111827]">Products</h2>
-          <p className="text-sm text-[#6b7280]">
-            Manage catalog products, pricing, inventory, and CSV bulk import/export.
-          </p>
-        </div>
-        <Link
-          href="/catalog/products/new"
-          className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-medium text-white hover:bg-[#185f9e]"
-        >
-          Add Product
-        </Link>
-      </div>
+    <AdminPage>
+      <PageHeader
+        title="Products"
+        subtitle="Everything listed on the website: prices, stock and where each item shows."
+        actions={
+          <>
+            <CsvImportExportBar endpoint="/api/products/csv" label="Products" onImported={fetchList} />
+            <Link href="/catalog/products/new" className="adm-btn adm-btn-primary">
+              Add product
+            </Link>
+          </>
+        }
+      />
 
-      <div className="rounded-xl border border-[#dbeafe] bg-[#f8fbff] px-4 py-3 shadow-sm">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm font-semibold text-[#1e3a8a]">CSV Import / Export</p>
-            <p className="text-xs text-[#64748b]">
-              Download a template, export all products, or import a CSV to create/update products (including SEO).
-            </p>
-          </div>
-          <CsvImportExportBar endpoint="/api/products/csv" label="Products" onImported={fetchList} />
-        </div>
-      </div>
+      <StatRow
+        items={[
+          { label: "All products", value: stats.total },
+          { label: "Active on website", value: stats.active },
+          { label: "Drafts", value: stats.draft },
+          { label: "Low on stock", value: stats.lowStock, tone: stats.lowStock ? "crit" : undefined },
+        ]}
+      />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {statCards.map((s) => (
-          <div key={s.label} className="rounded-xl border border-[#e5e7eb] bg-white p-4 shadow-sm">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#6b7280]">{s.label}</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums text-[#111827]">{s.value}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search name, SKU, article…"
-          className="h-10 w-full max-w-md rounded-lg border border-[#e5e7eb] bg-white px-3 text-sm text-[#111827] outline-none ring-[#1d6fb8]/25 focus:ring-2"
-        />
-        <select
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          className="h-10 w-full rounded-lg border border-[#e5e7eb] bg-white px-3 text-sm text-[#111827] lg:w-44"
-        >
-          <option value="">All statuses</option>
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
-          <option value="draft">Draft</option>
-        </select>
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="h-10 w-full rounded-lg border border-[#e5e7eb] bg-white px-3 text-sm text-[#111827] lg:w-56"
-        >
-          <option value="">All categories</option>
-          {categories.map((c) => (
-            <option key={c._id} value={c._id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <p className="text-sm text-[#6b7280] lg:ml-auto">
-          {total} {total === 1 ? "product" : "products"}
-          {totalPages > 1 ? ` · Page ${page} of ${totalPages}` : ""}
-        </p>
-      </div>
-
-      {canSelectAllMatching && !hasSelection ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#dbeafe] bg-[#eff6ff] px-4 py-3">
-          <p className="text-sm text-[#1e3a8a]">
-            Tip: check products on this page, or select all matching results (up to 200).
-          </p>
-          <button
-            type="button"
-            disabled={selectingAll || loading}
-            onClick={selectAllMatching}
-            className="rounded-lg border border-[#1d6fb8] bg-white px-4 py-2 text-sm font-medium text-[#1d6fb8] hover:bg-white/80 disabled:opacity-60"
+      <div className="adm-card">
+        <div className="adm-toolbar">
+          <Segmented
+            label="Product status"
+            value={status}
+            onChange={setStatus}
+            options={[
+              { value: "", label: "All" },
+              { value: "active", label: "Active" },
+              { value: "draft", label: "Draft" },
+              { value: "inactive", label: "Hidden" },
+            ]}
+          />
+          <SearchInput value={search} onChange={setSearch} placeholder="Search name, SKU or article number" />
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="adm-select"
+            aria-label="Category"
+            style={{ maxWidth: 220 }}
           >
-            {selectingAll ? "Selecting…" : `Select all ${Math.min(total, 200)} matching`}
-          </button>
-        </div>
-      ) : null}
-
-      {hasSelection ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm font-medium text-red-900">{selectedIds.size} selected</p>
-            {total > selectedIds.size ? (
-              <button
-                type="button"
-                disabled={selectingAll || bulkDeleting}
-                onClick={selectAllMatching}
-                className="text-sm font-medium text-[#1d6fb8] hover:underline disabled:opacity-60"
-              >
-                {selectingAll ? "Selecting…" : `Select all ${Math.min(total, 200)} matching`}
-              </button>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={bulkDeleting}
-              onClick={() => setBulkSpreadsheetOpen(true)}
-              className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-medium text-white hover:bg-[#185f9e] disabled:opacity-60"
-            >
-              Bulk edit
-            </button>
-            <button
-              type="button"
-              disabled={bulkDeleting}
-              onClick={() => setBulkAddOnsOpen(true)}
-              className="rounded-lg border border-[#1d6fb8] bg-white px-4 py-2 text-sm font-medium text-[#1d6fb8] hover:bg-[#eff6ff] disabled:opacity-60"
-            >
-              Quick add-ons
-            </button>
-            <button
-              type="button"
-              disabled={bulkDeleting}
-              onClick={bulkDelete}
-              className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
-            >
-              {bulkDeleting ? "Deleting…" : "Delete Selected"}
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {!loading && rows.length === 0 ? (
-        <div className="rounded-xl border border-[#e5e7eb] bg-white px-6 py-16 text-center shadow-sm">
-          <EmptyIllustration />
-          <h3 className="mt-4 text-lg font-semibold text-[#111827]">No car accessories yet.</h3>
-          <p className="mt-2 text-sm text-[#6b7280]">Add your first car accessory product.</p>
-          <Link
-            href="/catalog/products/new"
-            className="mt-6 inline-flex items-center justify-center rounded-lg bg-[#1d6fb8] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#185f9e]"
-          >
-            Add your first product
-          </Link>
-        </div>
-      ) : (
-        <ProductsTable
-          rows={rows}
-          loading={loading}
-          selectedIds={selectedIds}
-          onSelectChange={setSelectedIds}
-          onDeleteRow={(row) => setDeleteTarget(row)}
-          onRefresh={fetchList}
-          onRowPatch={patchRow}
-        />
-      )}
-
-      {totalPages > 1 ? (
-        <div className="flex flex-wrap items-center justify-center gap-2 border-t border-[#e5e7eb] pt-4">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage(1)}
-            className="rounded-lg border border-[#e5e7eb] bg-white px-3 py-2 text-sm font-medium text-[#374151] hover:bg-[#f9fafb] disabled:opacity-40"
-          >
-            First
-          </button>
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rounded-lg border border-[#e5e7eb] bg-white px-4 py-2 text-sm font-medium text-[#374151] hover:bg-[#f9fafb] disabled:opacity-40"
-          >
-            Previous
-          </button>
-
-          <div className="flex flex-wrap items-center justify-center gap-1">
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setPage(n)}
-                aria-current={page === n ? "page" : undefined}
-                className={[
-                  "min-w-9 rounded-lg border px-3 py-2 text-sm font-medium",
-                  page === n
-                    ? "border-[#1d6fb8] bg-[#1d6fb8] text-white"
-                    : "border-[#e5e7eb] bg-white text-[#374151] hover:bg-[#f9fafb]",
-                ].join(" ")}
-              >
-                {n}
-              </button>
+            <option value="">All categories</option>
+            {categories.map((c) => (
+              <option key={c._id} value={c._id}>
+                {c.name}
+              </option>
             ))}
-          </div>
-
-          <button
-            type="button"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="rounded-lg border border-[#e5e7eb] bg-white px-4 py-2 text-sm font-medium text-[#374151] hover:bg-[#f9fafb] disabled:opacity-40"
-          >
-            Next
-          </button>
-          <button
-            type="button"
-            disabled={page >= totalPages}
-            onClick={() => setPage(totalPages)}
-            className="rounded-lg border border-[#e5e7eb] bg-white px-3 py-2 text-sm font-medium text-[#374151] hover:bg-[#f9fafb] disabled:opacity-40"
-          >
-            Last
-          </button>
+          </select>
         </div>
-      ) : null}
+
+        {hasSelection ? (
+          <div className="adm-bulkbar">
+            <span>
+              <strong>{selectedIds.size} selected</strong>
+              {total > selectedIds.size ? (
+                <button
+                  type="button"
+                  className="adm-btn adm-btn-plain adm-btn-sm"
+                  disabled={selectingAll || bulkDeleting}
+                  onClick={selectAllMatching}
+                >
+                  {selectingAll ? "Selecting…" : `Select all ${Math.min(total, 200)} matching`}
+                </button>
+              ) : null}
+            </span>
+            <div className="adm-actions">
+              <button
+                type="button"
+                className="adm-btn adm-btn-sm"
+                disabled={bulkDeleting}
+                onClick={() => setBulkSpreadsheetOpen(true)}
+              >
+                Edit together
+              </button>
+              <button
+                type="button"
+                className="adm-btn adm-btn-sm"
+                disabled={bulkDeleting}
+                onClick={() => setBulkAddOnsOpen(true)}
+              >
+                Add-ons
+              </button>
+              <button
+                type="button"
+                className="adm-btn adm-btn-sm adm-btn-critical"
+                disabled={bulkDeleting}
+                onClick={bulkDelete}
+              >
+                {bulkDeleting ? "Deleting…" : "Delete"}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {!loading && rows.length === 0 ? (
+          <div className="adm-empty" style={{ borderTop: "1px solid var(--a-border)" }}>
+            <strong>{filtered ? "No products match" : "No products yet"}</strong>
+            {filtered ? (
+              "Try a different search or clear the filters."
+            ) : (
+              <Link href="/catalog/products/new" className="adm-btn adm-btn-primary" style={{ marginTop: 12 }}>
+                Add your first product
+              </Link>
+            )}
+          </div>
+        ) : (
+          <div style={{ borderTop: "1px solid var(--a-border)" }}>
+            <ProductsTable
+              rows={rows}
+              loading={loading}
+              selectedIds={selectedIds}
+              onSelectChange={setSelectedIds}
+              onDeleteRow={(row) => setDeleteTarget(row)}
+              onRefresh={fetchList}
+              onRowPatch={patchRow}
+            />
+          </div>
+        )}
+
+        <div className="adm-card-foot">
+          <span>
+            {total} {total === 1 ? "product" : "products"}
+            {totalPages > 1 ? ` · page ${page} of ${totalPages}` : ""}
+            {canSelectAllMatching && !hasSelection ? (
+              <>
+                {" · "}
+                <button
+                  type="button"
+                  className="adm-btn adm-btn-plain adm-btn-sm"
+                  disabled={selectingAll || loading}
+                  onClick={selectAllMatching}
+                >
+                  {selectingAll ? "Selecting…" : `Select all ${Math.min(total, 200)}`}
+                </button>
+              </>
+            ) : null}
+          </span>
+          {totalPages > 1 ? (
+            <div className="adm-actions">
+              <button type="button" className="adm-btn adm-btn-sm" disabled={page <= 1} onClick={() => setPage(1)}>
+                First
+              </button>
+              <button
+                type="button"
+                className="adm-btn adm-btn-sm"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Previous
+              </button>
+              <select
+                className="adm-select"
+                style={{ height: 28 }}
+                aria-label="Go to page"
+                value={page}
+                onChange={(e) => setPage(Number(e.target.value))}
+              >
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    Page {n}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="adm-btn adm-btn-sm"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Next
+              </button>
+              <button
+                type="button"
+                className="adm-btn adm-btn-sm"
+                disabled={page >= totalPages}
+                onClick={() => setPage(totalPages)}
+              >
+                Last
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </div>
 
       {bulkAddOnsOpen ? (
         <ProductBulkAddOnsModal
@@ -424,20 +382,20 @@ export default function ProductsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={() => setDeleteTarget(null)} />
           <div className="relative z-10 w-full max-w-md rounded-xl border border-[#e5e7eb] bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-semibold text-[#111827]">Delete product?</h3>
+            <h3 className="text-lg font-semibold text-[#111827]">Delete this product?</h3>
             <p className="mt-2 text-sm text-[#6b7280]">{deleteTarget.name}</p>
             <div className="mt-6 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="rounded-lg border border-[#e5e7eb] bg-white px-4 py-2 text-sm font-medium text-[#374151] hover:bg-[#f9fafb]"
+                className="adm-btn"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={confirmDeleteOne}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+                className="adm-btn adm-btn-critical"
               >
                 Delete
               </button>
@@ -445,6 +403,6 @@ export default function ProductsPage() {
           </div>
         </div>
       ) : null}
-    </div>
+    </AdminPage>
   );
 }

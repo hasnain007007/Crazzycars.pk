@@ -1077,7 +1077,7 @@ export function CreateInvoiceForm() {
               <button
                 type="submit"
                 disabled={saving || showPdfPrompt}
-                className="mt-5 w-full rounded-xl bg-[#1A7A4C] px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#15663f] disabled:opacity-60"
+                className="mt-5 w-full rounded-xl bg-[var(--a-solid)] px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-[var(--a-solid-hover)] disabled:opacity-60"
               >
                 {saving ? "Saving…" : "Save invoice"}
               </button>
@@ -1120,7 +1120,7 @@ export function CreateInvoiceForm() {
                     toast.error("Could not download PDF.", { id: toastId });
                   }
                 }}
-                className="rounded-lg bg-[#1A7A4C] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#15663f]"
+                className="rounded-lg bg-[var(--a-solid)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--a-solid-hover)]"
               >
                 Download PDF
               </button>
@@ -1166,7 +1166,7 @@ export function CreateInvoiceForm() {
               <button
                 type="button"
                 onClick={handlePdfYes}
-                className="rounded-xl bg-[#1A7A4C] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#15663f]"
+                className="rounded-xl bg-[var(--a-solid)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--a-solid-hover)]"
               >
                 Download PDF
               </button>

@@ -108,7 +108,7 @@ function LinkManager({ title, links, setLinks }) {
           onClick={addLink}
           style={{
             padding: "6px 14px",
-            background: "#009688",
+            background: "var(--a-solid)",
             color: "#fff",
             border: "none",
             borderRadius: 6,
@@ -761,7 +761,7 @@ export function FooterSettings({ settings, setSettings, onSave }) {
         </div>
       </section>
 
-      <button type="button" onClick={handleSave} className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white">
+      <button type="button" onClick={handleSave} className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white">
         Save Footer Settings
       </button>
     </div>

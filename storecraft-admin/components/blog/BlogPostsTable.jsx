@@ -235,7 +235,7 @@ export default function BlogPostsTable() {
 
 const card = { background: "#fff", border: "1px solid #e5e7eb", borderRadius: 12, padding: 14 };
 const input = { border: "1px solid #e5e7eb", borderRadius: 8, padding: "9px 12px", fontSize: 14 };
-const primaryBtn = { background: "#009688", color: "#fff", border: "none", borderRadius: 8, padding: "9px 14px", cursor: "pointer", fontWeight: 700 };
+const primaryBtn = { background: "var(--a-solid)", color: "#fff", border: "none", borderRadius: 8, padding: "9px 14px", cursor: "pointer", fontWeight: 700 };
 const outlineBtn = { border: "1px solid #e5e7eb", borderRadius: 8, padding: "6px 10px", background: "#fff", cursor: "pointer", fontSize: 12 };
 const th = { textAlign: "left", padding: "10px 12px", fontSize: 12, color: "#374151", borderBottom: "1px solid #e5e7eb" };
 const td = { padding: "10px 12px", fontSize: 14, color: "#374151", verticalAlign: "top" };

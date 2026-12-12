@@ -201,7 +201,7 @@ export function SendInvoicePanel({ order, orderId, open, onClose, onSent }) {
               type="button"
               disabled={sending || !email}
               onClick={handleSendEmail}
-              className="w-full rounded-lg bg-[#1d6fb8] py-2.5 text-sm font-semibold text-white hover:bg-[#185f9e] disabled:opacity-50"
+              className="w-full rounded-lg bg-[var(--a-solid)] py-2.5 text-sm font-semibold text-white hover:bg-[var(--a-solid-hover)] disabled:opacity-50"
             >
               {sending ? "Sending…" : "Send invoice to customer"}
             </button>

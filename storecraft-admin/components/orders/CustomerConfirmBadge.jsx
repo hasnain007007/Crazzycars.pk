@@ -4,6 +4,9 @@
  */
 "use client";
 
+// Pill styles live with the pills so a directly opened order page gets them too.
+import "@/app/orders-polaris.css";
+
 import {
   badgeDotColor,
   customerConfirmBadgeStyle,

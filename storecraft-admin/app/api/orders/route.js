@@ -22,6 +22,7 @@ import { orderOriginLabel, originFilterToMongo, serializeAttribution } from "@/l
 import { serializeCustomerNetwork } from "@/lib/customerIpDisplay";
 import { withoutDemo } from "@/lib/orderDemoFilter";
 import { awaitingBookingAdvanceMongoFilter } from "@/lib/codAdvanceGate";
+import { orderPipelineFilters } from "@/lib/orderPipeline";
 import { karachiDayBounds, karachiDayKey } from "@/lib/karachiDay";
 
 const PAYMENT_METHODS = new Set([
@@ -117,14 +118,18 @@ export async function GET(request) {
     const nowForView = new Date();
     const dayStartView = karachiStartOfDay(nowForView);
     const dayEndView = karachiEndOfDay(nowForView);
-    // Ask for reviews: delivered in the last 45 days and not asked yet.
-    const reviewDueFilter = {
-      orderStatus: "delivered",
-      updatedAt: { $gte: new Date(nowForView.getTime() - 45 * 86_400_000) },
-      reviewRequestedAt: null, // also matches orders without the field
-    };
+    const pipe = orderPipelineFilters(nowForView);
+    const reviewDueFilter = pipe.reviewDue;
     // Needs Attention === stale rule (OR8): pending + unpaid + age >= 10 days
     const attentionCutoff = new Date(nowForView.getTime() - 10 * 86_400_000);
+    const toShipFilter = pipe.toShip;
+    const withCourierFilter = pipe.withCourier;
+    const stuckFilter = pipe.stuck;
+    const returnedRecentFilter = pipe.returned;
+    /** Merge a view filter without clobbering search $or / $and already on `filter`. */
+    const addClause = (clause) => {
+      filter.$and = [...(filter.$and || []), clause];
+    };
 
     if (!trackingLookup) {
       if (view === "unfulfilled") {
@@ -145,6 +150,14 @@ export async function GET(request) {
         Object.assign(filter, awaitingBookingAdvanceMongoFilter());
       } else if (view === "reviewDue") {
         Object.assign(filter, reviewDueFilter);
+      } else if (view === "toShip") {
+        addClause(toShipFilter);
+      } else if (view === "withCourier") {
+        addClause(withCourierFilter);
+      } else if (view === "stuck") {
+        addClause(stuckFilter);
+      } else if (view === "returned") {
+        addClause(returnedRecentFilter);
       }
     }
 
@@ -206,6 +219,10 @@ export async function GET(request) {
       sortSpec = { createdAt: sortDir };
     } else if (sortKey === "total") {
       sortSpec = { "pricing.total": sortDir, createdAt: -1 };
+    } else if (sortKey === "number") {
+      sortSpec = { orderNumber: sortDir };
+    } else if (sortKey === "customer") {
+      sortSpec = { "customer.name": sortDir, createdAt: -1 };
     }
 
     const [
@@ -225,6 +242,10 @@ export async function GET(request) {
       viewReviewDue,
       deliveredCount,
       returnedCount,
+      viewToShip,
+      viewWithCourier,
+      viewStuck,
+      viewReturned,
     ] = await Promise.all([
       Order.find(live(filter))
         .sort(sortSpec)
@@ -277,6 +298,10 @@ export async function GET(request) {
       Order.countDocuments(live(reviewDueFilter)),
       Order.countDocuments(live({ orderStatus: "delivered" })),
       Order.countDocuments(live({ orderStatus: "returned" })),
+      Order.countDocuments(live(toShipFilter)),
+      Order.countDocuments(live(withCourierFilter)),
+      Order.countDocuments(live(stuckFilter)),
+      Order.countDocuments(live(returnedRecentFilter)),
     ]);
 
     const courierSettled = deliveredCount + returnedCount;
@@ -346,6 +371,18 @@ export async function GET(request) {
         shippingCountry: o.shippingAddress?.country || "",
         itemCount: Array.isArray(o.items) ? o.items.reduce((s, i) => s + (i.quantity || 0), 0) : 0,
         lineCount: Array.isArray(o.items) ? o.items.length : 0,
+        // First few products, for the list's "Items" hover card (no extra request per order).
+        lineItems: (Array.isArray(o.items) ? o.items : []).slice(0, 6).map((i) => ({
+          name: i.name || "",
+          quantity: Number(i.quantity) || 1,
+          image: i.image || "",
+          articleNo: i.articleNo || "",
+          variant: i.variation || "",
+        })),
+        paymentMethod: String(o.paymentMethod || o.payment?.method || ""),
+        courier: o.tracking?.carrier || "",
+        shippedAt: o.shippedAt || null,
+        deliveredAt: o.deliveredAt || null,
         total: orderGrandTotal(o),
         orderStatus: o.orderStatus,
         paymentStatus: o.paymentStatus,
@@ -421,6 +458,10 @@ export async function GET(request) {
         awaitingCustomer: viewAwaitingCustomer,
         advanceUnpaid: viewAdvanceUnpaid,
         reviewDue: viewReviewDue,
+        toShip: viewToShip,
+        withCourier: viewWithCourier,
+        stuck: viewStuck,
+        returned: viewReturned,
       },
     });
   } catch (error) {

@@ -1,63 +1,50 @@
 /**
- * Ops dashboard: KPIs (today / period / month), sales trend, what needs attention,
- * best sellers, cities, courier and recent orders. All figures come from /api/dashboard.
+ * Admin home. Layout follows the big commerce admins (Shopify, Stripe):
+ *   header (period + actions) → performance chart with metric tabs │ today + to-do
+ *   → money · deliveries · funnel → location map + table │ live now
+ *   → best sellers · breakdown → order times → latest orders.
+ * Core numbers come from /api/dashboard; map, funnel, to-do and heatmap from
+ * /api/dashboard/smart (separate so the headline numbers never wait on them).
  */
 "use client";
 
+import "@/app/orders-polaris.css";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BusinessInsightsCard } from "./BusinessInsightsCard";
-import { CategorySalesDonut } from "./CategorySalesDonut";
-import { CourierCard } from "./CourierCard";
-import { DashboardHero } from "./DashboardHero";
-import { InventoryAlertsCard } from "./InventoryAlertsCard";
-import { KpiCards } from "./KpiCards";
-import { LiveVisitorsPanel } from "./LiveUsersCard";
-import { LiveMapSection } from "./LiveMapSection";
-import { OrdersByOriginCard } from "./OrdersByOriginCard";
-import { PaymentMethodsCard } from "./PaymentMethodsCard";
-import { QuickActions } from "./QuickActions";
-import { RecentOrdersTable } from "./RecentOrdersTable";
-import { SalesTrendChart } from "./SalesTrendChart";
-import { TopCitiesCard } from "./TopCitiesCard";
-import { TopProductsCard } from "./TopProductsCard";
-import { StockAlertBanner } from "@/components/stock-alerts/StockAlertBanner";
+import { Plus } from "lucide-react";
+import { DashboardDateRange } from "./DashboardDateRange";
 import { CloudinaryAlertBanner } from "./CloudinaryAlertBanner";
-import { ActionCenterCard, OrderHeatmapCard, SalesFunnelCard } from "./SmartCards";
+import { DeliveryCard, FunnelCard, MoneyCard } from "./BusinessCards";
+import { GeoCard } from "./GeoCard";
+import { BreakdownCard, OrderTimesCard, RecentOrdersCard, TopProductsCard } from "./ListCards";
+import { LiveNowCard } from "./LiveNowCard";
+import { useLivePresence } from "./LiveUsersCard";
+import { PerformanceCard } from "./PerformanceCard";
+import { TodayCard, TodoCard } from "./TodayAndTodo";
 
 const emptyData = {
   todaySales: 0,
-  todayPaidSales: 0,
   todayOrders: 0,
-  todaySalesGrowth: 0,
-  todayOrdersGrowth: 0,
+  todaySalesGrowth: null,
+  todayOrdersGrowth: null,
   pendingOrders: 0,
   todayVisitors: 0,
   yesterdayVisitors: 0,
-  todayVisitorsGrowth: 0,
   todayConversionRate: null,
   yesterdayConversionRate: null,
   periodOrders: 0,
-  ordersReceived: 0,
   periodBooked: 0,
-  periodBookedGrowth: null,
   avgOrderValue: 0,
-  priorAvgOrderValue: null,
   periodCollected: 0,
   periodToCollect: 0,
   unpaidOrdersPeriod: 0,
-  partialOrdersPeriod: 0,
   cancelledOrdersPeriod: 0,
   cancelRate: null,
   periodVisitors: 0,
   periodConversionRate: null,
-  periodConversionGrowth: null,
-  conversionTrackedDays: 0,
-  conversionOrders: 0,
-  conversionVisitors: 0,
   monthlyRevenue: 0,
   lastMonthSameDaysRevenue: 0,
-  lastMonthRevenue: 0,
-  monthlyGrowth: 0,
+  monthlyGrowth: null,
   totalProfit: 0,
   profitMargin: null,
   profitCostCoverage: null,
@@ -65,13 +52,13 @@ const emptyData = {
   ordersDispatched: 0,
   ordersDelivered: 0,
   ordersReturned: 0,
-  courierSettled: 0,
   deliveryRatio: null,
   returnRatio: null,
   stuckShipped: 0,
   orderGaps: [],
   recentOrders: [],
   salesTrend: [],
+  salesTrendPrior: null,
   chartMode: "day",
   lowStockProducts: [],
   salesByCategory: [],
@@ -97,6 +84,23 @@ function defaultCustomWindow() {
   return { from: ymdLocal(from), to: ymdLocal(to) };
 }
 
+function fmtShort(iso) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Karachi" });
+}
+
+function LivePill() {
+  const live = useLivePresence();
+  const n = live?.liveUsers;
+  return (
+    <Link href="/live" className="dsh-btn" title="Open Live view: who is on the website right now">
+      <span className="dsh-live-dot" aria-hidden />
+      <span className="tnum">{n == null ? "…" : n}</span>
+      <span style={{ color: "var(--d-sub)", fontWeight: 500 }}>on the website</span>
+    </Link>
+  );
+}
+
 export function DashboardView() {
   const customDefaults = useMemo(() => defaultCustomWindow(), []);
   const [rangeId, setRangeId] = useState("last30");
@@ -105,7 +109,7 @@ export function DashboardView() {
   const [data, setData] = useState(emptyData);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  /** Smart half (map, funnel, to-do, heatmap) — separate request so KPIs never wait on it. */
+  const [updatedAt, setUpdatedAt] = useState(null);
   const [smart, setSmart] = useState(null);
   const [smartLoading, setSmartLoading] = useState(true);
 
@@ -126,13 +130,14 @@ export function DashboardView() {
       const res = await fetch(`/api/dashboard?${queryString}`, { credentials: "include" });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        setError(json.error || "Could not load dashboard.");
+        setError(json.error || "Could not load the dashboard.");
         setData(emptyData);
         return;
       }
       setData({ ...emptyData, ...json.data });
+      setUpdatedAt(new Date());
     } catch {
-      setError("Could not load dashboard.");
+      setError("Could not load the dashboard. Check the internet connection and refresh.");
       setData(emptyData);
     } finally {
       setLoading(false);
@@ -172,95 +177,108 @@ export function DashboardView() {
 
   const rangeLabel = data.range?.label || "Last 30 days";
   const gaps = Array.isArray(data.orderGaps) ? data.orderGaps : [];
+  const compare = data.priorWindow ? `compared with ${fmtShort(data.priorWindow.from)} – ${fmtShort(data.priorWindow.to)}` : null;
+  const updated = updatedAt
+    ? updatedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Karachi" }).toLowerCase()
+    : null;
 
   return (
-    <div className="dashboard-instrument -mx-4 -my-5 min-h-[calc(100vh-3.5rem)] px-4 py-5 text-text-primary md:-mx-6 md:-my-6 md:px-6 md:py-6">
-      <div className="mx-auto max-w-[1440px] space-y-5">
+    <div className="dsh -mx-4 -my-5 min-h-[calc(100vh-3.5rem)] px-4 py-5 md:-mx-6 md:-my-6 md:px-6 md:py-6">
+      <div className="mx-auto max-w-[1320px] space-y-4">
+        {/* Header */}
+        <div className="flex flex-wrap items-end justify-between gap-3 pb-1">
+          <div className="min-w-0">
+            <h1 className="text-[20px] font-[650] leading-6 tracking-[-0.01em]" style={{ color: "var(--d-text)" }}>
+              Overview
+            </h1>
+            <p className="dsh-sub mt-1">
+              {rangeLabel}
+              {compare ? `, ${compare}` : ""}
+              {updated ? <span className="hidden sm:inline"> · Updated {updated}</span> : null}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <LivePill />
+            <DashboardDateRange
+              rangeId={rangeId}
+              from={customFrom}
+              to={customTo}
+              onChange={onRangeChange}
+              loading={loading}
+            />
+            <Link href="/catalog/products/new" className="dsh-btn hidden md:inline-flex">
+              Add product
+            </Link>
+            <Link href="/invoices/new" className="dsh-btn dsh-btn-primary">
+              <Plus className="h-4 w-4" aria-hidden /> New sale
+            </Link>
+          </div>
+        </div>
+
         {error ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>
+          <div className="dsh-card flex items-center justify-between gap-3 px-4 py-3 text-[13px]" style={{ borderColor: "var(--d-crit)", color: "var(--d-text)" }}>
+            <span>{error}</span>
+            <button type="button" className="dsh-btn" onClick={loadDashboard}>
+              Try again
+            </button>
+          </div>
         ) : null}
 
         <CloudinaryAlertBanner />
-        <StockAlertBanner lowStockProducts={data.lowStockProducts} />
-
-        <DashboardHero
-          data={data}
-          rangeId={rangeId}
-          customFrom={customFrom}
-          customTo={customTo}
-          onRangeChange={onRangeChange}
-          loading={loading}
-        />
 
         {gaps.length && !data.financialsHidden ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-            <strong>Missing orders:</strong> no orders are recorded for{" "}
-            {gaps.map((g) => `${g.label} (${g.days} days)`).join(", ")}. Totals for {rangeLabel} are lower than
-            real sales — those orders are probably still in the old database.
+          <div className="dsh-card dsh-warn px-4 py-3 text-[13px]" style={{ borderColor: "transparent" }}>
+            <b>Some days have no orders recorded:</b> {gaps.map((g) => `${g.label} (${g.days} days)`).join(", ")}. The
+            totals for {rangeLabel.toLowerCase()} will look lower than real sales. Those orders are probably still in
+            the old database.
           </div>
         ) : null}
 
-        {smart?.actions?.length || smartLoading ? (
-          <ActionCenterCard actions={smart?.actions} carts={smart?.carts} loading={smartLoading} />
-        ) : null}
-
-        <div className={loading ? "pointer-events-none opacity-70 transition" : "transition"}>
-          <KpiCards data={data} />
-
-          <p className="dash-section-title mt-8 mb-3">Across Pakistan</p>
-          <LiveMapSection map={smart?.map} rangeLabel={rangeLabel} loading={smartLoading} />
-
-          <p className="dash-section-title mt-8 mb-3">Sales and customers</p>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <div className="lg:col-span-2">
-              <SalesTrendChart data={data.salesTrend} rangeLabel={rangeLabel} chartMode={data.chartMode} loading={loading} />
+        {/* Main column: performance, money, deliveries, location. Side: today, to-do, live. */}
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0 space-y-4">
+            <PerformanceCard data={data} loading={loading} />
+            <div className={`grid grid-cols-1 gap-4 ${data.financialsHidden ? "" : "md:grid-cols-2"}`}>
+              <MoneyCard data={data} loading={loading} />
+              <DeliveryCard data={data} loading={loading} />
             </div>
-            <BusinessInsightsCard insights={data.insights} />
-          </div>
-
-          {smart ? (
-            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-              <SalesFunnelCard funnel={smart.funnel} repeat={smart.repeat} rangeLabel={rangeLabel} />
-              <div className="lg:col-span-2">
-                <OrderHeatmapCard heatmap={smart.heatmap} rangeLabel={rangeLabel} />
-              </div>
-            </div>
-          ) : null}
-
-          <div className="mt-4">
-            <LiveVisitorsPanel />
-          </div>
-
-          <p className="dash-section-title mt-8 mb-3">Products, cities and payments</p>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <TopProductsCard products={data.topProducts} rangeLabel={rangeLabel} />
-            <TopCitiesCard cities={data.topCities} rangeLabel={rangeLabel} />
-            <CategorySalesDonut data={data.salesByCategory} />
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <div className="lg:col-span-2">
-              <CourierCard data={data} />
-            </div>
-            <PaymentMethodsCard methods={data.paymentMethods} />
-          </div>
-
-          <p className="dash-section-title mt-8 mb-3">Orders and quick links</p>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <div className="lg:col-span-2">
-              <RecentOrdersTable orders={data.recentOrders} />
-            </div>
-            <div className="space-y-4">
-              <QuickActions />
-              <InventoryAlertsCard products={data.lowStockProducts} />
-              <OrdersByOriginCard data={data} rangeLabel={rangeLabel} />
+            <GeoCard
+              map={smart?.map}
+              loading={smartLoading}
+              financialsHidden={data.financialsHidden}
+              rangeLabel={rangeLabel}
+              queryString={queryString}
+            />
+            {/* On phones and tablets, live visitors sit after the main numbers. */}
+            <div className="xl:hidden">
+              <LiveNowCard />
             </div>
           </div>
-
-          <p className="mt-10 text-center text-[11px] font-medium tracking-wide text-[var(--text-muted)] opacity-70">
-            CrazzyCars · Sialkot, Pakistan
-          </p>
+          <div className="order-first grid min-w-0 grid-cols-1 content-start gap-4 md:grid-cols-2 xl:order-none xl:grid-cols-1">
+            <TodayCard data={data} loading={loading} />
+            <TodoCard
+              actions={smart?.actions}
+              lowStock={data.lowStockProducts}
+              insights={data.insights}
+              loading={smartLoading}
+            />
+            <div className="hidden xl:block">
+              <LiveNowCard />
+            </div>
+          </div>
         </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <TopProductsCard products={data.topProducts} financialsHidden={data.financialsHidden} rangeLabel={rangeLabel} />
+          <FunnelCard funnel={smart?.funnel} repeat={smart?.repeat} loading={smartLoading} />
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <BreakdownCard data={data} />
+          <OrderTimesCard heatmap={smart?.heatmap} rangeLabel={rangeLabel} />
+        </div>
+
+        <RecentOrdersCard orders={data.recentOrders} financialsHidden={data.financialsHidden} />
       </div>
     </div>
   );

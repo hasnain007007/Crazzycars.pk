@@ -176,7 +176,7 @@ export function QRCodeGenerator({ productName, productSlug, storeUrl, ean = "", 
             onClick={() => setMode("url")}
             className={[
               "rounded-md px-3 py-1.5 text-xs font-medium",
-              mode === "url" ? "bg-[#1d6fb8] text-white" : "text-[#374151] hover:bg-[#f9fafb]",
+              mode === "url" ? "bg-[var(--a-solid)] text-white" : "text-[#374151] hover:bg-[#f9fafb]",
             ].join(" ")}
           >
             Product URL
@@ -186,7 +186,7 @@ export function QRCodeGenerator({ productName, productSlug, storeUrl, ean = "", 
             onClick={() => setMode("ean")}
             className={[
               "rounded-md px-3 py-1.5 text-xs font-medium",
-              mode === "ean" ? "bg-[#1d6fb8] text-white" : "text-[#374151] hover:bg-[#f9fafb]",
+              mode === "ean" ? "bg-[var(--a-solid)] text-white" : "text-[#374151] hover:bg-[#f9fafb]",
             ].join(" ")}
           >
             EAN (GTIN)
@@ -230,7 +230,7 @@ export function QRCodeGenerator({ productName, productSlug, storeUrl, ean = "", 
               onClick={() => setSize(s.id)}
               className={[
                 "rounded-md px-3 py-1.5 text-xs font-medium",
-                size === s.id ? "bg-[#1d6fb8] text-white" : "text-[#374151] hover:bg-[#f9fafb]",
+                size === s.id ? "bg-[var(--a-solid)] text-white" : "text-[#374151] hover:bg-[#f9fafb]",
               ].join(" ")}
             >
               {s.label}
@@ -274,7 +274,7 @@ export function QRCodeGenerator({ productName, productSlug, storeUrl, ean = "", 
         type="button"
         onClick={runGenerate}
         disabled={generating}
-        className="mt-4 rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white hover:bg-[#185f9e] disabled:opacity-60"
+        className="mt-4 rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--a-solid-hover)] disabled:opacity-60"
       >
         {generating ? "Generating…" : "Generate QR Code"}
       </button>

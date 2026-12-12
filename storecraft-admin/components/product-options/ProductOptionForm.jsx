@@ -123,7 +123,7 @@ export function ProductOptionForm({ optionId }) {
         <button
           type="submit"
           disabled={saving}
-          className="w-full rounded-lg bg-[#1d6fb8] py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+          className="w-full rounded-lg bg-[var(--a-solid)] py-2.5 text-sm font-semibold text-white disabled:opacity-60"
         >
           {saving ? "Saving…" : "Save"}
         </button>

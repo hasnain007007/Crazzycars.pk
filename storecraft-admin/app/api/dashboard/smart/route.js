@@ -18,12 +18,12 @@ import { cityCoords, cityKey } from "@/lib/pkGeo";
 import CartSession from "@/lib/models/CartSession.model";
 import DailyVisitor from "@/lib/models/DailyVisitor.model";
 import Order from "@/lib/models/Order.model";
+import { STUCK_SHIPPED_DAYS, orderPipelineFilters } from "@/lib/orderPipeline";
 
 export const dynamic = "force-dynamic";
 
 const TZ = "Asia/Karachi";
 const VOID = new Set(["cancelled", "returned", "refunded"]);
-const STUCK_SHIPPED_DAYS = 10;
 
 const total = (o) => Number(o?.pricing?.total ?? o?.total ?? 0) || 0;
 const phoneDigits = (o) => {
@@ -50,6 +50,67 @@ function weekdayHour(date) {
   return [wd, h];
 }
 
+const daysSince = (d, now) => (d ? Math.max(0, Math.floor((now - new Date(d)) / 86_400_000)) : null);
+
+/**
+ * The dashboard to-do list, in the order the work happens. `group` sorts rows into
+ * "today" (orders waiting on us), "follow" (chasing) and "later" (nice to do).
+ */
+function todoActions({ confirmB, advanceB, shipB, stuckB, cartsToFollow, reviewDue, canMoney, now }) {
+  const row = (key, group, b, extra) => ({
+    key,
+    group,
+    count: b.n || 0,
+    value: canMoney && b.value ? Math.round(b.value) : null,
+    oldestDays: daysSince(b.oldest, now),
+    ...extra,
+  });
+  return [
+    row("confirm", "today", confirmB, {
+      label: "Orders to confirm",
+      href: "/orders?view=awaitingCustomer",
+      tone: "warn",
+      hint: "Call or WhatsApp the customer to confirm",
+    }),
+    row("advance", "today", advanceB, {
+      label: "Waiting for booking advance",
+      href: "/orders?view=advanceUnpaid",
+      tone: "warn",
+      hint: "Remind them to send the advance, then record it",
+    }),
+    row("ship", "today", shipB, {
+      label: "Ready to send",
+      href: "/orders?view=toShip",
+      tone: "info",
+      hint: "Pack it, print the slip and book the courier",
+    }),
+    row("stuck", "follow", stuckB, {
+      label: `Shipped over ${STUCK_SHIPPED_DAYS} days`,
+      href: "/orders?view=stuck",
+      tone: "alert",
+      hint: "Check with the courier, then mark delivered or returned",
+    }),
+    {
+      key: "carts",
+      group: "follow",
+      label: "Carts to WhatsApp",
+      count: cartsToFollow,
+      href: "/abandoned-carts",
+      tone: "good",
+      hint: "Left a phone number but didn't order. Not messaged yet",
+    },
+    {
+      key: "reviews",
+      group: "later",
+      label: "Ask for reviews",
+      count: reviewDue,
+      href: "/orders?view=reviewDue",
+      tone: "info",
+      hint: "Delivered in the last 45 days. Send the review link",
+    },
+  ];
+}
+
 export async function GET(request) {
   try {
     const user = getRequestUser(request);
@@ -63,7 +124,6 @@ export async function GET(request) {
     if (range.to) created.$lte = range.to;
     const hasRange = Boolean(range.from || range.to);
     const now = new Date();
-    const stuckBefore = new Date(now.getTime() - STUCK_SHIPPED_DAYS * 86_400_000);
     const todayKey = karachiDayKey(now);
     const fromKey = range.from ? karachiDayKey(range.from) : null;
     const toKey = range.to ? karachiDayKey(range.to) : todayKey;
@@ -74,12 +134,30 @@ export async function GET(request) {
         { "shippingAddress.phone": { $exists: true, $nin: [null, ""] } },
       ],
     };
+    const canMoney = hasCapability(user, "canViewFinancials");
     const canOrders = hasCapability(user, "canManageOrders") || hasCapability(user, "canViewOrders");
+
+    const pipe = orderPipelineFilters(now);
+    /** Count, money waiting and oldest order for one to-do bucket. */
+    const bucket = (filter) =>
+      Order.aggregate([
+        { $match: withoutDemo(filter) },
+        {
+          $group: {
+            _id: null,
+            n: { $sum: 1 },
+            value: { $sum: { $ifNull: ["$pricing.total", { $ifNull: ["$total", 0] }] } },
+            oldest: { $min: "$createdAt" },
+          },
+        },
+      ]).then((r) => r[0] || { n: 0, value: 0, oldest: null });
 
     const [
       orders,
-      pendingConfirm,
-      stuckShipped,
+      confirmB,
+      advanceB,
+      shipB,
+      stuckB,
       reviewDue,
       cartsToFollow,
       visitorRows,
@@ -91,20 +169,11 @@ export async function GET(request) {
       Order.find(withoutDemo(hasRange ? { createdAt: created } : {}))
         .select("createdAt orderStatus pricing.total total shippingAddress.city shippingAddress.phone customer.phone")
         .lean(),
-      Order.countDocuments(withoutDemo({ orderStatus: "pending" })),
-      Order.countDocuments(
-        withoutDemo({
-          orderStatus: "shipped",
-          $or: [{ shippedAt: { $lt: stuckBefore } }, { shippedAt: null, createdAt: { $lt: stuckBefore } }],
-        })
-      ),
-      Order.countDocuments(
-        withoutDemo({
-          orderStatus: "delivered",
-          updatedAt: { $gte: new Date(now.getTime() - 45 * 86_400_000) },
-          reviewRequestedAt: null,
-        })
-      ),
+      bucket(pipe.awaitingCustomer),
+      bucket(pipe.advanceUnpaid),
+      bucket(pipe.toShip),
+      bucket(pipe.stuck),
+      Order.countDocuments(withoutDemo(pipe.reviewDue)),
       CartSession.countDocuments({
         status: "abandoned",
         itemCount: { $gt: 0 },
@@ -161,6 +230,7 @@ export async function GET(request) {
         const c = cityCoords(r.city);
         const settled = r.delivered + r.returned;
         return {
+          key: r.key,
           city: r.city,
           orders: r.orders,
           booked: Math.round(r.booked),
@@ -227,14 +297,7 @@ export async function GET(request) {
       success: true,
       data: {
         range: { id: range.id, label: range.label },
-        actions: canOrders
-          ? [
-              { key: "confirm", label: "Orders to confirm", count: pendingConfirm, href: "/orders?status=pending", tone: "warn", hint: "Call / WhatsApp to confirm, then dispatch" },
-              { key: "stuck", label: `Shipped over ${STUCK_SHIPPED_DAYS} days`, count: stuckShipped, href: "/orders?status=shipped", tone: "alert", hint: "Check courier — mark delivered or returned" },
-              { key: "carts", label: "Carts to WhatsApp", count: cartsToFollow, href: "/abandoned-carts", tone: "good", hint: "Shoppers with a phone, not messaged yet" },
-              { key: "reviews", label: "Ask for reviews", count: reviewDue, href: "/orders?view=reviewDue", tone: "info", hint: "Delivered orders — send the review link" },
-            ]
-          : [],
+        actions: canOrders ? todoActions({ confirmB, advanceB, shipB, stuckB, cartsToFollow, reviewDue, canMoney, now }) : [],
         funnel,
         carts: {
           recovered: recoveredCarts,
@@ -242,7 +305,9 @@ export async function GET(request) {
           abandonedValue: Math.round(abandonedAgg?.[0]?.value || 0),
         },
         map: {
-          cities: cityRows.slice(0, 80),
+          cities: cityRows
+            .slice(0, 80)
+            .map(({ booked: cityBooked, ...row }) => (canMoney ? { ...row, booked: cityBooked } : row)),
           unmapped: cityRows.filter((r) => r.lat == null).slice(0, 12).map((r) => ({ city: r.city, orders: r.orders })),
           totalOrders: booked,
         },

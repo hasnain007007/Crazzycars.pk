@@ -211,7 +211,7 @@ export default function FeaturedMediaManager() {
           }}
           style={{
             padding: "10px 20px",
-            background: "#009688",
+            background: "var(--a-solid)",
             color: "#fff",
             border: "none",
             borderRadius: 8,
@@ -417,7 +417,7 @@ export default function FeaturedMediaManager() {
             }}
             style={{
               padding: "10px 24px",
-              background: "#009688",
+              background: "var(--a-solid)",
               color: "#fff",
               border: "none",
               borderRadius: 8,

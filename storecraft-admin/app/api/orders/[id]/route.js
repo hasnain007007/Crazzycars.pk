@@ -177,6 +177,7 @@ function serializeOrder(doc, productImageById = null) {
     runCourierApi: isRunCourierOrder(o) ? o.runCourierApi || "" : "",
     shippedAt: o.shippedAt || null,
     deliveredAt: o.deliveredAt || null,
+    reviewRequestedAt: o.reviewRequestedAt || null,
     tracking: {
       number: o.trackingNumber || o.tracking?.number || "",
       carrier: resolveSerializedCourier(o),

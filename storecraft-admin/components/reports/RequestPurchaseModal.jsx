@@ -153,7 +153,7 @@ export function RequestPurchaseModal({ product, open, onClose, onSaved }) {
             <button
               type="submit"
               disabled={sending}
-              className="rounded-md bg-[#1d6fb8] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#185d9c] disabled:opacity-50"
+              className="rounded-md bg-[var(--a-solid)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--a-solid-hover)] disabled:opacity-50"
             >
               {sending ? "Sending…" : "Send request"}
             </button>

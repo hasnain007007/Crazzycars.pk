@@ -163,7 +163,7 @@ export default function MobileAppSettings() {
         type="button"
         onClick={save}
         disabled={saving}
-        className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+        className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
       >
         {saving ? "Saving…" : "Save mobile app settings"}
       </button>

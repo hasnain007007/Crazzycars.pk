@@ -161,7 +161,6 @@ export const FINANCIAL_DASHBOARD_KEYS = [
   "profitCostCoverage",
   "profitGrowth",
   "salesLast7Days",
-  "salesTrend",
   "salesTrendTotal",
   "salesByCategory",
   "paymentMethods",
@@ -190,6 +189,13 @@ export function stripFinancialDashboardData(data) {
     delete data[key];
   }
   // Keep units / order counts for ops staff; drop the rupee columns.
+  if (data.yesterdaySoFar && typeof data.yesterdaySoFar === "object") {
+    const { sales: _sales, ...rest } = data.yesterdaySoFar;
+    data.yesterdaySoFar = rest;
+  }
+  for (const key of ["salesTrend", "salesTrendPrior"]) {
+    if (Array.isArray(data[key])) data[key] = data[key].map(({ revenue: _revenue, ...row }) => row);
+  }
   if (Array.isArray(data.topProducts)) {
     data.topProducts = data.topProducts.map(({ revenue: _revenue, ...row }) => row);
   }

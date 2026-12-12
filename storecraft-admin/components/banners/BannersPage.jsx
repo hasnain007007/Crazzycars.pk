@@ -240,7 +240,7 @@ export function BannersPage() {
             </p>
           ) : null}
         </div>
-        <Link href="/banners/new" className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white">
+        <Link href="/banners/new" className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white">
           Add banner
         </Link>
       </div>
@@ -250,7 +250,7 @@ export function BannersPage() {
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`rounded-lg px-3 py-1.5 text-sm ${tab === id ? "bg-[#1d6fb8] text-white" : "bg-slate-100 text-slate-700"}`}
+            className={`rounded-lg px-3 py-1.5 text-sm ${tab === id ? "bg-[var(--a-solid)] text-white" : "bg-slate-100 text-slate-700"}`}
           >
             {label}
           </button>

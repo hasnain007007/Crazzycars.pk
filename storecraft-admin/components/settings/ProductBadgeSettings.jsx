@@ -215,7 +215,7 @@ export default function ProductBadgeSettings() {
           }
           style={{
             padding: "6px 14px",
-            background: "#009688",
+            background: "var(--a-solid)",
             color: "#fff",
             border: "none",
             borderRadius: 6,
@@ -392,7 +392,7 @@ export default function ProductBadgeSettings() {
             }
             style={{
               padding: "6px 14px",
-              background: "#009688",
+              background: "var(--a-solid)",
               color: "#fff",
               border: "none",
               borderRadius: 6,

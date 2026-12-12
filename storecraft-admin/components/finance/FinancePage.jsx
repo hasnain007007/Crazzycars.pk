@@ -254,7 +254,7 @@ export function FinancePage() {
           Tip: use PostEx “CPR Transactions” CSV (TRACKING_NUMBER column) or drop multiple CPR PDFs at once
         </p>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#1d6fb8] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#185a96]">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--a-solid)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#185a96]">
             {uploading ? "Reading upload…" : "Or browse files"}
             <input
               type="file"

@@ -422,18 +422,11 @@ export function ReviewRequestRowButton({ order, onDone }) {
       type="button"
       onClick={send}
       disabled={state !== "idle"}
-      className="op-btn"
-      style={{
-        minHeight: 28,
-        padding: "4px 10px",
-        marginRight: 6,
-        background: state === "done" ? "#dcfce7" : "#25D366",
-        color: state === "done" ? "#166534" : "#fff",
-        border: "none",
-      }}
+      className="op-btn op-btn-secondary"
+      style={{ minHeight: 28, padding: "4px 10px", marginRight: 6 }}
       title="Send the review link on WhatsApp"
     >
-      {state === "busy" ? "Opening…" : state === "done" ? "✓ Asked" : "Ask review"}
+      {state === "busy" ? "Opening…" : state === "done" ? "Asked" : "Ask review"}
     </button>
   );
 }

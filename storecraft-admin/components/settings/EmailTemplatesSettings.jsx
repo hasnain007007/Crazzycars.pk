@@ -131,7 +131,7 @@ export function EmailTemplatesSettings({ settings, setSettings, onSave }) {
         <button
           type="button"
           onClick={() => onSave({ emailTemplates: settings.emailTemplates })}
-          className="mt-4 rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white"
+          className="mt-4 rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white"
         >
           Save templates
         </button>

@@ -311,7 +311,7 @@ export function ModelProductsPanel({ makeId, modelId, makeName, modelName, onClo
                 setPickerResults([]);
                 setSelectedIds(new Set());
               }}
-              className="rounded-lg bg-[#009688] px-3 py-1.5 text-xs font-semibold text-white"
+              className="rounded-lg bg-[var(--a-solid)] px-3 py-1.5 text-xs font-semibold text-white"
             >
               {pickerOpen ? "Close search" : "+ Add product"}
             </button>
@@ -362,7 +362,7 @@ export function ModelProductsPanel({ makeId, modelId, makeName, modelName, onClo
                         type="button"
                         disabled={!selectedCount || bulkAdding}
                         onClick={addSelectedProducts}
-                        className="rounded-md bg-[#009688] px-2.5 py-1 text-xs font-bold text-white disabled:bg-slate-400"
+                        className="rounded-md bg-[var(--a-solid)] px-2.5 py-1 text-xs font-bold text-white disabled:bg-slate-400"
                       >
                         {bulkAdding
                           ? "Adding…"

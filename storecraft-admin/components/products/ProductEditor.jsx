@@ -793,7 +793,7 @@ export function ProductEditor({ mode, productId }) {
         <p className="mt-2 text-sm text-[#6b7280]">{loadError}</p>
         <Link
           href="/catalog/products"
-          className="mt-6 inline-flex rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1e40af]"
+          className="mt-6 inline-flex rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-medium text-white hover:bg-[#1e40af]"
         >
           Back to Products
         </Link>
@@ -937,7 +937,7 @@ export function ProductEditor({ mode, productId }) {
               <button
                 type="button"
                 onClick={() => setForm((f) => ({ ...f, specifications: [...(f.specifications || []), { label: "", value: "" }] }))}
-                style={{ padding: "6px 14px", background: "#009688", color: "#fff", border: "none", borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+                style={{ padding: "6px 14px", background: "var(--a-solid)", color: "#fff", border: "none", borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
               >
                 + Add Spec
               </button>
@@ -1022,7 +1022,7 @@ export function ProductEditor({ mode, productId }) {
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1d6fb8] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#185f9e] disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--a-solid)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--a-solid-hover)] disabled:opacity-60"
             >
               {saving ? (
                 <>

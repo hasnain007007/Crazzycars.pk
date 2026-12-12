@@ -14,6 +14,13 @@ import { withoutDemo } from "@/lib/orderDemoFilter";
 const TZ = "Asia/Karachi";
 const NOT_VOID = { $nin: ["cancelled", "returned", "refunded"] };
 const ORDER_TOTAL = { $ifNull: ["$pricing.total", { $ifNull: ["$total", 0] }] };
+/** Line revenue: the saved line total, or price × quantity for older orders that never stored it. */
+const LINE_TOTAL = {
+  $ifNull: [
+    "$items.total",
+    { $multiply: [{ $ifNull: ["$items.unitPrice", 0] }, { $ifNull: ["$items.quantity", 1] }] },
+  ],
+};
 
 function parseRange(fromStr, toStr) {
   const now = new Date();
@@ -107,7 +114,7 @@ export async function GET(request) {
         {
           $group: {
             _id: { $ifNull: ["$cat.name", "Uncategorized"] },
-            revenue: { $sum: "$items.total" },
+            revenue: { $sum: LINE_TOTAL },
             count: { $sum: "$items.quantity" },
           },
         },
@@ -119,7 +126,7 @@ export async function GET(request) {
         {
           $group: {
             _id: "$items.name",
-            revenue: { $sum: "$items.total" },
+            revenue: { $sum: LINE_TOTAL },
             count: { $sum: "$items.quantity" },
           },
         },

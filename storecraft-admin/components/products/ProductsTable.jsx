@@ -13,6 +13,7 @@ import { formatAdminPrice } from "@/lib/currency";
 import { getStorefrontBaseUrl } from "@/lib/storefrontUrl";
 import { ProductQrCompact } from "./QRCodeGenerator";
 import { thumbProps } from "@/lib/mediaThumb";
+import { MoreMenu } from "@/components/ui/AdminPage";
 
 function thumbUrl(p) {
   const imgs = p.media?.images || [];
@@ -28,12 +29,12 @@ function StockCell({ row }) {
     return <span className="text-[#9ca3af]">—</span>;
   }
   if (q === 0) {
-    return <span className="inline-flex rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">Out of Stock</span>;
+    return <span className="adm-badge adm-badge-crit">Out of stock</span>;
   }
   if (q > 0 && q <= th) {
     return (
       <div className="flex flex-col gap-0.5">
-        <span className="inline-flex w-fit rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">Low Stock</span>
+        <span className="adm-badge adm-badge-warn w-fit">Low stock</span>
         <span className="text-sm font-medium text-amber-700">{q}</span>
       </div>
     );
@@ -128,19 +129,17 @@ export function ProductsTable({
 
   if (loading) {
     return (
-      <div className="rounded-xl border border-[#e5e7eb] bg-white p-8 text-center text-sm text-[#6b7280]">
-        Loading products…
-      </div>
+      <div className="adm-empty">Loading products…</div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#e5e7eb] bg-white shadow-sm">
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[1080px] text-left text-sm">
+    <div>
+      <div className="adm-table-wrap">
+        <table className="adm-table" style={{ minWidth: 1040 }}>
           <thead>
-            <tr className="border-b border-[#e5e7eb] bg-[#f9fafb] text-[#6b7280]">
-              <th className="w-10 px-3 py-3">
+            <tr>
+              <th style={{ width: 36 }}>
                 <input
                   type="checkbox"
                   checked={allSelected}
@@ -149,21 +148,18 @@ export function ProductsTable({
                   aria-label="Select all on page"
                 />
               </th>
-              <th className="w-16 px-2 py-3 font-medium">Image</th>
-              <th className="min-w-[200px] px-3 py-3 font-medium">Name &amp; Article</th>
-              <th className="min-w-[100px] px-3 py-3 font-medium">Fitment</th>
-              <th className="min-w-[140px] px-3 py-3 font-medium">Category</th>
-              <th className="px-3 py-3 font-medium">Price</th>
-              <th className="px-3 py-3 font-medium">Sold</th>
-              <th className="px-3 py-3 font-medium">Stock</th>
-              <th className="px-3 py-3 font-medium">Status</th>
-              <th className="px-3 py-3 font-medium" title="Shows in Best Sellers on homepage">
-                Featured
+              <th style={{ minWidth: 260 }}>Product</th>
+              <th>Fits</th>
+              <th>Category</th>
+              <th className="adm-num">Price</th>
+              <th className="adm-num">Sold</th>
+              <th>Stock</th>
+              <th>Status</th>
+              <th title="Shows in Best Sellers on the homepage">Best seller</th>
+              <th title="Shows in Hot Deals on the homepage">Hot deal</th>
+              <th className="adm-num">
+                <span className="sr-only">Actions</span>
               </th>
-              <th className="px-3 py-3 font-medium" title="Shows in Hot Deals on homepage">
-                Hot Deal
-              </th>
-              <th className="min-w-[120px] px-3 py-3 font-medium">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -190,8 +186,8 @@ export function ProductsTable({
               const fitBadge = getFitmentBadge(row);
 
               return (
-                <tr key={id} className="border-b border-[#f3f4f6] hover:bg-[#fafafa]">
-                  <td className="px-3 py-2">
+                <tr key={id}>
+                  <td>
                     <input
                       type="checkbox"
                       checked={selectedIds.has(id)}
@@ -200,20 +196,22 @@ export function ProductsTable({
                       aria-label={`Select ${row.name}`}
                     />
                   </td>
-                  <td className="px-2 py-2">
-                    <div className="relative h-12 w-12 overflow-hidden rounded-lg border border-[#e5e7eb] bg-[#f3f4f6]">
-                      {img ? (
-                        <Image {...thumbProps(img)} alt="" fill className="object-cover" unoptimized sizes="48px" />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-[10px] text-[#9ca3af]">—</div>
-                      )}
+                  <td>
+                    <div className="flex items-center gap-3">
+                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-[var(--a-border)] bg-[var(--a-subdued)]">
+                        {img ? (
+                          <Image {...thumbProps(img)} alt="" fill className="object-cover" unoptimized sizes="40px" />
+                        ) : null}
+                      </div>
+                      <div className="min-w-0">
+                        <Link href={`/catalog/products/${id}`} className="adm-link line-clamp-2" style={{ color: "var(--a-text)" }}>
+                          {row.name}
+                        </Link>
+                        {row.articleNo ? <p className="adm-muted text-xs">{row.articleNo}</p> : null}
+                      </div>
                     </div>
                   </td>
-                  <td className="px-3 py-2">
-                    <p className="font-medium text-[#111827]">{row.name}</p>
-                    <p className="text-xs text-[#6b7280]">{row.articleNo || "—"}</p>
-                  </td>
-                  <td className="px-3 py-2">
+                  <td>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${fitBadge.className}`}
                       title={fitBadge.label}
@@ -222,11 +220,11 @@ export function ProductsTable({
                       {fitBadge.label}
                     </span>
                   </td>
-                  <td className="max-w-[180px] truncate px-3 py-2 text-[#374151]">{catLabel || "—"}</td>
-                  <td className="px-3 py-2 tabular-nums">{priceLabel}</td>
-                  <td className="px-3 py-2">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-sm font-semibold tabular-nums text-gray-900">
+                  <td className="adm-muted max-w-[180px] truncate">{catLabel || "—"}</td>
+                  <td className="adm-num">{priceLabel}</td>
+                  <td className="adm-num">
+                    <div className="flex flex-col items-end gap-0.5">
+                      <span className="font-semibold tabular-nums">
                         {Number(row.sales?.qtySold || 0).toLocaleString("en-PK")}
                       </span>
                       {row.sales?.showRevenue ? (
@@ -241,96 +239,62 @@ export function ProductsTable({
                       )}
                     </div>
                   </td>
-                  <td className="px-3 py-2">
+                  <td>
                     <StockCell row={row} />
                   </td>
-                  <td className="px-3 py-2">
+                  <td>
                     <span
-                      className={[
-                        "inline-flex rounded-full px-2 py-0.5 text-xs font-medium capitalize",
-                        row.status === "active"
-                          ? "bg-emerald-50 text-emerald-800"
-                          : row.status === "draft"
-                            ? "bg-slate-100 text-slate-700"
-                            : "bg-amber-50 text-amber-800",
-                      ].join(" ")}
+                      className={`adm-badge ${
+                        row.status === "active" ? "adm-badge-ok" : row.status === "draft" ? "" : "adm-badge-warn"
+                      }`}
                     >
-                      {row.status}
+                      {row.status === "active" ? "Active" : row.status === "draft" ? "Draft" : "Hidden"}
                     </span>
                   </td>
-                  <td className="px-3 py-2">
+                  <td>
                     <button
                       type="button"
                       disabled={busyFeatured === id}
                       onClick={() => setFeatured(row, !(row.featured || row.isFeatured))}
-                      className={[
-                        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
-                        row.featured || row.isFeatured ? "bg-[#1d6fb8]" : "bg-[#e5e7eb]",
-                        busyFeatured === id ? "opacity-60" : "",
-                      ].join(" ")}
+                      className="adm-switch"
                       aria-pressed={Boolean(row.featured || row.isFeatured)}
                       aria-label="Toggle featured (Best Sellers)"
                       title="Best Sellers on homepage"
                     >
-                      <span
-                        className={[
-                          "pointer-events-none inline-block h-5 w-5 translate-x-0.5 transform rounded-full bg-white shadow ring-0 transition",
-                          row.featured || row.isFeatured ? "translate-x-5" : "",
-                        ].join(" ")}
-                      />
+                      <span aria-hidden />
                     </button>
                   </td>
-                  <td className="px-3 py-2">
+                  <td>
                     <button
                       type="button"
                       disabled={busyDeal === id}
                       onClick={() => setHotDeal(row, !row.isDeal)}
-                      className={[
-                        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
-                        row.isDeal ? "bg-[#C41E1E]" : "bg-[#e5e7eb]",
-                        busyDeal === id ? "opacity-60" : "",
-                      ].join(" ")}
+                      className="adm-switch"
                       aria-pressed={Boolean(row.isDeal)}
                       aria-label="Toggle hot deal"
                       title="Hot Deals on homepage"
                     >
-                      <span
-                        className={[
-                          "pointer-events-none inline-block h-5 w-5 translate-x-0.5 transform rounded-full bg-white shadow ring-0 transition",
-                          row.isDeal ? "translate-x-5" : "",
-                        ].join(" ")}
-                      />
+                      <span aria-hidden />
                     </button>
                   </td>
-                  <td className="px-3 py-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {row.status === "active" ? (
-                        <button
-                          type="button"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e5e7eb] bg-white text-sm text-[#374151] hover:bg-[#f9fafb]"
-                          title="QR code"
-                          aria-label="Show QR code"
-                          onClick={() => setQrRow(row)}
-                        >
-                          ▣
-                        </button>
-                      ) : null}
-                      <Link
-                        href={`/catalog/products/${id}`}
-                        className="text-xs font-medium text-[#1d6fb8] hover:underline"
-                      >
+                  <td>
+                    <div className="adm-actions" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
+                      <Link href={`/catalog/products/${id}`} className="adm-btn adm-btn-sm">
                         Edit
                       </Link>
-                      <Link
-                        href={`/orders?productId=${encodeURIComponent(id)}`}
-                        className="text-xs font-medium text-[#374151] hover:underline"
-                        title="Orders for this product"
-                      >
-                        Orders
-                      </Link>
-                      <button type="button" className="text-xs font-medium text-red-600 hover:underline" onClick={() => onDeleteRow(row)}>
-                        Delete
-                      </button>
+                      <MoreMenu>
+                        <Link role="menuitem" href={`/orders?productId=${encodeURIComponent(id)}`}>
+                          Orders with this product
+                        </Link>
+                        {row.status === "active" ? (
+                          <button type="button" role="menuitem" onClick={() => setQrRow(row)}>
+                            Show QR code
+                          </button>
+                        ) : null}
+                        <button type="button" role="menuitem" className="adm-menu-crit" onClick={() => onDeleteRow(row)}>
+                          Delete
+                        </button>
+                      </MoreMenu>
                     </div>
                   </td>
                 </tr>

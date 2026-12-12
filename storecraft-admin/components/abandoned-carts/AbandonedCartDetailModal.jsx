@@ -416,7 +416,7 @@ export function AbandonedCartDetailModal({
           <button
             type="button"
             onClick={() => onEmail?.(cart)}
-            className="rounded-lg bg-[#1d6fb8] px-3 py-1.5 text-xs font-semibold text-white"
+            className="rounded-lg bg-[var(--a-solid)] px-3 py-1.5 text-xs font-semibold text-white"
             title={
               cart.customer?.email
                 ? "Send recovery email"

@@ -136,7 +136,7 @@ export function OrderStatusCard({ order, onUpdated }) {
         <button
           type="submit"
           disabled={saving || (blockedNext && !allowWithoutAdvance)}
-          className="w-full rounded-lg bg-[#1d6fb8] py-2 text-sm font-semibold text-white hover:bg-[#185d9c] disabled:opacity-50"
+          className="w-full rounded-lg bg-[var(--a-solid)] py-2 text-sm font-semibold text-white hover:bg-[var(--a-solid-hover)] disabled:opacity-50"
         >
           {saving ? "Updating…" : "Update status"}
         </button>

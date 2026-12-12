@@ -296,7 +296,7 @@ export function TabBasicInfo({
                   onClick={() => handleSaveSlug()}
                   style={{
                     padding: "3px 8px",
-                    background: "#009688",
+                    background: "var(--a-solid)",
                     color: "#fff",
                     border: "none",
                     borderRadius: 4,

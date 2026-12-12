@@ -13,6 +13,8 @@ import { WhatsAppQueueButton } from "@/components/abandoned-carts/WhatsAppQueue"
 import { normalizeWhatsAppPhone } from "@/lib/pkPhone";
 import { getStorefrontBaseUrl } from "@/lib/storefrontUrl";
 import { thumbProps } from "@/lib/mediaThumb";
+import { Settings2 } from "lucide-react";
+import { AdminPage, PageHeader, StatRow, SearchInput, Segmented, MoreMenu, Pager } from "@/components/ui/AdminPage";
 
 function formatWhen(d) {
   if (!d) return "—";
@@ -61,7 +63,7 @@ function itemImageUrl(src) {
 
 const STATUS_TABS = [
   { key: "abandoned", label: "Abandoned" },
-  { key: "active", label: "Active" },
+  { key: "active", label: "Still shopping" },
   { key: "recovered", label: "Recovered" },
   { key: "dismissed", label: "Dismissed" },
   { key: "all", label: "All" },
@@ -445,39 +447,37 @@ export function AbandonedCartsPage() {
   };
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      {/* Header — settings live behind a button so they never crowd the list */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white">Abandoned carts</h1>
-          <p className="mt-0.5 text-xs text-slate-600 sm:text-sm dark:text-slate-400">
-            Shoppers who added items but didn’t finish. Phone numbers are saved as they type them (cart & checkout).
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 self-start">
-          <WhatsAppQueueButton
-            count={stats.toFollowUp}
-            waSettings={waSettings}
-            onLogged={(cart) => {
-              mergeCartIntoUi(cart);
-              setStats((s) => ({ ...s, toFollowUp: Math.max(0, (s.toFollowUp || 0) - 1) }));
-            }}
-          />
-          {/* Paid WhatsApp API sender — only appears if API keys are ever added on the server. */}
-          <BulkWhatsAppButton onSent={() => load({ silent: true })} />
-          <button
-            type="button"
-            onClick={() => setShowSettings((v) => !v)}
-            aria-expanded={showSettings}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-slate-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
-          >
-            <span aria-hidden="true">⚙</span> Recovery settings {showSettings ? "▴" : "▾"}
-          </button>
-        </div>
-      </div>
+    <AdminPage>
+      <PageHeader
+        title="Abandoned carts"
+        subtitle="People who added items but didn’t place the order. Their phone is saved as they type it, so you can follow up."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowSettings((v) => !v)}
+              aria-expanded={showSettings}
+              className="adm-btn"
+            >
+              <Settings2 aria-hidden />
+              Reminder settings
+            </button>
+            {/* Paid WhatsApp API sender — only appears if API keys are ever added on the server. */}
+            <BulkWhatsAppButton onSent={() => load({ silent: true })} />
+            <WhatsAppQueueButton
+              count={stats.toFollowUp}
+              waSettings={waSettings}
+              onLogged={(cart) => {
+                mergeCartIntoUi(cart);
+                setStats((s) => ({ ...s, toFollowUp: Math.max(0, (s.toFollowUp || 0) - 1) }));
+              }}
+            />
+          </>
+        }
+      />
 
       {showSettings ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+        <div className="adm-card adm-card-pad">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
               <input
@@ -485,7 +485,7 @@ export function AbandonedCartsPage() {
                 checked={settings.enabled !== false}
                 onChange={(e) => setSettings((s) => ({ ...s, enabled: e.target.checked }))}
               />
-              System enabled
+              Track abandoned carts
             </label>
             <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
               <input
@@ -502,7 +502,7 @@ export function AbandonedCartsPage() {
                 min={15}
                 value={settings.abandonAfterMinutes ?? 60}
                 onChange={(e) => setSettings((s) => ({ ...s, abandonAfterMinutes: Number(e.target.value) || 60 }))}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800"
+                className="adm-input mt-1 w-full"
               />
             </label>
             <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
@@ -513,7 +513,7 @@ export function AbandonedCartsPage() {
                 max={5}
                 value={settings.maxEmailReminders ?? 2}
                 onChange={(e) => setSettings((s) => ({ ...s, maxEmailReminders: Number(e.target.value) || 0 }))}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800"
+                className="adm-input mt-1 w-full"
               />
             </label>
           </div>
@@ -521,152 +521,88 @@ export function AbandonedCartsPage() {
             type="button"
             disabled={savingSettings}
             onClick={saveSettings}
-            className="mt-3 rounded-lg bg-[#1d6fb8] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#185f9e] disabled:opacity-60"
+            className="adm-btn adm-btn-primary mt-3"
           >
             {savingSettings ? "Saving…" : "Save settings"}
           </button>
         </div>
       ) : null}
 
-      {/* Stats */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-6">
-        {[
-          { label: "Abandoned", value: stats.abandoned, tone: "text-amber-700" },
-          { label: "Value", value: formatAdminPrice(stats.abandonedValue || 0), tone: "text-slate-900" },
-          { label: "With phone", value: stats.withPhone ?? "—", tone: "text-emerald-700" },
-          { label: "No contact", value: stats.missingContact ?? "—", tone: "text-rose-700" },
-          { label: "Active now", value: stats.active, tone: "text-sky-700" },
-          { label: "Recovered", value: stats.recovered, tone: "text-emerald-700" },
-        ].map((c) => (
-          <div
-            key={c.label}
-            className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900"
-          >
-            <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-500 sm:text-[11px]">
-              {c.label}
-            </p>
-            <p className={`mt-0.5 truncate text-base font-bold sm:text-lg ${c.tone} dark:text-white`}>{c.value}</p>
-          </div>
-        ))}
-      </div>
+      <StatRow
+        items={[
+          { label: "Left without ordering", value: stats.abandoned },
+          { label: "Value left in carts", value: formatAdminPrice(stats.abandonedValue || 0) },
+          { label: "Have a phone", value: stats.withPhone ?? "—" },
+          { label: "No phone or email", value: stats.missingContact ?? "—" },
+          { label: "Shopping right now", value: stats.active },
+          { label: "Came back and ordered", value: stats.recovered },
+        ]}
+      />
 
-      {/* Toolbar: status → contact filter → search (stacks cleanly on phones) */}
-      <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-2.5 sm:p-3 dark:border-slate-700 dark:bg-slate-900">
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
-          {STATUS_TABS.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => {
-                setPage(1);
-                setStatus(t.key);
-              }}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                status === t.key
-                  ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
-                  : "border border-slate-200 bg-white text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
-              }`}
-            >
-              {t.label}
-              {tabCount[t.key] != null ? (
-                <span
-                  className={`rounded-full px-1.5 text-[10px] ${
-                    status === t.key ? "bg-white/20" : "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300"
-                  }`}
-                >
-                  {tabCount[t.key]}
-                </span>
-              ) : null}
-            </button>
-          ))}
+      <div className="adm-card">
+        <div className="adm-toolbar" style={{ borderBottom: "1px solid var(--a-border)" }}>
+          <Segmented
+            label="Cart status"
+            value={status}
+            onChange={(v) => {
+              setPage(1);
+              setStatus(v);
+            }}
+            options={STATUS_TABS.map((t) => ({ value: t.key, label: t.label, count: tabCount[t.key] }))}
+          />
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap gap-1.5">
-            {[
-              {
-                key: "to_follow_up",
-                label: `🔥 To follow up${stats.toFollowUp != null ? ` · ${stats.toFollowUp}` : ""}`,
-              },
-              { key: "all", label: "All contacts" },
-              { key: "with_phone", label: `Has phone${stats.withPhone != null ? ` · ${stats.withPhone}` : ""}` },
-              { key: "missing", label: `No contact${stats.missingContact != null ? ` · ${stats.missingContact}` : ""}` },
-            ].map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => {
-                  setPage(1);
-                  setContactFilter(t.key);
-                }}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
-                  contactFilter === t.key
-                    ? "bg-emerald-700 text-white"
-                    : "border border-slate-200 bg-white text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-          <div className="inline-flex shrink-0 self-start overflow-hidden rounded-lg border border-slate-200 text-[11px] font-semibold dark:border-slate-600" role="group" aria-label="Sort">
-            {[
-              { key: "priority", label: "Hot first" },
-              { key: "recent", label: "Newest" },
-            ].map((o) => (
-              <button
-                key={o.key}
-                type="button"
-                onClick={() => {
-                  setPage(1);
-                  setSort(o.key);
-                }}
-                className={`px-2.5 py-1.5 ${
-                  sort === o.key
-                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
-                    : "bg-white text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                }`}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
+        <div className="adm-toolbar">
+          <Segmented
+            label="Contact"
+            value={contactFilter}
+            onChange={(v) => {
+              setPage(1);
+              setContactFilter(v);
+            }}
+            options={[
+              { value: "to_follow_up", label: "Not messaged yet", count: stats.toFollowUp },
+              { value: "with_phone", label: "Has phone", count: stats.withPhone },
+              { value: "missing", label: "No contact", count: stats.missingContact },
+              { value: "all", label: "Everyone" },
+            ]}
+          />
           <form
-            className="flex w-full gap-2 sm:w-auto"
+            className="adm-actions"
+            style={{ flex: "1 1 260px", flexWrap: "nowrap" }}
             onSubmit={(e) => {
               e.preventDefault();
               setPage(1);
               load();
             }}
           >
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search name, phone, city…"
-              className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-sm sm:w-64 dark:border-slate-600 dark:bg-slate-800"
-            />
-            <button
-              type="submit"
-              className="shrink-0 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white dark:bg-white dark:text-slate-900"
+            <SearchInput value={q} onChange={setQ} placeholder="Search name, phone or city" />
+            <select
+              className="adm-select"
+              aria-label="Sort"
+              value={sort}
+              onChange={(e) => {
+                setPage(1);
+                setSort(e.target.value);
+              }}
             >
-              Search
-            </button>
+              <option value="priority">Most likely to buy</option>
+              <option value="recent">Newest first</option>
+            </select>
           </form>
-          </div>
         </div>
-      </div>
 
       {/* Cart list — cards (phone + desktop), one row of actions each */}
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
-          Loading…
+        <div className="adm-empty" style={{ borderTop: "1px solid var(--a-border)" }}>
+          Loading carts…
         </div>
       ) : rows.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
-          No carts in this view yet.
+        <div className="adm-empty" style={{ borderTop: "1px solid var(--a-border)" }}>
+          <strong>No carts here</strong>
+          Try another filter above.
         </div>
       ) : (
-        <ul className="space-y-2.5">
+        <ul className="adm-cart-list">
           {rows.map((cart) => {
             const name = String(cart.customer?.name || cart.shippingAddress?.name || "").trim();
             const phone = String(cart.customer?.phone || cart.shippingAddress?.phone || "").trim();
@@ -681,7 +617,7 @@ export function AbandonedCartsPage() {
             return (
               <li
                 key={cart.id}
-                className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-900"
+                className="adm-cart-row"
               >
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-5">
                   {/* Who */}
@@ -690,7 +626,7 @@ export function AbandonedCartsPage() {
                       <button
                         type="button"
                         onClick={() => setViewCart(cart)}
-                        className="max-w-full truncate text-left text-sm font-bold text-slate-900 hover:text-[#1d6fb8] hover:underline dark:text-white"
+                        className="max-w-full truncate text-left text-sm font-semibold text-[var(--a-text)] hover:underline"
                       >
                         {name || (phone ? "Customer" : "Guest")}
                       </button>
@@ -787,19 +723,15 @@ export function AbandonedCartsPage() {
                     <button
                       type="button"
                       onClick={(e) => sendWhatsApp(cart, e)}
-                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                        lastWa
-                          ? "border border-[#25D366] text-[#128C4A] hover:bg-emerald-50"
-                          : "bg-[#25D366] text-white hover:bg-[#1fbe5b]"
-                      }`}
+                      className={`adm-btn adm-btn-sm${lastWa ? "" : " adm-btn-primary"}`}
                       title={phone ? "Open WhatsApp recovery message" : "Enter a phone number, then open WhatsApp"}
                     >
-                      {!phone ? "+ Phone & WhatsApp" : lastWa ? "Message again" : "WhatsApp"}
+                      {!phone ? "Add phone" : lastWa ? "Message again" : "WhatsApp"}
                     </button>
                     {cart.convertedOrderNumber ? (
                       <a
                         href={`/orders?q=${encodeURIComponent(cart.convertedOrderNumber)}`}
-                        className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800"
+                        className="adm-btn adm-btn-sm"
                       >
                         View order
                       </a>
@@ -808,67 +740,44 @@ export function AbandonedCartsPage() {
                         type="button"
                         disabled={convertingId === cart.id}
                         onClick={() => convertToOrder(cart)}
-                        className="rounded-lg border border-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50 dark:text-emerald-400"
+                        className="adm-btn adm-btn-sm"
+                        title="Make an order from this cart"
                       >
-                        {convertingId === cart.id ? "Converting…" : "Convert"}
+                        {convertingId === cart.id ? "Making order…" : "Make order"}
                       </button>
                     ) : null}
                     <button
                       type="button"
                       onClick={() => setViewCart(cart)}
-                      className="rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white dark:bg-white dark:text-slate-900"
+                      className="adm-btn adm-btn-sm"
                     >
                       View
                     </button>
-                    <details className="relative">
-                      <summary
-                        className="list-none cursor-pointer rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-600 dark:border-slate-600 dark:text-slate-300 [&::-webkit-details-marker]:hidden"
-                        aria-label="More actions"
-                      >
-                        ⋯
-                      </summary>
-                      <div className="absolute right-0 z-20 mt-1 w-44 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                    <MoreMenu>
+                      <button type="button" role="menuitem" onClick={() => sendEmail(cart)}>
+                        Send email
+                      </button>
+                      <button type="button" role="menuitem" onClick={() => setContactModal({ mode: "contact", cart })}>
+                        Edit contact
+                      </button>
+                      <a role="menuitem" href={cart.recoverUrl} target="_blank" rel="noreferrer">
+                        Open their cart link
+                      </a>
+                      {cart.status !== "dismissed" ? (
                         <button
                           type="button"
-                          onClick={() => sendEmail(cart)}
-                          className="block w-full px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800"
+                          role="menuitem"
+                          className="adm-menu-crit"
+                          onClick={() => patchAction(cart.id, "dismiss")}
                         >
-                          Send email
+                          Dismiss
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setContactModal({ mode: "contact", cart })}
-                          className="block w-full px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800"
-                        >
-                          Edit contact
+                      ) : (
+                        <button type="button" role="menuitem" onClick={() => patchAction(cart.id, "reopen")}>
+                          Reopen
                         </button>
-                        <a
-                          href={cart.recoverUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="block px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800"
-                        >
-                          Open recover link
-                        </a>
-                        {cart.status !== "dismissed" ? (
-                          <button
-                            type="button"
-                            onClick={() => patchAction(cart.id, "dismiss")}
-                            className="block w-full px-3 py-2 text-left text-rose-700 hover:bg-rose-50 dark:hover:bg-slate-800"
-                          >
-                            Dismiss
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => patchAction(cart.id, "reopen")}
-                            className="block w-full px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800"
-                          >
-                            Reopen
-                          </button>
-                        )}
-                      </div>
-                    </details>
+                      )}
+                    </MoreMenu>
                   </div>
                 </div>
               </li>
@@ -877,29 +786,8 @@ export function AbandonedCartsPage() {
         </ul>
       )}
 
-      {totalPages > 1 ? (
-        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs dark:border-slate-700 dark:bg-slate-900">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rounded border border-slate-200 px-2 py-1 disabled:opacity-40 dark:border-slate-600"
-          >
-            Prev
-          </button>
-          <span>
-            Page {page} / {totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="rounded border border-slate-200 px-2 py-1 disabled:opacity-40 dark:border-slate-600"
-          >
-            Next
-          </button>
-        </div>
-      ) : null}
+      <Pager page={page} totalPages={totalPages} onPage={setPage} />
+      </div>
 
       {viewCart ? (
         <AbandonedCartDetailModal
@@ -925,6 +813,6 @@ export function AbandonedCartsPage() {
         onClose={() => setContactModal(null)}
         onSubmit={onContactModalSubmit}
       />
-    </div>
+    </AdminPage>
   );
 }

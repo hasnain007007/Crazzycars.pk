@@ -241,7 +241,7 @@ export function CategoryProductsTab({ categoryId }) {
             border: "none",
             borderRadius: 8,
             padding: "8px 14px",
-            background: "#009688",
+            background: "var(--a-solid)",
             color: "#fff",
             fontWeight: 600,
             fontSize: 13,

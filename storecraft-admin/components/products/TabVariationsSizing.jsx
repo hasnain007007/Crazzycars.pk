@@ -145,7 +145,7 @@ export function TabVariationsSizing({ form, setForm, fieldClass }) {
                   },
                 }))
               }
-              className="rounded-lg bg-[#1d6fb8] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#185f9e]"
+              className="rounded-lg bg-[var(--a-solid)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--a-solid-hover)]"
             >
               Add Measurement Field
             </button>

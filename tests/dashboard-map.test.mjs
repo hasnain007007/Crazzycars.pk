@@ -1,6 +1,6 @@
 /**
- * Dashboard 3D Pakistan map: province borders, city → province lookup, and the
- * guard rails that keep three.js off other admin pages and the page scroll free.
+ * Dashboard location map: province borders, city → province lookup, and the flat
+ * SVG map (no WebGL / three.js anywhere in the admin).
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -45,27 +45,26 @@ test("every city the dashboard knows lands inside a province border", () => {
   assert.deepEqual(missing, []);
 });
 
-test("three.js only loads on the dashboard map, client-side, with a flat-map fallback", () => {
-  const section = read("storecraft-admin/components/dashboard/LiveMapSection.jsx");
-  assert.match(section, /dynamic\(\(\) => import\("\.\/Pakistan3DMap"\), \{\s*ssr: false/);
-  assert.match(section, /onFail=\{\(\) => setWebgl\(false\)\}/);
-  const map = read("storecraft-admin/components/dashboard/Pakistan3DMap.jsx");
-  for (const f of ["components/dashboard/DashboardView.jsx", "components/dashboard/KpiCards.jsx", "app/layout.js"]) {
-    assert.doesNotMatch(read(`storecraft-admin/${f}`), /from "three"/, f);
-  }
-  // page scroll stays free: no wheel zoom, one finger scrolls on phones
-  assert.match(map, /controls\.enableZoom = false/);
-  assert.match(map, /touches = \{ ONE: null, TWO: THREE\.TOUCH\.DOLLY_ROTATE \}/);
-  assert.match(map, /touchAction = "pan-y"/);
-  // pauses off-screen / hidden tab and frees the GPU on unmount
-  assert.match(map, /if \(!s\.visible \|\| document\.hidden\) return;/);
-  assert.match(map, /renderer\.dispose\(\)/);
+test("location map is a hand-drawn SVG (2.5D tilt, no WebGL / three.js) with the shop pinned in Gujranwala", () => {
+  const geo = read("storecraft-admin/components/dashboard/GeoCard.jsx");
+  assert.match(geo, /import \{ PK_PROVINCES, provinceAt \} from "@\/lib\/pkProvinces"/);
+  assert.match(geo, /<PakistanMap3D/);
+  const map = read("storecraft-admin/components/dashboard/PakistanMap3D.jsx");
+  assert.match(map, /<svg/);
+  assert.doesNotMatch(map, /from "three"|getContext\("webgl|<canvas/);
+  assert.match(map, /SHOP = \{ name: "Gujranwala", lat: 32\.07\d*, lng: 74\.19\d*/);
+  assert.match(map, /\/brand\/crazzycars-logo\.png/);
+  // reduced motion turns the tilt + arcs off
   assert.match(map, /prefers-reduced-motion/);
+  const pkg = JSON.parse(read("storecraft-admin/package.json"));
+  assert.equal(pkg.dependencies.three, undefined);
+  // staff without money access never get per-city rupees
+  assert.match(read("storecraft-admin/app/api/dashboard/smart/route.js"), /canMoney \? \{ \.\.\.row, booked: cityBooked \} : row/);
+  const place = read("storecraft-admin/app/api/dashboard/place/route.js");
+  assert.match(place, /canViewFinancials/);
 });
 
-test("live visitors on the map come from the shared presence poll; abroad visitors are not plotted", () => {
-  const section = read("storecraft-admin/components/dashboard/LiveMapSection.jsx");
-  assert.match(section, /useLivePresence\(\)/);
-  assert.match(section, /if \(cc && cc !== "PK"\) \{\s*abroad \+= 1;/);
+test("live visitors come from one shared presence poll", () => {
+  assert.match(read("storecraft-admin/components/dashboard/LiveNowCard.jsx"), /useLivePresence\(\)/);
   assert.match(read("storecraft-admin/components/dashboard/LiveUsersCard.jsx"), /export function useLivePresence\(\)/);
 });

@@ -297,6 +297,7 @@ export async function GET(request) {
       priorVisitorRows,
       todayVisitorCount,
       yesterdayVisitorCount,
+      yesterdaySoFarVisitorCount,
     ] = await Promise.all([
       Order.find(period).select(ORDER_FIELDS).lean(),
       prior
@@ -359,6 +360,7 @@ export async function GET(request) {
         : Promise.resolve([]),
       DailyVisitor.countDocuments({ dayKey: todayKey }),
       DailyVisitor.countDocuments({ dayKey: yesterdayKey }),
+      DailyVisitor.countDocuments({ dayKey: yesterdayKey, firstSeen: { $lte: new Date(now.getTime() - 86_400_000) } }),
     ]);
 
     // ── Money + order counts ─────────────────────────────────────────────
@@ -366,6 +368,10 @@ export async function GET(request) {
     const priorSummary = priorOrders ? summarizeOrders(priorOrders) : null;
     const today = summarizeOrders(todayOrders);
     const yesterday = summarizeOrders(yesterdayOrders);
+    // Yesterday up to this time of day — a fair comparison while today is still running.
+    const sameTimeYesterday = now.getTime() - 86_400_000;
+    const yesterdayEarlyOrders = yesterdayOrders.filter((o) => new Date(o.createdAt).getTime() <= sameTimeYesterday);
+    const yesterdayEarly = summarizeOrders(yesterdayEarlyOrders);
     const monthBooked = monthBookedAgg[0]?.total ?? 0;
     const lastMonthSameDays = lastMonthSameDaysAgg[0]?.total ?? 0;
     const lastMonthBooked = lastMonthBookedAgg[0]?.total ?? 0;
@@ -412,11 +418,38 @@ export async function GET(request) {
         const row = chartDayOrders.get(key);
         if (row) {
           revenue += row.booked;
-          orders += row.orders;
+          orders += row.live;
         }
       }
-      return { date: b.key, label: b.label, revenue: Math.round(revenue), orders };
+      let visitors = 0;
+      for (let key = karachiDayKey(b.from); key <= karachiDayKey(b.to); key = shiftDayKey(key, 1)) {
+        visitors += periodVisitorsByDay.get(key) || 0;
+      }
+      return { date: b.key, label: b.label, revenue: Math.round(revenue), orders, visitors };
     });
+
+    // Same buckets shifted back one window length — the "previous period" line on the chart.
+    let salesTrendPrior = null;
+    if (prior && priorOrders) {
+      const priorDayOrders = ordersByDay(priorOrders);
+      const priorVisitorsByDay = countMap(priorVisitorRows);
+      salesTrendPrior = buckets.map((b) => {
+        let revenue = 0;
+        let orders = 0;
+        let visitors = 0;
+        const fromKey = shiftDayKey(karachiDayKey(b.from), -prior.days);
+        const toKey = shiftDayKey(karachiDayKey(b.to), -prior.days);
+        for (let key = fromKey; key <= toKey; key = shiftDayKey(key, 1)) {
+          const row = priorDayOrders.get(key);
+          if (row) {
+            revenue += row.booked;
+            orders += row.live;
+          }
+          visitors += priorVisitorsByDay.get(key) || 0;
+        }
+        return { date: fromKey, revenue: Math.round(revenue), orders, visitors };
+      });
+    }
 
     // ── Mix cards ────────────────────────────────────────────────────────
     const liveOrders = periodOrders.filter((o) => !isVoidOrder(o));
@@ -512,6 +545,18 @@ export async function GET(request) {
 
     const cities = topCities(periodOrders);
     const products = topProducts(periodOrders);
+    const productIds = products.map((p) => p.id).filter((id) => /^[a-f0-9]{24}$/i.test(id));
+    if (productIds.length) {
+      const docs = await Product.find({ _id: { $in: productIds } }).select("images slug").lean();
+      const byId = new Map(docs.map((d) => [String(d._id), d]));
+      for (const row of products) {
+        const doc = byId.get(row.id);
+        if (!doc) continue;
+        const imgs = Array.isArray(doc.images) ? doc.images : [];
+        row.image = (imgs.find((i) => i?.isMain) || imgs[0])?.url || "";
+        row.slug = doc.slug || "";
+      }
+    }
 
     // ── Insights: things to act on, most urgent first ───────────────────
     const insights = [];
@@ -588,15 +633,22 @@ export async function GET(request) {
       todayVisitorsGrowth: pctChange(todayVisitorCount, yesterdayVisitorCount),
       todayConversionRate,
       yesterdayConversionRate,
+      yesterdaySoFar: {
+        sales: yesterdayEarly.booked,
+        orders: yesterdayEarlyOrders.length,
+        visitors: yesterdaySoFarVisitorCount,
+        conversionRate: conversionRate(yesterdayEarlyOrders.length, yesterdaySoFarVisitorCount),
+      },
 
       // Period
-      periodOrders: summary.orders,
+      // Same rule as sales and the Sales report: cancelled / returned / refunded are not counted.
+      periodOrders: summary.nonVoidOrders,
       ordersReceived: summary.orders,
       periodBooked: summary.booked,
       totalSellOpen: summary.booked,
       priorPeriodBooked: priorSummary ? priorSummary.booked : null,
       periodBookedGrowth: priorSummary ? pctChange(summary.booked, priorSummary.booked) : null,
-      periodOrdersGrowth: priorSummary ? pctChange(summary.orders, priorSummary.orders) : null,
+      periodOrdersGrowth: priorSummary ? pctChange(summary.nonVoidOrders, priorSummary.nonVoidOrders) : null,
       avgOrderValue: summary.avgOrderValue,
       priorAvgOrderValue: priorSummary ? priorSummary.avgOrderValue : null,
       periodCollected: summary.collected,
@@ -653,6 +705,10 @@ export async function GET(request) {
       salesTrend,
       salesTrendTotal: salesTrend.reduce((s, b) => s + b.revenue, 0),
       salesTrendOrders: salesTrend.reduce((s, b) => s + b.orders, 0),
+      salesTrendPrior,
+      priorPeriodOrders: priorSummary ? priorSummary.nonVoidOrders : null,
+      priorPeriodVisitors: prior ? priorVisitorRows.reduce((s, r) => s + (r.n || 0), 0) : null,
+      priorWindow: prior ? { from: prior.orderFrom.toISOString(), to: prior.orderTo.toISOString() } : null,
       chartMode,
       lowStockProducts: lowStock,
       salesByCategory,

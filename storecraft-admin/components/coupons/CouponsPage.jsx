@@ -71,7 +71,7 @@ export function CouponsPage() {
         </div>
         <Link
           href="/coupons/new"
-          className="inline-flex justify-center rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white hover:bg-[#185d9c]"
+          className="inline-flex justify-center rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--a-solid-hover)]"
         >
           Add coupon
         </Link>

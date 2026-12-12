@@ -463,7 +463,7 @@ export function ReviewsPage() {
             onClick={handleRecalculateAllRatings}
             style={{
               padding: "8px 16px",
-              background: "#009688",
+              background: "var(--a-solid)",
               color: "#fff",
               border: "none",
               borderRadius: 6,
@@ -482,7 +482,7 @@ export function ReviewsPage() {
               setShowForm(true);
             }}
             style={{
-              background: "#009688",
+              background: "var(--a-solid)",
               color: "#fff",
               border: "none",
               borderRadius: 8,
@@ -975,7 +975,7 @@ export function ReviewsPage() {
             }}
             style={{
               padding: "10px 24px",
-              background: "#009688",
+              background: "var(--a-solid)",
               color: "#fff",
               border: "none",
               borderRadius: 8,
@@ -1243,7 +1243,7 @@ export function ReviewsPage() {
                             onClick={() => handleSendReply(rid)}
                             style={{
                               padding: "7px 18px",
-                              background: "#009688",
+                              background: "var(--a-solid)",
                               color: "#fff",
                               border: "none",
                               borderRadius: 6,

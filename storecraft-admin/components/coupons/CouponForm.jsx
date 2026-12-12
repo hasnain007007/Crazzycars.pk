@@ -152,7 +152,7 @@ export function CouponForm({ couponId }) {
                 onClick={() => setDiscountType(v)}
                 className={[
                   "flex-1 rounded-md py-2 text-sm font-medium",
-                  discountType === v ? "bg-[#1d6fb8] text-white" : "text-slate-600",
+                  discountType === v ? "bg-[var(--a-solid)] text-white" : "text-slate-600",
                 ].join(" ")}
               >
                 {l}
@@ -262,7 +262,7 @@ export function CouponForm({ couponId }) {
         <button
           type="submit"
           disabled={saving}
-          className="w-full rounded-lg bg-[#1d6fb8] py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+          className="w-full rounded-lg bg-[var(--a-solid)] py-2.5 text-sm font-semibold text-white disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save coupon"}
         </button>

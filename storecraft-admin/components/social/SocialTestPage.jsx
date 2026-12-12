@@ -311,7 +311,7 @@ export function SocialTestPage() {
             type="button"
             disabled={busy === "create"}
             onClick={createTestPost}
-            className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
           >
             {busy === "create" ? "Creating…" : "Create test post"}
           </button>

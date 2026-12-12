@@ -543,221 +543,116 @@ export function BulkActionBar({
 
   if (selectedCount < 1) return null;
 
-  const panelBtn = {
-    background: "var(--bg-panel)",
-    borderColor: "var(--border-hairline)",
-    color: "var(--text-primary)",
+  const pick = (fn) => () => {
+    setStatusOpen(false);
+    setPayOpen(false);
+    fn();
   };
-
   return (
-    <div
-      className="sticky top-0 z-10 mb-3 rounded-lg border p-3 shadow-sm"
-      style={{ background: "var(--bg-panel)", borderColor: "var(--border-hairline)" }}
-    >
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-            {selectedCount} order{selectedCount !== 1 ? "s" : ""} selected
-          </span>
+    <div className="op-bulk" role="toolbar" aria-label="Actions for the selected orders">
+      <div className="op-bulk-row">
+        <span className="op-bulk-count">{selectedCount} selected</span>
+        <button
+          type="button"
+          disabled={busy || waBusy}
+          onClick={() => void startBulkWhatsAppConfirm()}
+          className="op-btn op-btn-secondary op-btn-sm"
+          title="Open WhatsApp confirmation (Yes/No links) for each selected order, one by one"
+        >
+          WhatsApp confirm
+        </button>
+        <button type="button" disabled={busy} onClick={printPacking} className="op-btn op-btn-secondary op-btn-sm">
+          Print packing slips
+        </button>
+
+        <div className="op-bulk-menu" ref={payRef}>
+          <button
+            type="button"
+            disabled={busy}
+            aria-expanded={payOpen}
+            onClick={() => {
+              setStatusOpen(false);
+              setPayOpen((v) => !v);
+            }}
+            className="op-btn op-btn-secondary op-btn-sm"
+          >
+            {bulkBookProgress || "Book courier"} <span aria-hidden>▾</span>
+          </button>
+          {payOpen ? (
+            <div className="op-bulk-panel">
+              <button type="button" className="op-menu-item" onClick={pick(bookPostexBulk)}>
+                Book with PostEx
+              </button>
+              <button type="button" className="op-menu-item" onClick={pick(bookRunCourierBulk)}>
+                Book with Run Courier
+              </button>
+              <div className="op-pop-sep" />
+              <button type="button" className="op-menu-item" onClick={pick(refreshLiveStatusBulk)} title="Fetch the latest courier status for the selected orders">
+                {liveProgress || "Refresh courier status"}
+              </button>
+            </div>
+          ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={markProcessing}
-            className="rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-none disabled:opacity-50"
-            style={{ background: "var(--accent-line)" }}
-            title="Mark selected as Processing"
-          >
-            Mark as Processing
-          </button>
-          <button
-            type="button"
-            disabled={busy || waBusy}
-            onClick={() => void startBulkWhatsAppConfirm()}
-            className="rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-none disabled:opacity-50"
-            style={{ background: busy || waBusy ? "var(--text-muted)" : "#25D366" }}
-            title="Open WhatsApp confirmation (Yes/No links) for each selected order, one by one"
-          >
-            WhatsApp confirm selected
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={exportCsv}
-            className="rounded-lg border px-3 py-1.5 text-xs font-semibold shadow-none disabled:opacity-50"
-            style={panelBtn}
-          >
-            Export selected CSV
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={printPacking}
-            className="rounded-lg border px-3 py-1.5 text-xs font-semibold shadow-none disabled:opacity-50"
-            style={panelBtn}
-          >
-            Print packing slips
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={addTagsSelected}
-            className="rounded-lg border px-3 py-1.5 text-xs font-semibold shadow-none disabled:opacity-50"
-            style={{
-              background: "color-mix(in srgb, var(--accent-money) 12%, var(--bg-panel))",
-              borderColor: "var(--border-hairline)",
-              color: "var(--accent-money)",
-            }}
-            title="Add a tag to selected orders"
-          >
-            Add tag
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={bookPostexBulk}
-            className="rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-none disabled:opacity-50"
-            style={{ background: busy ? "var(--text-muted)" : "var(--accent-attention)" }}
-          >
-            {bulkBookProgress || "Book selected with Postex"}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={bookRunCourierBulk}
-            className="rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-none disabled:opacity-50"
-            style={{ background: busy ? "var(--text-muted)" : "#059669" }}
-          >
-            {bulkBookProgress?.startsWith("Run Courier")
-              ? bulkBookProgress
-              : "Book selected with Run Courier"}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={refreshLiveStatusBulk}
-            className="rounded-lg border px-3 py-1.5 text-xs font-bold shadow-none disabled:opacity-50"
-            style={{
-              background: "color-mix(in srgb, var(--accent-line) 12%, transparent)",
-              borderColor: "var(--border-hairline)",
-              color: "var(--accent-line)",
-            }}
-            title="Fetch latest Postex live status for selected orders"
-          >
-            {liveProgress || "↻ Live status"}
-          </button>
-          <div className="relative" ref={statusRef}>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setPayOpen(false);
-                setStatusOpen((v) => !v);
-              }}
-              className="rounded-lg border px-3 py-1.5 text-xs font-semibold shadow-none disabled:opacity-50"
-              style={panelBtn}
-            >
-              Update status ▾
-            </button>
-            {statusOpen ? (
-              <div
-                className="absolute left-0 z-20 mt-1 min-w-[200px] rounded-lg border py-1 shadow-lg"
-                style={{ background: "var(--bg-panel)", borderColor: "var(--border-hairline)" }}
-              >
-                {[
-                  ["processing", "Mark as processing"],
-                  ["shipped", "Mark as dispatched"],
-                  ["delivered", "Mark as delivered"],
-                  ["returned", "Mark as returned"],
-                  ["cancelled", "Mark as cancelled"],
-                ].map(([val, label]) => (
-                  <button
-                    key={val}
-                    type="button"
-                    className="block w-full px-3 py-2 text-left text-sm"
-                    style={{ color: "var(--text-primary)" }}
-                    onClick={() => bulkPut("updateStatus", val)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
 
-          <div className="relative" ref={payRef}>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setStatusOpen(false);
-                setPayOpen((v) => !v);
-              }}
-              className="rounded-lg border px-3 py-1.5 text-xs font-semibold shadow-none disabled:opacity-50"
-              style={panelBtn}
-            >
-              Update payment ▾
-            </button>
-            {payOpen ? (
-              <div
-                className="absolute left-0 z-20 mt-1 min-w-[180px] rounded-lg border py-1 shadow-lg"
-                style={{ background: "var(--bg-panel)", borderColor: "var(--border-hairline)" }}
-              >
-                {[
-                  ["paid", "Mark as paid"],
-                  ["unpaid", "Mark as unpaid"],
-                  ["refunded", "Mark as refunded"],
-                ].map(([val, label]) => (
-                  <button
-                    key={val}
-                    type="button"
-                    className="block w-full px-3 py-2 text-left text-sm"
-                    style={{ color: "var(--text-primary)" }}
-                    onClick={() => bulkPut("updatePayment", val)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-
+        <div className="op-bulk-menu" ref={statusRef}>
           <button
             type="button"
             disabled={busy}
-            onClick={cancelSelected}
-            className="rounded-lg border px-3 py-1.5 text-xs font-bold shadow-none disabled:opacity-50"
-            style={{
-              background: "color-mix(in srgb, var(--accent-attention) 12%, transparent)",
-              borderColor: "var(--border-hairline)",
-              color: "var(--accent-attention)",
+            aria-expanded={statusOpen}
+            onClick={() => {
+              setPayOpen(false);
+              setStatusOpen((v) => !v);
             }}
-            title="Set selected orders to Cancelled"
+            className="op-btn op-btn-secondary op-btn-sm"
           >
-            Cancel selected
+            More actions <span aria-hidden>▾</span>
           </button>
-
-          <button
-            type="button"
-            disabled={busy}
-            onClick={printInvoices}
-            className="rounded-lg border px-3 py-1.5 text-xs font-semibold shadow-none disabled:opacity-50"
-            style={panelBtn}
-          >
-            Print invoices
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onClear}
-            className="inline-flex items-center gap-1 rounded-lg border border-transparent px-2 py-1.5 text-xs font-semibold"
-            style={{ color: "var(--text-muted)" }}
-            title="Clear selection"
-          >
-            Clear <span aria-hidden>✕</span>
-          </button>
+          {statusOpen ? (
+            <div className="op-bulk-panel op-bulk-panel-wide">
+              <p className="op-menu-group">Order status</p>
+              <button type="button" className="op-menu-item" onClick={pick(markProcessing)}>
+                Mark as processing
+              </button>
+              {[
+                ["shipped", "Mark as dispatched"],
+                ["delivered", "Mark as delivered"],
+                ["returned", "Mark as returned"],
+              ].map(([val, label]) => (
+                <button key={val} type="button" className="op-menu-item" onClick={pick(() => bulkPut("updateStatus", val))}>
+                  {label}
+                </button>
+              ))}
+              <p className="op-menu-group">Payment</p>
+              {[
+                ["paid", "Mark as paid"],
+                ["unpaid", "Mark as unpaid"],
+                ["refunded", "Mark as refunded"],
+              ].map(([val, label]) => (
+                <button key={val} type="button" className="op-menu-item" onClick={pick(() => bulkPut("updatePayment", val))}>
+                  {label}
+                </button>
+              ))}
+              <p className="op-menu-group">Other</p>
+              <button type="button" className="op-menu-item" onClick={pick(addTagsSelected)}>
+                Add tag
+              </button>
+              <button type="button" className="op-menu-item" onClick={pick(printInvoices)}>
+                Print invoices
+              </button>
+              <button type="button" className="op-menu-item" onClick={pick(exportCsv)}>
+                Export selected (CSV)
+              </button>
+              <div className="op-pop-sep" />
+              <button type="button" className="op-menu-item is-danger" onClick={pick(cancelSelected)} title="Set selected orders to Cancelled">
+                Cancel orders
+              </button>
+            </div>
+          ) : null}
         </div>
+
+        <button type="button" onClick={onClear} className="op-bulk-clear" title="Clear selection">
+          Clear
+        </button>
       </div>
 
       {waQueue?.length ? (

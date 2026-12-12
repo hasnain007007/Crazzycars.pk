@@ -30,7 +30,7 @@ export function OrderStatusHistory({ entries, title = "Status history" }) {
         <span className="absolute bottom-2 left-[7px] top-2 w-px bg-slate-200 dark:bg-slate-700" aria-hidden />
         {list.map((e, i) => (
           <li key={e.id || i} className="relative flex gap-3 pb-6 last:pb-0">
-            <span className="relative z-10 mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-[#1d6fb8] ring-4 ring-white dark:ring-slate-900" />
+            <span className="relative z-10 mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--a-solid)] ring-4 ring-white dark:ring-slate-900" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold capitalize text-slate-900 dark:text-white">{e.status}</p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
