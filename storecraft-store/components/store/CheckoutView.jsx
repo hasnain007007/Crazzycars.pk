@@ -24,7 +24,7 @@ import {
   storePolicyWhatsApp,
   whatsappWaMeDigits,
 } from "@/lib/freeDelivery";
-import { productAllowsCod } from "@/lib/codEligibility";
+import { isBodyKitProduct, productAllowsCod } from "@/lib/codEligibility";
 import { readPendingCoupon, writePendingCoupon } from "@/lib/pendingCoupon";
 import { computeCodAdvanceDue } from "@/lib/productAdvance";
 import { PREPAID_DISCOUNT_PERCENT, codBookingAmountForTotal } from "@/config/checkout-money";
@@ -739,14 +739,20 @@ export function CheckoutView() {
     [subtotal, discountPreview]
   );
 
+  const cartHasBodyKit = useMemo(
+    () => items.some((item) => item?.isBodyKit || isBodyKitProduct(item)),
+    [items]
+  );
+
   const advanceDiscountInfo = useMemo(
     () =>
       computeAdvancePaymentDiscount({
         amountAfterCoupon: cartTotalAfterDiscount,
         paymentMethod,
         storePayment,
+        hasBodyKit: cartHasBodyKit,
       }),
-    [cartTotalAfterDiscount, paymentMethod, storePayment]
+    [cartTotalAfterDiscount, paymentMethod, storePayment, cartHasBodyKit]
   );
   const advanceDiscount = advanceDiscountInfo.discount;
   const totalDiscount = Math.max(

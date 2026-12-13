@@ -78,6 +78,17 @@ describe("prepaid discount arithmetic", () => {
     assert.equal(r.discount, 400);
   });
 
+  it("skips prepaid % when cart has a body kit", () => {
+    const r = computeAdvancePaymentDiscount({
+      amountAfterCoupon: 10000,
+      paymentMethod: "jazzcash",
+      storePayment: { advancePaymentDiscountPercent: PREPAID_DISCOUNT_PERCENT },
+      hasBodyKit: true,
+    });
+    assert.equal(r.applied, false);
+    assert.equal(r.discount, 0);
+  });
+
   it("does not apply on COD", () => {
     const r = computeAdvancePaymentDiscount({
       amountAfterCoupon: 10000,

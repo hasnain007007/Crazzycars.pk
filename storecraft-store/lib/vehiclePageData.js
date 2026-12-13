@@ -299,7 +299,7 @@ export function serializeVehicleProduct(p) {
   const images = Array.isArray(p.media?.images) ? p.media.images : [];
   const main = images.find((i) => i.isMain) || images[0];
   const regular = Number(p.pricing?.regularPrice) || 0;
-  const onSale = isSaleCurrentlyActive(p.pricing);
+  const onSale = isSaleCurrentlyActive(p.pricing, new Date(), p);
   const price = effectiveUnitPrice(p) || regular;
   const compare = onSale && regular > price ? regular : null;
   const salePrice = onSale ? Number(p.pricing?.salePrice) || 0 : 0;

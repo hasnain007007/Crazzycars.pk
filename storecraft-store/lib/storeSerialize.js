@@ -155,7 +155,8 @@ export function serializeStoreProductSummary(p, opts = {}) {
   const regularPrice = Number(p.pricing?.regularPrice) || 0;
   const salePrice = Number(p.pricing?.salePrice) || 0;
   const schedule = leanCard ? null : p.pricing?.saleSchedule || null;
-  const isOnSale = salePrice > 0 && salePrice < regularPrice && isSaleCurrentlyActive(p.pricing);
+  const isOnSale =
+    salePrice > 0 && salePrice < regularPrice && isSaleCurrentlyActive(p.pricing, new Date(), p);
   const price = isOnSale ? salePrice : effectiveUnitPrice(p) || regularPrice;
   const stock = getStock(p);
   const inStock = isInStock(p);
@@ -293,7 +294,8 @@ export function serializeStoreProductDetail(p) {
   const regularPrice = Number(p.pricing?.regularPrice) || 0;
   const salePrice = Number(p.pricing?.salePrice) || 0;
   const schedule = p.pricing?.saleSchedule || null;
-  const isOnSale = salePrice > 0 && salePrice < regularPrice && isSaleCurrentlyActive(p.pricing);
+  const isOnSale =
+    salePrice > 0 && salePrice < regularPrice && isSaleCurrentlyActive(p.pricing, new Date(), p);
   const price = isOnSale ? salePrice : effectiveUnitPrice(p) || regularPrice;
   const variationTypes = (p.variationTypes || [])
     .map((t, idx) => ({

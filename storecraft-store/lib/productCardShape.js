@@ -219,7 +219,7 @@ export function productCardAlt(product, categoryName) {
 export function getProductCardPrices(product) {
   if (product?.pricing && typeof product.pricing === "object") {
     const regular = Number(product.pricing.regularPrice) || 0;
-    const onSale = isSaleCurrentlyActive(product.pricing);
+    const onSale = isSaleCurrentlyActive(product.pricing, new Date(), product);
     const saleRaw = Number(product.pricing.salePrice) || 0;
     const current = onSale && saleRaw > 0 ? saleRaw : effectiveUnitPrice(product) || regular;
     return {

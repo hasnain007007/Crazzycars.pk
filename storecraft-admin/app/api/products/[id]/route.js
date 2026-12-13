@@ -390,8 +390,20 @@ export async function PUT(request, context) {
     if (body.isDeal !== undefined) existing.isDeal = Boolean(body.isDeal);
     if (body.newArrival !== undefined) existing.newArrival = Boolean(body.newArrival);
     if (body.codEnabled !== undefined) existing.codEnabled = body.codEnabled !== false;
-    if (isBodyKitProduct({ name: body.name ?? existing.name, slug: body.slug ?? existing.slug })) {
+    if (
+      isBodyKitProduct({
+        name: body.name ?? existing.name,
+        slug: body.slug ?? existing.slug,
+        categories: existing.categories,
+      })
+    ) {
       existing.codEnabled = false;
+      existing.codEligible = false;
+      // Body kits: full regular price only — no sale markdown.
+      if (existing.pricing) {
+        existing.pricing.salePrice = undefined;
+        if (existing.pricing.saleSchedule) existing.pricing.saleSchedule.enabled = false;
+      }
     }
     if (body.isBulky !== undefined) existing.isBulky = body.isBulky === true;
     if (body.advancePercentRequired !== undefined) {

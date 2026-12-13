@@ -392,6 +392,16 @@ export async function sendAdminOrderNotification(order) {
   });
   if (sent?.success && order?._id) {
     await recordEmailSent(order._id, "admin_new_order", subject, adminEmail);
+  } else if (!sent?.success && order?._id) {
+    console.error(
+      "[email] admin_new_order send failed:",
+      sent?.error || "unknown",
+      "order=",
+      order.orderNumber || order._id,
+      "to=",
+      adminEmail
+    );
+    await recordEmailSent(order._id, "admin_new_order", subject, adminEmail, "failed");
   }
   return sent;
 }

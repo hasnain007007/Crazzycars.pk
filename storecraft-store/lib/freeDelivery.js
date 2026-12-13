@@ -76,10 +76,15 @@ export function computeAdvancePaymentDiscount({
   amountAfterCoupon,
   paymentMethod,
   storePayment,
+  /** When true, cart has a body kit — no prepaid % (full price policy). */
+  hasBodyKit = false,
 }) {
   const sp = normalizeShippingRules(storePayment);
   if (sp.advancePaymentDiscountEnabled === false) {
     return { discount: 0, percent: 0, applied: false };
+  }
+  if (hasBodyKit) {
+    return { discount: 0, percent: sp.advancePaymentDiscountPercent, applied: false };
   }
   if (!isAdvancePaymentMethod(paymentMethod)) {
     return { discount: 0, percent: sp.advancePaymentDiscountPercent, applied: false };

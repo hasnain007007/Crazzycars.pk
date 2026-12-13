@@ -227,10 +227,13 @@ export async function POST(request) {
   }
 
   // Same rule as createStoreOrder / web CheckoutView — prepaid % off after coupon.
+  // Body kits: no prepaid % (full price).
+  const hasBodyKit = lineItems.some((li) => li.isBodyKit);
   const adv = computeAdvancePaymentDiscount({
     amountAfterCoupon: afterCoupon,
     paymentMethod,
     storePayment,
+    hasBodyKit,
   });
   const advancePaymentDiscount = adv.discount;
   const advancePaymentDiscountPercent = adv.percent;

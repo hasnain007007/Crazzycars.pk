@@ -110,9 +110,8 @@ describe("mobile quote prepaid parity vs order total", () => {
     }
   }
 
-  it("bankTransfer body-kit matches the reported 11499 → 10949 bug case", () => {
-    // Before fix: quote total ignored 5% prepaid → 10999+500=11499
-    // Order charged: 10999 - 550 + 500 = 10949
+  it("bankTransfer non-kit prepaid still applies % off", () => {
+    // Parity case: quote and order both apply prepaid % on non–body-kit carts.
     const q = quoteTotal({
       subtotal: 10999,
       couponDiscount: 0,

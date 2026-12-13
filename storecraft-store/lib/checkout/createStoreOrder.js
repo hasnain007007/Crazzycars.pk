@@ -814,10 +814,12 @@ export async function createStoreOrderFromRequest(request, opts = {}) {
       }
     }
 
+    const hasBodyKit = lineItems.some((li) => li.isBodyKit);
     const adv = computeAdvancePaymentDiscount({
       amountAfterCoupon: afterCoupon,
       paymentMethod,
       storePayment,
+      hasBodyKit,
     });
     advancePaymentDiscount = adv.discount;
     discount = Math.max(0, roundRupees(discount + advancePaymentDiscount));
@@ -1324,9 +1326,14 @@ export async function createStoreOrderFromRequest(request, opts = {}) {
       }
     }
 
-    sendAdminOrderNotification(order).catch((e) =>
-      console.error("Admin order notification failed:", e)
-    );
+    try {
+      const adminMail = await sendAdminOrderNotification(order);
+      if (!adminMail?.success && !adminMail?.skipped) {
+        console.error("Admin order notification failed:", adminMail?.error || adminMail);
+      }
+    } catch (e) {
+      console.error("Admin order notification failed:", e);
+    }
 
     try {
       await recordActionAttempt(checkoutLimitKey, CHECKOUT_RATE);

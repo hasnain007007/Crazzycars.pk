@@ -17,6 +17,7 @@ import { roundRupees } from "@/lib/currency";
 import { syncStockAlertForProduct } from "@/lib/productMutations";
 import { isCustomerWaCancelled } from "@/lib/orderUi";
 import { dispatchOrderLifecycleEmails, sendTemplatedCustomerEmail } from "@/lib/customerLifecycleEmail";
+import { sendAdminOrderNotification } from "@/lib/email";
 import { buildOrderSearchOr, looksLikeTrackingId } from "@/lib/orderSearch";
 import { orderOriginLabel, originFilterToMongo, serializeAttribution } from "@/lib/orderOrigin";
 import { serializeCustomerNetwork } from "@/lib/customerIpDisplay";
@@ -698,6 +699,14 @@ export async function POST(request) {
       ip: requestIp(request),
     });
 
+    try {
+      const adminMail = await sendAdminOrderNotification(order);
+      if (!adminMail?.success && !adminMail?.skipped) {
+        console.error("[email] admin invoice staff alert:", adminMail?.error || adminMail);
+      }
+    } catch (e) {
+      console.error("[email] admin invoice staff alert:", e?.message || e);
+    }
     try {
       await sendTemplatedCustomerEmail(order, "orderConfirmation");
     } catch (e) {

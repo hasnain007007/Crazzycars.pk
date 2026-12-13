@@ -259,27 +259,31 @@ export async function POST(request) {
       categories,
       shortDescription: (body.shortDescription || "").trim().slice(0, 300),
       longDescription: typeof body.longDescription === "string" ? body.longDescription : "",
-      pricing: {
-        regularPrice,
-        salePrice: priceCheck.salePrice,
-        costPerItem: Math.max(
-          0,
-          Number(
-            body.pricing?.costPerItem != null && body.pricing.costPerItem !== ""
-              ? body.pricing.costPerItem
-              : 0
-          ) || 0
-        ),
-        saleSchedule: (() => {
-          const ss = body.pricing?.saleSchedule;
-          if (!ss) return { enabled: false };
-          return {
-            enabled: Boolean(ss.enabled),
-            startDate: ss.startDate ? new Date(ss.startDate) : undefined,
-            endDate: ss.endDate ? new Date(ss.endDate) : undefined,
-          };
-        })(),
-      },
+      pricing: (() => {
+        const isKit = isBodyKitProduct({ name: body.name, slug: body.slug });
+        const ss = body.pricing?.saleSchedule;
+        return {
+          regularPrice,
+          salePrice: isKit ? undefined : priceCheck.salePrice,
+          costPerItem: Math.max(
+            0,
+            Number(
+              body.pricing?.costPerItem != null && body.pricing.costPerItem !== ""
+                ? body.pricing.costPerItem
+                : 0
+            ) || 0
+          ),
+          saleSchedule: isKit
+            ? { enabled: false }
+            : !ss
+              ? { enabled: false }
+              : {
+                  enabled: Boolean(ss.enabled),
+                  startDate: ss.startDate ? new Date(ss.startDate) : undefined,
+                  endDate: ss.endDate ? new Date(ss.endDate) : undefined,
+                },
+        };
+      })(),
       inventory: {
         quantity: Math.max(0, Number(body.inventory?.quantity) || 0),
         weight: body.inventory?.weight != null && body.inventory.weight !== "" ? Number(body.inventory.weight) : undefined,
@@ -325,6 +329,9 @@ export async function POST(request) {
       codEnabled: isBodyKitProduct({ name: body.name, slug: body.slug })
         ? false
         : body.codEnabled !== false,
+      codEligible: isBodyKitProduct({ name: body.name, slug: body.slug })
+        ? false
+        : body.codEligible !== false,
       isBulky: body.isBulky === true,
       advancePercentRequired: (() => {
         const pct = Number(body.advancePercentRequired);

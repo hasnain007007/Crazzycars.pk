@@ -4,9 +4,13 @@
  * Rules:
  * - Sale price with schedule disabled / missing → always on (unlimited)
  * - Schedule enabled → respect startDate; endDate optional (no end = unlimited)
+ * - Body kits never use salePrice (full regular price only)
  */
 
-export function isSaleCurrentlyActive(pricing, now = new Date()) {
+import { isBodyKitProduct } from "@/lib/codEligibility";
+
+export function isSaleCurrentlyActive(pricing, now = new Date(), product = null) {
+  if (product && isBodyKitProduct(product)) return false;
   if (!pricing) return false;
   const regular = Number(pricing.regularPrice) || 0;
   const sale = Number(pricing.salePrice);
@@ -26,12 +30,14 @@ export function isSaleCurrentlyActive(pricing, now = new Date()) {
 
 /**
  * Effective storefront price (sale when active / unscheduled = unlimited).
+ * Body kits always charge regularPrice (no sale markdown).
  */
 export function effectiveUnitPrice(product) {
   if (!product?.pricing) return 0;
   const regular = Number(product.pricing.regularPrice) || 0;
+  if (isBodyKitProduct(product)) return regular;
   const sale = Number(product.pricing.salePrice);
   if (!Number.isFinite(sale) || sale <= 0) return regular;
-  if (!isSaleCurrentlyActive(product.pricing)) return regular;
+  if (!isSaleCurrentlyActive(product.pricing, new Date(), product)) return regular;
   return Math.min(regular || sale, sale);
 }

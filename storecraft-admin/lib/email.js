@@ -290,3 +290,91 @@ export async function recordEmailSent(orderId, emailType, subject, to, resultSta
     console.error("Error recording email:", e);
   }
 }
+
+function orderHasEmailType(order, emailType) {
+  const history = Array.isArray(order?.emailHistory) ? order.emailHistory : [];
+  return history.some(
+    (e) =>
+      String(e?.type || "") === String(emailType) &&
+      String(e?.status || "sent") !== "failed"
+  );
+}
+
+/**
+ * Staff inbox alert for new orders (admin invoice / walk-in path).
+ * Storefront checkout uses storecraft-store's twin — keep recipients in sync via Settings.
+ */
+export async function sendAdminOrderNotification(order) {
+  try {
+    const { dbConnect } = await import("@/lib/db");
+    const Settings = (await import("@/lib/models/Settings.model")).default;
+    await dbConnect();
+    const settings = await Settings.findOne({ singletonKey: "default" }).lean();
+    const n = settings?.notifications || {};
+    if (n.emailOnNewOrder === false) {
+      return { success: false, skipped: true, error: "Admin new-order email disabled in Settings" };
+    }
+    const adminEmail = String(
+      n.notificationEmail || process.env.ADMIN_EMAIL || process.env.CONTACT_EMAIL || ""
+    )
+      .trim()
+      .toLowerCase();
+    if (!adminEmail.includes("@")) {
+      return { success: false, error: "No admin notification email configured" };
+    }
+    if (orderHasEmailType(order, "admin_new_order")) {
+      return { success: true, skipped: true, error: "Admin already notified for this order" };
+    }
+
+    const storeName = process.env.FROM_NAME || process.env.NEXT_PUBLIC_STORE_NAME || "CrazzyCars.pk";
+    const adminBase = String(process.env.NEXT_PUBLIC_ADMIN_URL || "https://admin.crazzycars.pk").replace(
+      /\/$/,
+      ""
+    );
+    const orderId = order?._id ? String(order._id) : "";
+    const orderUrl = orderId ? `${adminBase}/orders/${orderId}` : `${adminBase}/orders`;
+    const pricing = order?.pricing || {};
+    const total = Number(pricing.total ?? order?.total ?? 0) || 0;
+    const brand = getEmailBrand({ storeName });
+    const items = Array.isArray(order?.items) ? order.items : [];
+    const itemLines = items
+      .slice(0, 12)
+      .map(
+        (it) =>
+          `<li style="margin:0 0 6px;color:${brand.black};">${it.name || "Item"} × ${it.quantity || 1} — ${formatAdminPrice(
+            Number(it.total) || Number(it.unitPrice) || 0
+          )}</li>`
+      )
+      .join("");
+
+    const inner = `
+      <h1 style="margin:0 0 8px;font-size:22px;color:${brand.black};">New order received</h1>
+      <p style="margin:0 0 16px;color:${brand.muted};font-size:14px;">
+        Invoice / walk-in order created in admin. Open it to confirm and book courier.
+      </p>
+      <p style="margin:0 0 8px;font-size:14px;"><strong>Order:</strong> ${order.orderNumber || orderId}</p>
+      <p style="margin:0 0 8px;font-size:14px;"><strong>Customer:</strong> ${order.customer?.name || "—"} · ${order.customer?.phone || ""}</p>
+      <p style="margin:0 0 8px;font-size:14px;"><strong>Payment:</strong> ${order.paymentMethod || "N/A"} · ${order.paymentStatus || ""}</p>
+      <p style="margin:0 0 16px;font-size:14px;"><strong>Total:</strong> ${formatAdminPrice(total)}</p>
+      <ul style="margin:0 0 20px;padding-left:18px;">${itemLines || "<li>No line items</li>"}</ul>
+      <div style="text-align:center;">${emailButton(orderUrl, "View Order in Admin", { bg: brand.red })}</div>
+    `;
+    const subject = `New Order: ${order.orderNumber || orderId} - ${formatAdminPrice(total)}`;
+    const html = wrapEmailLayout(inner, {
+      storeName,
+      eyebrow: "Staff alert · new order",
+      preheader: `New order ${order.orderNumber || ""} · ${formatAdminPrice(total)}`,
+    });
+    const sent = await sendEmail({ to: adminEmail, subject, html });
+    if (sent?.success && orderId) {
+      await recordEmailSent(orderId, "admin_new_order", subject, adminEmail);
+    } else if (!sent?.success && orderId) {
+      console.error("[email] admin_new_order failed:", sent?.error, "order=", order.orderNumber);
+      await recordEmailSent(orderId, "admin_new_order", subject, adminEmail, "failed");
+    }
+    return sent;
+  } catch (e) {
+    console.error("[email] sendAdminOrderNotification:", e?.message || e);
+    return { success: false, error: e?.message || String(e) };
+  }
+}
