@@ -21,10 +21,11 @@ const A4_H = 841.89;
 /** Shipper identity printed on every airbill (never portal merchant branding). */
 const CRAZZYCARS_SHIPPER = {
   company: "CrazzyCars.pk",
-  // Match storefront STORE_NAP shop / CALL line (not a stale personal pickup number).
-  phone: "03307767799",
-  phoneDisplay: "+92 330 7767799",
-  pickup: "Block A6, Phase 1, Citi Housing, Gujranwala, Punjab, 52203",
+  // Official WhatsApp / order line (owner 13 Dec 2026) — not the old 0330 shop line.
+  phone: "03284010007",
+  phoneDisplay: "+92 328 4010007",
+  // City-only pickup on labels (no street / housing block).
+  pickup: "Gujranwala, Punjab, Pakistan",
   originCity: "Gujranwala",
   /** Live storefront logo — avoids bundling public/ via fs in the serverless trace. */
   logoUrl: "https://crazzycars.pk/logo.png",
