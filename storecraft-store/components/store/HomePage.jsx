@@ -3,11 +3,10 @@ import BrandHero from "@/components/home/BrandHero";
 import StatsBar from "@/components/home/StatsBar";
 import HomeFounderSection from "@/components/home/HomeFounderSection";
 import GoogleReviewsNote from "@/components/home/GoogleReviewsNote";
-import WhyChooseUs from "@/components/home/WhyChooseUs";
 import { DEFAULT_HOMEPAGE_SETTINGS } from "@/lib/defaultHomepageSettings";
 
 /**
- * Homepage shell is a Server Component so StatsBar / BrandHero / WhyChooseUs /
+ * Homepage shell is a Server Component so StatsBar / BrandHero /
  * GoogleReviewsNote do not hydrate. Interactive below-fold sections stay client
  * via next/dynamic with ssr:true (HTML stays in the document).
  */
@@ -62,12 +61,11 @@ function mergeHomepageSettings(raw) {
 /**
  * Homepage — above-the-fold BrandHero + StatsBar stay server-rendered.
  * Deals / best sellers / car shoppers stay code-split client islands.
+ * WhyChooseUs shop-band + About intro removed from the front end (owner request).
  */
 export function HomePage({
-  intro = null,
   initialBestSellers = [],
   initialHotDeals = null,
-  initialHeroSlides = null,
   initialCarCatalog = null,
   initialCategories = null,
   activeProductCount = null,
@@ -118,19 +116,6 @@ export function HomePage({
       ) : null}
       <GoogleReviewsNote />
       <HomeFounderSection />
-      {sectionEnabled("whyChooseUs") && homepageSettings.sections?.showWhyChooseUs !== false ? (
-        <WhyChooseUs
-          story={brandStory}
-          heroImage={
-            Array.isArray(initialHeroSlides) && initialHeroSlides[0]?.imageUrl
-              ? initialHeroSlides[0].imageUrl
-              : ""
-          }
-          prepaidPercent={prepaidPercent}
-        />
-      ) : null}
-      {/* Server-rendered "About CrazzyCars.pk" (from app/page.jsx) — last block above the footer. */}
-      {intro || null}
     </div>
   );
 }

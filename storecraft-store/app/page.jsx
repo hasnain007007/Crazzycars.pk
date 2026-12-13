@@ -1,11 +1,9 @@
 import { HomePage } from "@/components/store/HomePage";
-import HomeIndexableIntro from "@/components/home/HomeIndexableIntro";
 import { getPublicStoreSettings } from "@/lib/serverSettings";
 import { fetchHotDealsServer } from "@/lib/serverHotDeals";
 import { fetchBestSellersServer } from "@/lib/serverBestSellers";
 import { fetchCarCatalogServer } from "@/lib/serverCarCatalog";
 import { buildPageMetadata } from "@/lib/pageMetadata";
-import { getHeroSlides } from "@/lib/heroBanners";
 import { getBestSellingProducts, getHotDealProducts, isShopifyEnabled } from "@/lib/shopify";
 import { dbConnect } from "@/lib/db";
 import { fetchCategoryTreeServer } from "@/lib/serverCategoryTree";
@@ -41,14 +39,12 @@ export default async function Page() {
   const shopify = isShopifyEnabled();
   // Same per-request cached settings read as the layout.
   const publicSettings = await getPublicStoreSettings().catch(() => null);
-  const homeIntro = publicSettings?.homepageSettings?.homeIntro || "";
   const homepageSettings = publicSettings?.homepageSettings || null;
   const brandStory = publicSettings?.brandStory || null;
   const prepaidPercent =
     Number(publicSettings?.storePayment?.advancePaymentDiscountPercent) || null;
   let bestSellers = [];
   let hotDeals = [];
-  let heroSlides = [];
   let carCatalog = null;
   let activeProductCount = null;
   let homepageCategories = [];
@@ -69,9 +65,8 @@ export default async function Page() {
         ]);
     let pair;
     let tree = [];
-    [pair, heroSlides, carCatalog, activeProductCount, tree] = await Promise.all([
+    [pair, carCatalog, activeProductCount, tree] = await Promise.all([
       dealsThenBest,
-      getHeroSlides(),
       fetchCarCatalogServer({ lean: true }),
       (async () => {
         try {
@@ -149,10 +144,8 @@ export default async function Page() {
       />
       {/* Critical hero CSS + stylesheet defer live in app/layout.js <head>. */}
       <HomePage
-        intro={<HomeIndexableIntro text={homeIntro} />}
         initialBestSellers={bestSellers}
         initialHotDeals={hotDeals}
-        initialHeroSlides={heroSlides}
         initialCarCatalog={carCatalog}
         initialCategories={homepageCategories}
         activeProductCount={activeProductCount}
