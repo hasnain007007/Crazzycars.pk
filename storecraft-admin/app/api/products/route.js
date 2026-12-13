@@ -31,14 +31,11 @@ import { normalizeFitmentVehiclesForSave } from "@/lib/normalizeFitmentOnSave";
 import { revalidateStorefront, productRevalidatePaths } from "@/lib/revalidateStorefront";
 import { validateProductActivePublishGate } from "@/lib/productPublishGate";
 import { normalizeOnCarPreviews } from "@/lib/onCarPreviews";
+import { buildAdminProductSearchFilter } from "@/lib/adminProductSearch";
 
 function maybeStripProductCosts(user, product) {
   if (hasCapability(user, "canViewProductCosts")) return product;
   return stripProductCostFields(product);
-}
-
-function escapeRegex(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 async function uniqueProductSlug(base, excludeId) {
@@ -72,27 +69,17 @@ export async function GET(request) {
         searchParams.get("includeStats") === "true" ||
         searchParams.get("stats") !== "0");
     const page = Math.max(1, parseInt(searchParams.get("page"), 10) || 1);
-    const maxLimit = lite ? 500 : 100;
-    const limit = Math.min(maxLimit, Math.max(1, parseInt(searchParams.get("limit"), 10) || (lite ? 500 : 50)));
+    // Lite catalogs (invoices, pickers) need the full active set — 500 hid older SKUs.
+    const maxLimit = lite ? 2500 : 100;
+    const limit = Math.min(maxLimit, Math.max(1, parseInt(searchParams.get("limit"), 10) || (lite ? 1000 : 50)));
     const search = (searchParams.get("search") || searchParams.get("q") || "").trim();
     const status = (searchParams.get("status") || "").trim();
     const categoryId = (searchParams.get("category") || "").trim();
 
     const filter = {};
-    if (search) {
-      const rx = new RegExp(escapeRegex(search), "i");
-      filter.$or = [
-        { name: rx },
-        { slug: rx },
-        { articleNo: rx },
-        { "inventory.sku": rx },
-        { shortDescription: rx },
-        { tags: rx },
-        { "compatibleCars.make": rx },
-        { "compatibleCars.model": rx },
-        { "vehicleCompatibility.vehicles.make": rx },
-        { "vehicleCompatibility.vehicles.model": rx },
-      ];
+    const searchFilter = buildAdminProductSearchFilter(search);
+    if (searchFilter) {
+      Object.assign(filter, searchFilter);
     }
     if (status && ["active", "inactive", "draft"].includes(status)) {
       filter.status = status;

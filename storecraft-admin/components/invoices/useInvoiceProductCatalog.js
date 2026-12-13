@@ -33,7 +33,8 @@ export function useInvoiceProductCatalog() {
       const params = new URLSearchParams({
         status: "active",
         lite: "1",
-        limit: "500",
+        // Cover full active catalog (807+) so older SKUs appear without relying on search alone.
+        limit: isSearch ? "100" : "2500",
         page: "1",
       });
       if (isSearch) params.set("search", q);
