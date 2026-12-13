@@ -31,6 +31,74 @@ export function looksLikeTrackingId(raw) {
   return digits.length >= 10 && digits.length / compact.length >= 0.7;
 }
 
+const PRODUCT_TITLE_STOP = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "from",
+  "pair",
+  "set",
+  "new",
+  "style",
+  "abs",
+  "pcs",
+  "pc",
+]);
+
+/**
+ * Significant tokens from a pasted product title (drops tiny/stop words).
+ * Used so "Button" vs "Butto" / en-dash vs hyphen still finds the same SKU.
+ */
+export function productTitleTokens(raw) {
+  return String(raw || "")
+    .trim()
+    .split(/[\s/_|]+/)
+    .flatMap((part) => part.split(/[-–—]+/))
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 3 && !PRODUCT_TITLE_STOP.has(t.toLowerCase()));
+}
+
+/**
+ * Long multi-word query that looks like a product title paste (not a phone/CN).
+ * When true, order list ignores pipeline tabs so delivered + undelivered both show.
+ */
+export function looksLikeProductTitleSearch(raw) {
+  if (looksLikeTrackingId(raw)) return false;
+  const tokens = productTitleTokens(raw);
+  const s = String(raw || "").trim();
+  if (tokens.length >= 4) return true;
+  if (s.length >= 40 && tokens.length >= 3) return true;
+  return false;
+}
+
+/**
+ * Mongo filter clauses that match line items by significant title tokens (AND).
+ * Tolerates truncated names and dash variants without inventing product IDs.
+ */
+export function buildProductTitleItemClauses(raw) {
+  const tokens = productTitleTokens(raw);
+  if (tokens.length < 3) return [];
+  // Cap tokens so a huge paste stays selective but not over-constrained.
+  const use = tokens.slice(0, 8);
+  return [
+    {
+      $and: use.map((t) => ({ "items.name": new RegExp(escapeRegex(t), "i") })),
+    },
+  ];
+}
+
+/** Dash-flexible regex for a full pasted title (en-dash / hyphen / spaces). */
+export function flexibleProductNameRegex(raw) {
+  const parts = String(raw || "")
+    .trim()
+    .split(/[\s\-–—]+/)
+    .filter(Boolean)
+    .map(escapeRegex);
+  if (parts.length < 2) return null;
+  return new RegExp(parts.join("[\\s\\-–—]*"), "i");
+}
+
 /** Allow optional separators between each character of a compact CN. */
 function flexibleTokenRegex(compact) {
   if (!compact || compact.length < 6) return null;
@@ -50,6 +118,7 @@ export function buildOrderSearchOr(search) {
   const rx = new RegExp(escapeRegex(raw), "i");
   const compactRx = compact.length >= 6 ? new RegExp(escapeRegex(compact), "i") : null;
   const flexRx = flexibleTokenRegex(compact);
+  const flexNameRx = flexibleProductNameRegex(raw);
 
   const trackingFields = [
     "trackingNumber",
@@ -76,6 +145,13 @@ export function buildOrderSearchOr(search) {
     { "statusHistory.note": rx },
     { "internalNotes.note": rx },
   ];
+
+  if (flexNameRx) {
+    or.push({ "items.name": flexNameRx });
+  }
+  for (const clause of buildProductTitleItemClauses(raw)) {
+    or.push(clause);
+  }
 
   for (const field of trackingFields) {
     or.push({ [field]: rx });

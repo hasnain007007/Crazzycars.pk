@@ -18,7 +18,12 @@ import { syncStockAlertForProduct } from "@/lib/productMutations";
 import { isCustomerWaCancelled } from "@/lib/orderUi";
 import { dispatchOrderLifecycleEmails, sendTemplatedCustomerEmail } from "@/lib/customerLifecycleEmail";
 import { sendAdminOrderNotification } from "@/lib/email";
-import { buildOrderSearchOr, looksLikeTrackingId } from "@/lib/orderSearch";
+import {
+  buildOrderSearchOr,
+  looksLikeProductTitleSearch,
+  looksLikeTrackingId,
+  productTitleTokens,
+} from "@/lib/orderSearch";
 import { orderOriginLabel, originFilterToMongo, serializeAttribution } from "@/lib/orderOrigin";
 import { serializeCustomerNetwork } from "@/lib/customerIpDisplay";
 import { withoutDemo } from "@/lib/orderDemoFilter";
@@ -85,15 +90,18 @@ export async function GET(request) {
     const from = searchParams.get("from");
     const to = searchParams.get("to");
     const trackingLookup = looksLikeTrackingId(search);
+    const productTitleLookup = looksLikeProductTitleSearch(search);
+    // Product title + tracking searches must show every status (delivered, pending, returned…).
+    const crossStatusLookup = trackingLookup || productTitleLookup;
 
     const filter = {};
-    // Tracking / CN lookups must not be hidden by status tabs — search across all orders.
-    if (!trackingLookup) {
+    // Tracking / CN / product-title lookups must not be hidden by status tabs.
+    if (!crossStatusLookup) {
       if (status && status !== "all") filter.orderStatus = status;
       if (paymentStatus && paymentStatus !== "all") filter.paymentStatus = paymentStatus;
     }
 
-    if (!trackingLookup && (from || to)) {
+    if (!crossStatusLookup && (from || to)) {
       filter.createdAt = {};
       if (from) {
         const d = new Date(from);
@@ -107,6 +115,27 @@ export async function GET(request) {
 
     const searchOr = buildOrderSearchOr(search);
     if (searchOr) {
+      // Resolve catalogue products by title tokens so truncated / dash-variant
+      // line-item names still return every order for that SKU (all statuses).
+      if (productTitleLookup) {
+        const tokens = productTitleTokens(search).slice(0, 6);
+        if (tokens.length >= 3) {
+          const productQuery = {
+            $and: tokens.map((t) => ({
+              name: new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"),
+            })),
+          };
+          const matchedProducts = await Product.find(productQuery)
+            .select("_id name articleNo")
+            .limit(8)
+            .lean();
+          for (const p of matchedProducts) {
+            searchOr.push({ "items.productId": p._id });
+            const art = String(p.articleNo || "").trim();
+            if (art) searchOr.push({ "items.articleNo": art });
+          }
+        }
+      }
       filter.$or = searchOr;
     }
 
@@ -132,7 +161,7 @@ export async function GET(request) {
       filter.$and = [...(filter.$and || []), clause];
     };
 
-    if (!trackingLookup) {
+    if (!crossStatusLookup) {
       if (view === "unfulfilled") {
         filter.orderStatus = { $in: ["pending", "confirmed", "processing", "packed"] };
       } else if (view === "unpaid") {
@@ -163,7 +192,7 @@ export async function GET(request) {
     }
 
     const customerConfirm = (searchParams.get("customerConfirm") || "").trim().toLowerCase();
-    if (!trackingLookup) {
+    if (!crossStatusLookup) {
       if (customerConfirm === "yes") {
         filter.codConfirmed = true;
       } else if (customerConfirm === "waiting") {
@@ -176,7 +205,7 @@ export async function GET(request) {
 
     const originParam = (searchParams.get("origin") || "").trim();
     const originMongo = originFilterToMongo(originParam);
-    if (originMongo && !trackingLookup) {
+    if (originMongo && !crossStatusLookup) {
       filter.$and = [...(filter.$and || []), originMongo];
     }
 
@@ -435,6 +464,8 @@ export async function GET(request) {
       searchMeta: {
         query: search,
         trackingLookup,
+        productTitleLookup,
+        crossStatusLookup,
       },
       stats: {
         totalOrders,

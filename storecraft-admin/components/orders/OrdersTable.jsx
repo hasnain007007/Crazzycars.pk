@@ -341,13 +341,16 @@ export function OrdersTable({
               <ReviewRequestRowButton order={o} />
             </span>
           );
-        return r.courier ? (
-          <span className="op-trunc op-block" title={r.courierTitle}>
-            {r.courier}
-          </span>
-        ) : (
-          <span className="op-muted" title={r.courierTitle}>
-            —
+        // Always show fulfillment (Delivered / Unfulfilled / Shipped…) here;
+        // courier tracking is secondary when present.
+        return (
+          <span className="op-cell-badges">
+            <OrderStatusBadges order={o} orderStatus={o.orderStatus} paymentStatus={null} mode="fulfillmentOnly" />
+            {r.courier ? (
+              <span className="op-trunc op-block op-muted" title={r.courierTitle}>
+                {r.courier}
+              </span>
+            ) : null}
           </span>
         );
       case "channel":

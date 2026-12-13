@@ -22,7 +22,7 @@ import { OrdersTable } from "./OrdersTable";
 import { DEFAULT_COLUMNS, ORDER_COLUMNS } from "@/lib/orderColumns";
 import { OrderMetricsBar } from "./OrderMetricsBar";
 import { OpPopover } from "./OpPopover";
-import { looksLikeTrackingId } from "@/lib/orderSearch";
+import { looksLikeProductTitleSearch, looksLikeTrackingId } from "@/lib/orderSearch";
 import "@/app/orders-polaris.css";
 
 /**
@@ -590,7 +590,13 @@ export function OrdersPage() {
           onClearAll={clearAll}
         />
 
-        {debouncedSearch && !loading && orders.length === 1 && debouncedSearch === search.trim() ? (
+        {debouncedSearch && !loading && looksLikeProductTitleSearch(debouncedSearch) ? (
+          <p className="op-onematch">
+            Product search — showing every matching order across all statuses (delivered, unfulfilled,
+            returned, cancelled…). Payment and fulfillment are in the table columns.
+            {total > 0 ? ` ${total} match${total === 1 ? "" : "es"}.` : ""}
+          </p>
+        ) : debouncedSearch && !loading && orders.length === 1 && debouncedSearch === search.trim() ? (
           <p className="op-onematch">
             One match. Press <kbd className="op-kbd">Enter</kbd> to open {orders[0].orderNumber}.
           </p>
