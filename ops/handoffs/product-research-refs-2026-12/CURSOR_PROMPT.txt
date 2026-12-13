@@ -1,0 +1,106 @@
+# CURSOR PROMPT — PREPARE CRAZZYCARS.PK PRODUCT LISTINGS FOR NEW ACCESSORY IMAGE BATCH
+
+Act as a senior full-stack e-commerce engineer. Inspect the existing CrazzyCars.pk product model, admin workflow, image storage, categories, SEO fields, product page, cart and checkout. Follow the current codebase and conventions. Do not rebuild the store.
+
+## ASSET PACKAGE
+Use the 16 individual PNG files supplied with this prompt/package. They are branded with the supplied CrazzyCars.pk logo and a subtle repeated crazzycars.pk watermark. Keep each original image intact; do not crop, redraw, recolor, or substitute product details. Do not upload contact sheets.
+
+## IMAGE GROUPING / PRODUCT REVIEW
+
+The following groupings are based on visible evidence in the supplied images. Treat uncertain fitment or identity as a required admin confirmation, not as permission to guess.
+
+### A. Carbon-fiber-look quarter-window louver pair — images 01–05
+Files:
+- 01_carbon_fiber_quarter_window_louvers_angle_1.png
+- 02_carbon_fiber_quarter_window_louvers_angle_2.png
+- 03_carbon_fiber_quarter_window_louvers_reverse_view.png
+- 04_carbon_fiber_quarter_window_louvers_pair_front.png
+- 05_carbon_fiber_quarter_window_louvers_pair_angle.png
+
+Visible description: a matching left/right pair of dark carbon-fiber-look louver panels.
+Fitment is NOT established by these images. Do not publish a vehicle-specific title or compatibility claim until confirmed.
+
+### B. Suzuki Swift Sport rear pillar LED light — images 06–07
+Files:
+- 06_suzuki_swift_sport_rear_pillar_led_light_red.png
+- 07_suzuki_swift_sport_rear_pillar_led_light_yellow.png
+
+The supplied graphics visibly identify Suzuki Swift Sport and rear pillar LED light. Confirm exact Swift generation/model year and whether these are alternative product views/colour variants before publishing. Do not infer electrical specs, functions, or compatibility beyond verified details.
+
+### C. White quarter-window louver pair — images 08, 10–12
+Files:
+- 08_white_quarter_window_louvers_pair_view_1.png
+- 10_white_quarter_window_louvers_pair_view_2.png
+- 11_white_quarter_window_louvers_pair_view_3.png
+- 12_white_quarter_window_louvers_pair_view_4.png
+
+Visible description: white matching left/right louver panels. Vehicle fitment is NOT established. Keep as an unassigned draft until fitment is confirmed. Do not automatically merge with group A; finish and shape appear different.
+
+### D. Jetour T2 accessory reference — image 09
+File:
+- 09_jetour_t2_accessory_reference.png
+
+The image identifies Jetour T2 but does not establish the exact product name/specification clearly enough. Create a draft only and request confirmation of the exact accessory and included pieces. Do not publish the source's third-party branding as CrazzyCars branding; the new CrazzyCars logo/watermark is already applied to the image.
+
+### E. Suzuki Alto New quarter lower cover black — image 13
+File:
+- 13_suzuki_alto_new_quarter_lower_cover_black.png
+
+Visible product label: Suzuki Alto New Quarter Lower Cover Black. Confirm exact model/generation fitment and included pair before publishing.
+
+### F. Toyota Corolla 2012 quarter lower cover — image 14
+File:
+- 14_toyota_corolla_2012_quarter_lower_cover.png
+
+Visible product label: Toyota Corolla 2012 Quarter Lower Cover. Confirm exact generation/fitment and finish before publishing.
+
+### G. MG HS mud flaps — image 15
+File:
+- 15_mg_hs_mud_flaps_set.png
+
+The image shows a four-piece mud flap set and identifies MG HS. Confirm exact model years/variant and included quantity before publishing.
+
+### H. Honda Civic X quarter lower cover black — image 16
+File:
+- 16_honda_civic_x_quarter_lower_cover_black.png
+
+Visible product label: Honda Civic X Quarter Lower Cover Black. Confirm exact Civic X fitment and included pair before publishing.
+
+## REQUIRED PRODUCT DATA
+Do not invent prices, stock, discounts, materials, warranties, installation details, delivery promises, or exact fitment years. Prices and stock must remain unset/draft until supplied by the merchant. Use concise factual descriptions based only on confirmed details.
+
+For every listing:
+- Use a unique, readable slug after checking for conflicts.
+- Create a unique meta title and natural meta description.
+- Add accurate image alt text.
+- Use the existing product category hierarchy.
+- Add canonical URL and existing product structured data according to current site conventions.
+- Do not keyword-stuff.
+- Do not claim universal fitment.
+- Do not claim LED lighting features or electrical specifications not verified by the merchant.
+
+## IMPLEMENTATION / SAFETY
+1. First inspect the existing product schema and admin workflow.
+2. Prepare draft product records only. Do not publish automatically.
+3. Do not write directly to production MongoDB or production data.
+4. Do not deploy to production.
+5. Do not modify unrelated products, prices, SEO settings, or site functionality.
+6. If the current admin supports draft products, use that workflow; otherwise prepare a reviewable import file in the repository's established format.
+7. Attach image files to the correct draft product in the exact order listed above.
+8. Preserve original source images; do not destructively overwrite them.
+
+## VALIDATION
+- Verify all 16 images are present and readable.
+- Verify each image is assigned only to its intended draft group.
+- Verify no duplicate/conflicting product slugs.
+- Verify no unsupported price, stock, fitment, material, or warranty claims were added.
+- Verify product galleries render correctly on desktop and mobile.
+- Verify existing cart/checkout behavior remains unchanged.
+
+## FINAL REPORT
+Return:
+- Draft product titles and image mapping.
+- Which product details still require merchant confirmation (especially vehicle fitment and price).
+- Files changed and tests performed.
+- Explicit confirmation that nothing was published, production data was not modified, and no deployment occurred.
+Do not claim completion of any step that was not actually verified.

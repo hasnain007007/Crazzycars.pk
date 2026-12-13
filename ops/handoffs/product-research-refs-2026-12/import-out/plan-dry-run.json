@@ -1,0 +1,313 @@
+{
+  "dry_run": true,
+  "created_at": "2026-12-13T00:35:26.680Z",
+  "batch": "CC-PHOTO-REFS-2026-12",
+  "missing_pngs": [],
+  "db_connected": false,
+  "policy": {
+    "status": "draft",
+    "securityHold": true,
+    "price": "unset",
+    "stock": "unset",
+    "publish": "refused"
+  },
+  "summary": {
+    "creates": 8,
+    "updates": 0,
+    "conflicts": 0
+  },
+  "products": [
+    {
+      "id": "A",
+      "disposition": "create_draft",
+      "title": "Carbon-Fiber-Look Quarter Window Louvers (Pair) — Fitment Unconfirmed",
+      "slug": "carbon-fiber-look-quarter-window-louvers-pair-unassigned",
+      "proposed_url": "https://crazzycars.pk/carbon-fiber-look-quarter-window-louvers-pair-unassigned",
+      "image_count": 5,
+      "images": [
+        {
+          "file": "01_carbon_fiber_quarter_window_louvers_angle_1.png",
+          "role": "angle-1",
+          "isMain": true,
+          "destUrl": "/media/products/carbon-fiber-look-quarter-window-louvers-pair-unassigned-angle-1-4337d61627.png",
+          "sha256": "4337d61627e42ecb5ee31aeca74fa1e6c97c1b3f08f7121d1aeaace55d9ccc4f"
+        },
+        {
+          "file": "02_carbon_fiber_quarter_window_louvers_angle_2.png",
+          "role": "angle-2",
+          "isMain": false,
+          "destUrl": "/media/products/carbon-fiber-look-quarter-window-louvers-pair-unassigned-angle-2-45da53183c.png",
+          "sha256": "45da53183c7ada52ade9ac08cc931a7a3b7bdf38eea02a24f14d45e3a2a08647"
+        },
+        {
+          "file": "03_carbon_fiber_quarter_window_louvers_reverse_view.png",
+          "role": "reverse",
+          "isMain": false,
+          "destUrl": "/media/products/carbon-fiber-look-quarter-window-louvers-pair-unassigned-reverse-03160e93a6.png",
+          "sha256": "03160e93a6c4bdcab3b4404263db2d76b0b82373d08a30189fc6e0acf4871485"
+        },
+        {
+          "file": "04_carbon_fiber_quarter_window_louvers_pair_front.png",
+          "role": "front",
+          "isMain": false,
+          "destUrl": "/media/products/carbon-fiber-look-quarter-window-louvers-pair-unassigned-front-5b9f5a0f24.png",
+          "sha256": "5b9f5a0f24fc81057145d84b2bb9d5745f0d08644b6ea43c998095789911b444"
+        },
+        {
+          "file": "05_carbon_fiber_quarter_window_louvers_pair_angle.png",
+          "role": "pair-angle",
+          "isMain": false,
+          "destUrl": "/media/products/carbon-fiber-look-quarter-window-louvers-pair-unassigned-pair-angle-d5d90bffe8.png",
+          "sha256": "d5d90bffe86b8a2d9d85d39ed71ddd548987f0a0648906120a47c8b4d051190d"
+        }
+      ],
+      "status": "draft",
+      "securityHold": true,
+      "merchantConfirm": [
+        "exact vehicle make/model/years",
+        "selling price PKR",
+        "stock quantity",
+        "material composition",
+        "pair completeness"
+      ],
+      "relatedExistingSlugs": [],
+      "existing_id": null
+    },
+    {
+      "id": "B",
+      "disposition": "create_draft",
+      "title": "Suzuki Swift Sport Rear Pillar LED Light — Draft",
+      "slug": "suzuki-swift-sport-rear-pillar-led-light-draft",
+      "proposed_url": "https://crazzycars.pk/suzuki-swift-sport-rear-pillar-led-light-draft",
+      "image_count": 2,
+      "images": [
+        {
+          "file": "06_suzuki_swift_sport_rear_pillar_led_light_red.png",
+          "role": "red-graphic",
+          "isMain": true,
+          "destUrl": "/media/products/suzuki-swift-sport-rear-pillar-led-light-draft-red-graphic-fa740d908e.png",
+          "sha256": "fa740d908e9576d285dc7dddbc4dca2f8d747818f2a9458c76878d2322cf6f06"
+        },
+        {
+          "file": "07_suzuki_swift_sport_rear_pillar_led_light_yellow.png",
+          "role": "yellow-graphic",
+          "isMain": false,
+          "destUrl": "/media/products/suzuki-swift-sport-rear-pillar-led-light-draft-yellow-graphic-04899363b1.png",
+          "sha256": "04899363b1545fa4ce9745f81cc7f13153931cc5fe2c56e321fd63eab3039bf8"
+        }
+      ],
+      "status": "draft",
+      "securityHold": true,
+      "merchantConfirm": [
+        "exact Swift Sport generation / years",
+        "one SKU with colour views vs two SKUs",
+        "selling price PKR",
+        "stock",
+        "wiring / power notes if any"
+      ],
+      "relatedExistingSlugs": [],
+      "existing_id": null
+    },
+    {
+      "id": "C",
+      "disposition": "create_draft",
+      "title": "White Quarter Window Louvers (Pair) — Fitment Unconfirmed",
+      "slug": "white-quarter-window-louvers-pair-unassigned",
+      "proposed_url": "https://crazzycars.pk/white-quarter-window-louvers-pair-unassigned",
+      "image_count": 4,
+      "images": [
+        {
+          "file": "08_white_quarter_window_louvers_pair_view_1.png",
+          "role": "view-1",
+          "isMain": true,
+          "destUrl": "/media/products/white-quarter-window-louvers-pair-unassigned-view-1-01621691c6.png",
+          "sha256": "01621691c60e1ab90dce1edc04bb3bc855eb2c591607dd3cbb800170c7a9c4bb"
+        },
+        {
+          "file": "10_white_quarter_window_louvers_pair_view_2.png",
+          "role": "view-2",
+          "isMain": false,
+          "destUrl": "/media/products/white-quarter-window-louvers-pair-unassigned-view-2-99cb77149e.png",
+          "sha256": "99cb77149e98001add75261764f79dc21833678e7af9a2b0a4641abc9dde082c"
+        },
+        {
+          "file": "11_white_quarter_window_louvers_pair_view_3.png",
+          "role": "view-3",
+          "isMain": false,
+          "destUrl": "/media/products/white-quarter-window-louvers-pair-unassigned-view-3-caa9919eac.png",
+          "sha256": "caa9919eacff0457061bb1c7a33d96531a938e693254eded304cd22628106eea"
+        },
+        {
+          "file": "12_white_quarter_window_louvers_pair_view_4.png",
+          "role": "view-4",
+          "isMain": false,
+          "destUrl": "/media/products/white-quarter-window-louvers-pair-unassigned-view-4-3e9c3618de.png",
+          "sha256": "3e9c3618deb4e0ad6b76f8ef7641409fd3ff0f04604e58f7c8fc0439f256b8a0"
+        }
+      ],
+      "status": "draft",
+      "securityHold": true,
+      "merchantConfirm": [
+        "exact vehicle make/model/years",
+        "selling price PKR",
+        "stock",
+        "confirm not same mold as group A"
+      ],
+      "relatedExistingSlugs": [],
+      "existing_id": null
+    },
+    {
+      "id": "D",
+      "disposition": "create_draft",
+      "title": "Jetour T2 Rear Door / Wheel-Arch Protector — Draft",
+      "slug": "jetour-t2-rear-door-protector-draft",
+      "proposed_url": "https://crazzycars.pk/jetour-t2-rear-door-protector-draft",
+      "image_count": 1,
+      "images": [
+        {
+          "file": "09_jetour_t2_accessory_reference.png",
+          "role": "reference",
+          "isMain": true,
+          "destUrl": "/media/products/jetour-t2-rear-door-protector-draft-reference-860740113a.png",
+          "sha256": "860740113a987a46a43247776e6dc457555a4e55ee38af80c5469a650fab9627"
+        }
+      ],
+      "status": "draft",
+      "securityHold": true,
+      "merchantConfirm": [
+        "exact product name",
+        "included pieces (1pc vs pair)",
+        "years/variant",
+        "selling price PKR",
+        "stock"
+      ],
+      "relatedExistingSlugs": [
+        "jetour-t2-armrest-organizer-tray-black",
+        "jetour-t2-batman-side-mirror-covers"
+      ],
+      "existing_id": null
+    },
+    {
+      "id": "E",
+      "disposition": "create_draft",
+      "title": "Suzuki Alto New Quarter Lower Cover — Black (Draft)",
+      "slug": "suzuki-alto-new-quarter-lower-cover-black-draft",
+      "proposed_url": "https://crazzycars.pk/suzuki-alto-new-quarter-lower-cover-black-draft",
+      "image_count": 1,
+      "images": [
+        {
+          "file": "13_suzuki_alto_new_quarter_lower_cover_black.png",
+          "role": "main",
+          "isMain": true,
+          "destUrl": "/media/products/suzuki-alto-new-quarter-lower-cover-black-draft-main-080d821d0b.png",
+          "sha256": "080d821d0b2dc57c3d2a1412cd6f83550c453bd2896066ae198f1ccb10c8e269"
+        }
+      ],
+      "status": "draft",
+      "securityHold": true,
+      "merchantConfirm": [
+        "confirm vs existing Alto rear window louvers listing",
+        "years",
+        "pair included",
+        "price",
+        "stock",
+        "need more gallery angles"
+      ],
+      "relatedExistingSlugs": [
+        "suzuki-alto-rear-window-louvers"
+      ],
+      "existing_id": null
+    },
+    {
+      "id": "F",
+      "disposition": "create_draft",
+      "title": "Toyota Corolla 2012 Quarter Lower Cover (Draft)",
+      "slug": "toyota-corolla-2012-quarter-lower-cover-draft",
+      "proposed_url": "https://crazzycars.pk/toyota-corolla-2012-quarter-lower-cover-draft",
+      "image_count": 1,
+      "images": [
+        {
+          "file": "14_toyota_corolla_2012_quarter_lower_cover.png",
+          "role": "main",
+          "isMain": true,
+          "destUrl": "/media/products/toyota-corolla-2012-quarter-lower-cover-draft-main-8aaae00633.png",
+          "sha256": "8aaae00633a868abf910d493f39a55a02d33fbb5de0a77aa773135f5a74f7a30"
+        }
+      ],
+      "status": "draft",
+      "securityHold": true,
+      "merchantConfirm": [
+        "confirm vs existing E140 carbon quarter covers",
+        "finish name",
+        "years",
+        "pair",
+        "price",
+        "stock",
+        "more gallery angles"
+      ],
+      "relatedExistingSlugs": [
+        "toyota-corolla-e140-2009-2012-carbon-window-quarter-covers"
+      ],
+      "existing_id": null
+    },
+    {
+      "id": "G",
+      "disposition": "create_draft",
+      "title": "MG HS Mud Flaps Set (Draft)",
+      "slug": "mg-hs-mud-flaps-set-draft",
+      "proposed_url": "https://crazzycars.pk/mg-hs-mud-flaps-set-draft",
+      "image_count": 1,
+      "images": [
+        {
+          "file": "15_mg_hs_mud_flaps_set.png",
+          "role": "main",
+          "isMain": true,
+          "destUrl": "/media/products/mg-hs-mud-flaps-set-draft-main-e99ee76188.png",
+          "sha256": "e99ee7618881d83440bbcb543c3d63f4c12c2f920b411f279c4738bf7a0495ad"
+        }
+      ],
+      "status": "draft",
+      "securityHold": true,
+      "merchantConfirm": [
+        "exact years/variant",
+        "confirm 4-piece set",
+        "price",
+        "stock",
+        "more gallery / fitted photos"
+      ],
+      "relatedExistingSlugs": [],
+      "existing_id": null
+    },
+    {
+      "id": "H",
+      "disposition": "create_draft",
+      "title": "Honda Civic X Quarter Lower Cover — Black (Draft)",
+      "slug": "honda-civic-x-quarter-lower-cover-black-draft",
+      "proposed_url": "https://crazzycars.pk/honda-civic-x-quarter-lower-cover-black-draft",
+      "image_count": 1,
+      "images": [
+        {
+          "file": "16_honda_civic_x_quarter_lower_cover_black.png",
+          "role": "main",
+          "isMain": true,
+          "destUrl": "/media/products/honda-civic-x-quarter-lower-cover-black-draft-main-e958c8f3f5.png",
+          "sha256": "e958c8f3f5fc1cc80c4f9cf9845b76da374b31f122fe5ddc4b388508d0027941"
+        }
+      ],
+      "status": "draft",
+      "securityHold": true,
+      "merchantConfirm": [
+        "merge vs existing Civic X louver SKU",
+        "years",
+        "pair",
+        "price",
+        "stock",
+        "more gallery angles"
+      ],
+      "relatedExistingSlugs": [
+        "honda-civic-x-side-window-quarter-louver-covers-black"
+      ],
+      "existing_id": null
+    }
+  ]
+}
