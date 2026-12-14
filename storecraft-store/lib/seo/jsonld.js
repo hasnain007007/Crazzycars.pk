@@ -516,8 +516,29 @@ export function productJsonLd(p) {
     name: "Payment",
     value: paymentLineForProduct(productAllowsCod(p)),
   });
-  const specProps = specAdditionalProperties(specsFromProduct(p));
-  const allProps = [...fitmentProps, ...specProps].slice(0, 24);
+
+  // Task 8: always prefer explicit Pieces + Material names when data exists.
+  const specs = specsFromProduct(p);
+  const piecesValue =
+    specs?.pieceCount != null && specs.pieceCount !== ""
+      ? String(specs.pieceCount)
+      : String(p?.pieceCount || p?.pieces || "").trim() || null;
+  const materialValue =
+    String(specs?.material || p?.material || "").trim() ||
+    String(specs?.finish || "").trim() ||
+    null;
+  const coreProps = [];
+  if (piecesValue) {
+    coreProps.push({ "@type": "PropertyValue", name: "Pieces", value: piecesValue });
+  }
+  if (materialValue) {
+    coreProps.push({ "@type": "PropertyValue", name: "Material", value: materialValue });
+  }
+  const specProps = specAdditionalProperties(specs).filter(
+    (row) =>
+      !/^(piece count|pieces|material|finish)$/i.test(String(row?.name || ""))
+  );
+  const allProps = [...fitmentProps, ...coreProps, ...specProps].slice(0, 24);
   if (allProps.length) {
     ld.additionalProperty = allProps;
   }
