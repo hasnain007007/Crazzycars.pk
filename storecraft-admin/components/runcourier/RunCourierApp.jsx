@@ -1577,7 +1577,9 @@ export default function RunCourierApp() {
               keyName="runCourierPrintItemDetailsSku"
             />
             <SettingsToggle label="Auto Calculate Pieces" keyName="runCourierAutoCalculatePieces" />
-            <SettingsToggle label="Auto Order Fulfillment" keyName="runCourierAutoCreateShipment" />
+            <p className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              Manual booking only — auto-book is not enabled.
+            </p>
             <SettingsToggle
               label="Calculate Paid orders as Zero"
               keyName="runCourierPaidOrdersCodZero"

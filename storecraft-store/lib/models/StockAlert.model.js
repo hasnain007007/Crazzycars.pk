@@ -21,6 +21,7 @@ const stockAlertSchema = new mongoose.Schema(
       default: "active",
       index: true,
     },
+    lowStockEmailedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

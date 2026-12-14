@@ -60,8 +60,8 @@ function formatMoney(n) {
 
 function paymentMethodLabel(method) {
   const normalized = String(method || "").toLowerCase();
-  if (normalized === "stripe") return "💳 Stripe";
-  if (normalized === "paypal") return "🅿️ PayPal";
+  if (normalized === "stripe") return "Other (card — archived)";
+  if (normalized === "paypal") return "Other (PayPal — archived)";
   const hit = EDITABLE_PAYMENT_METHODS.find((m) => m.value.toLowerCase() === normalized);
   return hit ? hit.label : method || "—";
 }
@@ -704,11 +704,7 @@ function PaymentInformationSection({ order, orderId, onRefunded, onUpdated, orde
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <p style={{ fontSize: 15, fontWeight: 600, color: "#111827", margin: 0 }} className="dark:text-white">
-                {pm === "stripe"
-                  ? "💳 Stripe (card)"
-                  : pm === "paypal"
-                    ? "🅿️ PayPal"
-                    : paymentMethodLabel(order.paymentMethod) || "—"}
+                {paymentMethodLabel(order.paymentMethod) || "—"}
               </p>
               {pm !== "stripe" && pm !== "paypal" ? (
                 <button

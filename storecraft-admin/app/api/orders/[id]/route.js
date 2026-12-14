@@ -28,6 +28,17 @@ import {
   productMainImageUrl,
 } from "@/lib/resolveLineItemImage";
 import { orderOriginLabel, serializeAttribution } from "@/lib/orderOrigin";
+
+/** Manual Pakistani methods staff may assign (no card gateways). */
+const STAFF_PAYMENT_METHODS = new Set([
+  "cod",
+  "jazzcash",
+  "easypaisa",
+  "bankTransfer",
+  "hbl",
+  "meezan",
+  "ubl",
+]);
 import { serializeCustomerNetwork } from "@/lib/customerIpDisplay";
 import { assertCodAdvanceAllowsDispatch, assertCodAdvanceAllowsStatus } from "@/lib/codAdvanceGate";
 import { archiveCurrentTracking, serializePreviousTrackings } from "@/lib/previousTrackings";
@@ -531,9 +542,8 @@ export async function PUT(request, context) {
     }
 
     if (body.paymentMethod !== undefined) {
-      const allowedMethods = Order.schema.path("paymentMethod").enumValues;
       const nextMethod = String(body.paymentMethod || "").trim();
-      if (!allowedMethods.includes(nextMethod)) {
+      if (!STAFF_PAYMENT_METHODS.has(nextMethod)) {
         return NextResponse.json({ success: false, error: "Invalid payment method." }, { status: 400 });
       }
       const prevMethod = String(order.paymentMethod || "").trim();

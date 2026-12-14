@@ -389,3 +389,71 @@ export async function sendAdminOrderNotification(order) {
     return { success: false, error: e?.message || String(e) };
   }
 }
+
+/**
+ * Staff inbox when a product crosses into low stock (Settings › notifications › emailOnLowStock).
+ */
+export async function sendAdminLowStockNotification(product, alertMeta = {}) {
+  try {
+    const { dbConnect } = await import("@/lib/db");
+    const Settings = (await import("@/lib/models/Settings.model")).default;
+    await dbConnect();
+    const settings = await Settings.findOne({ singletonKey: "default" }).lean();
+    const n = settings?.notifications || {};
+    if (n.emailOnLowStock === false) {
+      return { success: false, skipped: true, error: "Low-stock email disabled in Settings" };
+    }
+    const adminEmails = parseStaffNotificationEmails(
+      n.notificationEmail,
+      process.env.ADMIN_EMAIL,
+      process.env.CONTACT_EMAIL
+    );
+    if (!adminEmails.length) {
+      return { success: false, error: "No admin notification email configured" };
+    }
+
+    const storeName = process.env.FROM_NAME || process.env.NEXT_PUBLIC_STORE_NAME || "CrazzyCars.pk";
+    const adminBase = String(process.env.NEXT_PUBLIC_ADMIN_URL || "https://admin.crazzycars.pk").replace(
+      /\/$/,
+      ""
+    );
+    const productId = product?._id ? String(product._id) : "";
+    const name =
+      product?.name ||
+      product?.title ||
+      product?.seo?.title ||
+      "Product";
+    const sku = product?.sku || product?.inventory?.sku || "";
+    const q = Number(alertMeta.quantity ?? product?.inventory?.quantity) || 0;
+    const th = Number(alertMeta.threshold ?? product?.inventory?.lowStockThreshold ?? 5);
+    const productUrl = productId ? `${adminBase}/products/${productId}` : `${adminBase}/products`;
+    const stockUrl = `${adminBase}/reports/stock`;
+
+    const brand = getEmailBrand({ storeName });
+    const inner = `
+      <h1 style="margin:0 0 8px;font-size:22px;color:${brand.black};">Low stock alert</h1>
+      <p style="margin:0 0 16px;color:${brand.muted};font-size:14px;">
+        Inventory dropped to or below the low-stock threshold. Restock before the storefront sells out.
+      </p>
+      <p style="margin:0 0 8px;font-size:14px;"><strong>Product:</strong> ${name}</p>
+      ${sku ? `<p style="margin:0 0 8px;font-size:14px;"><strong>SKU:</strong> ${sku}</p>` : ""}
+      <p style="margin:0 0 8px;font-size:14px;"><strong>On hand:</strong> ${q} (threshold ${th})</p>
+      <div style="text-align:center;margin-top:20px;">
+        ${emailButton(productUrl, "Open product", { bg: brand.red })}
+      </div>
+      <p style="margin:16px 0 0;font-size:13px;text-align:center;">
+        <a href="${stockUrl}" style="color:${brand.muted};">View stock report</a>
+      </p>
+    `;
+    const subject = `Low stock: ${name} (${q} left)`;
+    const html = wrapEmailLayout(inner, {
+      storeName,
+      eyebrow: "Staff alert · inventory",
+      preheader: `${name} · ${q} on hand (≤ ${th})`,
+    });
+    return await sendEmail({ to: adminEmails, subject, html });
+  } catch (e) {
+    console.error("[email] sendAdminLowStockNotification:", e?.message || e);
+    return { success: false, error: e?.message || String(e) };
+  }
+}

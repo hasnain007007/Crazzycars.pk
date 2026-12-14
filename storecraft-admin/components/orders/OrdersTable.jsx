@@ -34,8 +34,8 @@ const PAY_METHOD = {
   hbl: "HBL",
   meezan: "Meezan Bank",
   ubl: "UBL",
-  stripe: "Card",
-  paypal: "PayPal",
+  stripe: "Card (archived)",
+  paypal: "PayPal (archived)",
 };
 
 const formatMoney = (n) => formatAdminPrice(n);

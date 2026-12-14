@@ -47,7 +47,9 @@ const PAYMENT_METHOD_OPTIONS = [
   { value: "jazzcash", label: "JazzCash" },
   { value: "easypaisa", label: "Easypaisa" },
   { value: "bankTransfer", label: "Bank Transfer" },
-  { value: "card", label: "Card" },
+  { value: "hbl", label: "HBL" },
+  { value: "meezan", label: "Meezan Bank" },
+  { value: "ubl", label: "UBL" },
 ];
 
 export function EditInvoiceForm() {

@@ -44,14 +44,11 @@ import {
   COMPARE_KEY,
   LEGACY_COMPARE_CHANGE_EVENT,
   LEGACY_COMPARE_KEY,
-  LEGACY_WISHLIST_CHANGE_EVENT,
-  LEGACY_WISHLIST_KEY,
-  WISHLIST_CHANGE_EVENT,
-  WISHLIST_KEY,
   dispatchDualEvent,
   readJsonStorage,
   writeJsonStorage,
 } from "@/lib/clientStorageKeys";
+import { getWishlistLocal, toggleWishlistItem } from "@/lib/wishlistClient";
 
 // Below-the-fold PDP chunks — ssr:true keeps fitment/related/review shells in HTML.
 // Do not dynamic-import add-to-cart, variations, or pixel/tracking paths.
@@ -85,16 +82,6 @@ const TryOnButton = dynamic(
     })),
   { ssr: true }
 );
-
-function getWishlist() {
-  const parsed = readJsonStorage(WISHLIST_KEY, LEGACY_WISHLIST_KEY);
-  return Array.isArray(parsed) ? parsed : [];
-}
-
-function saveWishlist(items) {
-  writeJsonStorage(WISHLIST_KEY, LEGACY_WISHLIST_KEY, items);
-  dispatchDualEvent(WISHLIST_CHANGE_EVENT, LEGACY_WISHLIST_CHANGE_EVENT);
-}
 
 function getCompare() {
   const parsed = readJsonStorage(COMPARE_KEY, LEGACY_COMPARE_KEY);
@@ -431,7 +418,7 @@ export function ProductDetailMedico({
       return;
     }
     const wid = String(pid);
-    setIsWishlisted(getWishlist().some((item) => String(item.id) === wid));
+    setIsWishlisted(getWishlistLocal().some((item) => String(item.id) === wid));
     setIsCompared(getCompare().some((item) => String(item.id) === wid));
   }, [product?._id, product?.id]);
 
@@ -911,31 +898,20 @@ export function ProductDetailMedico({
   const productId = product._id ?? product.id;
   const primaryImageUrl = images[0]?.url || "";
 
-  function toggleWishlist() {
+  async function toggleWishlist() {
     if (productId == null) return;
     const wid = String(productId);
-    const wishlist = getWishlist();
-    const exists = wishlist.some((item) => String(item.id) === wid);
-    if (exists) {
-      const updated = wishlist.filter((item) => String(item.id) !== wid);
-      saveWishlist(updated);
-      setIsWishlisted(false);
-      toast.success("Removed from wishlist");
-    } else {
-      const updated = [
-        ...wishlist,
-        {
-          id: wid,
-          name: product.name,
-          slug: product.slug,
-          price: Number(displayPrice) || 0,
-          image: primaryImageUrl,
-        },
-      ];
-      saveWishlist(updated);
-      setIsWishlisted(true);
-      toast.success("Added to wishlist! ♡");
-    }
+    const existed = getWishlistLocal().some((item) => String(item.id) === wid);
+    const next = await toggleWishlistItem({
+      id: wid,
+      productId: wid,
+      name: product.name,
+      slug: product.slug,
+      price: Number(displayPrice) || 0,
+      image: primaryImageUrl,
+    });
+    setIsWishlisted(next.some((item) => String(item.id) === wid));
+    toast.success(existed ? "Removed from wishlist" : "Added to wishlist! ♡");
   }
 
   function toggleCompare() {

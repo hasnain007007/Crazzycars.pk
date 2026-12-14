@@ -20,7 +20,12 @@ export async function syncStockAlertForProduct(product) {
     return;
   }
 
-  await StockAlert.findOneAndUpdate(
+  const prior = await StockAlert.findOne({ product: id, resolved: false })
+    .select("lowStockEmailedAt")
+    .lean();
+  const alreadyEmailed = Boolean(prior?.lowStockEmailedAt);
+
+  const alert = await StockAlert.findOneAndUpdate(
     { product: id, resolved: false },
     {
       $set: {
@@ -32,8 +37,23 @@ export async function syncStockAlertForProduct(product) {
       // Do not repeat keys from $set inside $setOnInsert; Mongo rejects conflicting paths.
       $setOnInsert: { product: id },
     },
-    { upsert: true }
+    { upsert: true, new: true }
   );
+
+  if (!alreadyEmailed && alert?._id) {
+    try {
+      const { sendAdminLowStockNotification } = await import("@/lib/email");
+      const sent = await sendAdminLowStockNotification(product, { quantity: q, threshold: th });
+      if (sent?.success && !sent?.skipped) {
+        await StockAlert.updateOne(
+          { _id: alert._id },
+          { $set: { lowStockEmailedAt: new Date() } }
+        );
+      }
+    } catch (e) {
+      console.error("[stock] low-stock email:", e?.message || e);
+    }
+  }
 }
 
 import { normalizeMediaImages } from "@/lib/productPayload";

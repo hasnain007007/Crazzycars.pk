@@ -1522,11 +1522,9 @@ function CourierSettingsTab({ courier, onPatch, onSave }) {
           onChange={(v) => onPatch({ testTrackingNumber: v })}
         />
       </div>
-      <Toggle
-        label="Auto-create Postex shipment when shipping (future)"
-        checked={Boolean(courier.autoCreateShipment)}
-        onChange={(v) => onPatch({ autoCreateShipment: v })}
-      />
+      <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+        Manual booking only — automatic PostEx shipment creation is not enabled. Book courier from Order Detail.
+      </p>
       <Toggle
         label="Send tracking to customer (WhatsApp template enabled)"
         checked={courier.sendTrackingToCustomer !== false}
@@ -1709,11 +1707,9 @@ function CourierSettingsTab({ courier, onPatch, onSave }) {
             checked={Boolean(courier.runCourierAutoCalculatePieces)}
             onChange={(v) => onPatch({ runCourierAutoCalculatePieces: v })}
           />
-          <Toggle
-            label="Auto Order Fulfillment"
-            checked={Boolean(courier.runCourierAutoCreateShipment)}
-            onChange={(v) => onPatch({ runCourierAutoCreateShipment: v })}
-          />
+          <p className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+            Manual booking only — Run Courier auto-booking is not enabled.
+          </p>
           <Toggle
             label="Calculate Paid orders as Zero"
             checked={Boolean(courier.runCourierPaidOrdersCodZero)}

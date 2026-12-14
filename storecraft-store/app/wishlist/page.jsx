@@ -7,13 +7,14 @@ import { EmptyArt } from "@/components/store/EmptyArt";
 import { thumbImgProps } from "@/lib/thumbImg";
 import {
   LEGACY_WISHLIST_CHANGE_EVENT,
-  LEGACY_WISHLIST_KEY,
   WISHLIST_CHANGE_EVENT,
-  WISHLIST_KEY,
-  dispatchDualEvent,
-  readJsonStorage,
-  writeJsonStorage,
+  listenDualEvent,
 } from "@/lib/clientStorageKeys";
+import {
+  getWishlistLocal,
+  removeWishlistItem,
+  syncWishlistWithAccount,
+} from "@/lib/wishlistClient";
 
 export default function WishlistPage() {
   const [items, setItems] = useState([]);
@@ -21,15 +22,16 @@ export default function WishlistPage() {
 
   useEffect(() => {
     setMounted(true);
-    const parsed = readJsonStorage(WISHLIST_KEY, LEGACY_WISHLIST_KEY);
-    setItems(Array.isArray(parsed) ? parsed : []);
+    setItems(getWishlistLocal());
+    void syncWishlistWithAccount().then((merged) => setItems(merged));
+    return listenDualEvent(WISHLIST_CHANGE_EVENT, LEGACY_WISHLIST_CHANGE_EVENT, () => {
+      setItems(getWishlistLocal());
+    });
   }, []);
 
-  const removeItem = (id) => {
-    const updated = items.filter((item) => String(item.id) !== String(id));
+  const removeItem = async (id) => {
+    const updated = await removeWishlistItem(id);
     setItems(updated);
-    writeJsonStorage(WISHLIST_KEY, LEGACY_WISHLIST_KEY, updated);
-    dispatchDualEvent(WISHLIST_CHANGE_EVENT, LEGACY_WISHLIST_CHANGE_EVENT);
   };
 
   if (!mounted) return null;
@@ -56,6 +58,9 @@ export default function WishlistPage() {
       </h1>
       <p style={{ fontSize: 13, color: "#888888", marginBottom: 32 }}>
         {items.length} item{items.length !== 1 ? "s" : ""}
+        {" · "}
+        Saved on this device
+        {typeof document !== "undefined" ? " (syncs when you are signed in)" : ""}
       </p>
 
       {items.length === 0 ? (
@@ -79,100 +84,58 @@ export default function WishlistPage() {
               borderRadius: 4,
             }}
           >
-            Shop Now
+            Continue Shopping
           </Link>
         </div>
       ) : (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))",
-            gap: 24,
-          }}
-        >
+        <div style={{ display: "grid", gap: 16 }}>
           {items.map((item) => (
             <div
-              key={String(item.id)}
+              key={item.id}
               style={{
+                display: "flex",
+                gap: 16,
+                padding: 16,
                 border: "1px solid #E5E5E5",
                 borderRadius: 8,
-                overflow: "hidden",
-                background: "#FFFFFF",
+                alignItems: "center",
               }}
             >
-              <Link href={`/${item.slug}`}>
-                <div style={{ aspectRatio: "1", background: "#F8F8F8", overflow: "hidden" }}>
-                  {item.image ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      {...thumbImgProps(item.image)}
-                      alt={item.name || ""}
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                    />
-                  ) : null}
-                </div>
-              </Link>
-              <div style={{ padding: 16 }}>
+              {item.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  {...thumbImgProps(item.image)}
+                  alt={item.name || ""}
+                  style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 6 }}
+                />
+              ) : (
+                <div style={{ width: 72, height: 72, background: "#F3F3F3", borderRadius: 6 }} />
+              )}
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <Link
-                  href={`/${item.slug}`}
-                  style={{
-                    textDecoration: "none",
-                    fontFamily: "var(--font-heading), 'Libre Baskerville', Georgia, serif",
-                    fontSize: 14,
-                    fontWeight: 600,
-                    color: "#111111",
-                    display: "block",
-                    marginBottom: 8,
-                  }}
+                  href={item.slug ? `/${item.slug}` : "/shop"}
+                  style={{ fontWeight: 600, color: "#111", textDecoration: "none" }}
                 >
-                  {item.name}
+                  {item.name || "Product"}
                 </Link>
-                <p
-                  style={{
-                    fontSize: 18,
-                    fontWeight: 700,
-                    color: "#111111",
-                    marginBottom: 12,
-                    fontFamily: "var(--font-price), 'Bebas Neue', sans-serif",
-                  }}
-                >
+                <p style={{ margin: "4px 0 0", fontSize: 14, color: "#555" }}>
                   {formatPrice(item.price)}
                 </p>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <Link
-                    href={`/${item.slug}`}
-                    style={{
-                      flex: 1,
-                      padding: "8px",
-                      background: "#111111",
-                      color: "#FFFFFF",
-                      textDecoration: "none",
-                      fontSize: 12,
-                      fontWeight: 700,
-                      textAlign: "center",
-                      borderRadius: 4,
-                      letterSpacing: "0.06em",
-                    }}
-                  >
-                    View
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => removeItem(item.id)}
-                    style={{
-                      padding: "8px 12px",
-                      background: "#fee2e2",
-                      border: "none",
-                      borderRadius: 4,
-                      color: "#dc2626",
-                      cursor: "pointer",
-                      fontSize: 14,
-                    }}
-                  >
-                    ×
-                  </button>
-                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => removeItem(item.id)}
+                style={{
+                  border: "none",
+                  background: "transparent",
+                  color: "#C41E1E",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  fontSize: 13,
+                }}
+              >
+                Remove
+              </button>
             </div>
           ))}
         </div>

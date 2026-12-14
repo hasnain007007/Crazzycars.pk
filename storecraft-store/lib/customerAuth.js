@@ -66,6 +66,12 @@ export function CustomerProvider({ children }) {
         const data = await res.json();
         if (data.success && data.customer) {
           setCustomer(data.customer);
+          try {
+            const { syncWishlistWithAccount } = await import("@/lib/wishlistClient");
+            await syncWishlistWithAccount();
+          } catch {
+            /* non-fatal */
+          }
         } else {
           setCustomer(null);
         }
@@ -106,6 +112,12 @@ export function CustomerProvider({ children }) {
       const data = await res.json();
       if (data.success) {
         if (data.customer) setCustomer(data.customer);
+        try {
+          const { syncWishlistWithAccount } = await import("@/lib/wishlistClient");
+          await syncWishlistWithAccount();
+        } catch {
+          /* non-fatal */
+        }
         return { success: true, customer: data.customer };
       }
       return { success: false, error: data.error || "Login failed" };
@@ -126,6 +138,12 @@ export function CustomerProvider({ children }) {
       const data = await res.json();
       if (data.success) {
         if (data.customer) setCustomer(data.customer);
+        try {
+          const { syncWishlistWithAccount } = await import("@/lib/wishlistClient");
+          await syncWishlistWithAccount();
+        } catch {
+          /* non-fatal */
+        }
         return { success: true, customer: data.customer };
       }
       return { success: false, error: data.error || "Registration failed" };

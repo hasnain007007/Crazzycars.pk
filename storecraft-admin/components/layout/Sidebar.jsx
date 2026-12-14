@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { getAdminSettings } from "@/lib/adminSettingsCache";
 
+/** Optional `cap` — item hidden unless /api/auth/me capabilities include it. */
 const NAV = [
   {
     label: "Main",
@@ -19,71 +20,83 @@ const NAV = [
   {
     label: "Catalog",
     items: [
-      { href: "/catalog/categories", label: "Categories", icon: "folder" },
-      { href: "/car-catalog", label: "Car catalog", icon: "car" },
-      { href: "/catalog/products", label: "Products", icon: "cube" },
-      { href: "/product-options", label: "Product options", icon: "sliders" },
-      { href: "/reviews", label: "Reviews", icon: "star" },
+      { href: "/catalog/categories", label: "Categories", icon: "folder", cap: "canManageCatalog" },
+      { href: "/car-catalog", label: "Car catalog", icon: "car", cap: "canManageCatalog" },
+      { href: "/catalog/products", label: "Products", icon: "cube", cap: "canManageCatalog" },
+      { href: "/product-options", label: "Product options", icon: "sliders", cap: "canManageCatalog" },
+      { href: "/reviews", label: "Reviews", icon: "star", cap: "canManageContent" },
     ],
   },
   {
     label: "Sales",
     items: [
-      { href: "/orders", label: "Orders", icon: "cart" },
-      { href: "/abandoned-carts", label: "Abandoned carts", icon: "cart" },
-      { href: "/invoices", label: "Invoices", icon: "invoice" },
-      // "Receive payment" (/accounts/receive) and "Account ledger" (/accounts/ledger) come back
-      // here once those pages are built; their APIs (/api/receipts, customer ledger) already exist.
-      { href: "/customers", label: "Customers", icon: "users" },
-      { href: "/coupons", label: "Coupons", icon: "tag" },
+      { href: "/orders", label: "Orders", icon: "cart", cap: "canViewOrders" },
+      { href: "/abandoned-carts", label: "Abandoned carts", icon: "cart", cap: "canManageOrders" },
+      { href: "/invoices", label: "Invoices", icon: "invoice", cap: "canManageOrders" },
+      { href: "/accounts/receive", label: "Receive payment", icon: "cash", cap: "canManageOrders" },
+      { href: "/accounts/ledger", label: "Account ledger", icon: "chartLine", cap: "canManageOrders" },
+      { href: "/customers", label: "Customers", icon: "users", cap: "canManageCustomers" },
+      { href: "/coupons", label: "Coupons", icon: "tag", cap: "canManageCoupons" },
     ],
   },
   {
     label: "Content",
     items: [
-      { href: "/blog-manager", label: "Blog", icon: "doc" },
-      { href: "/pages", label: "Pages", icon: "page" },
-      { href: "/featured-media", label: "Featured media", icon: "playCircle" },
-      { href: "/banners", label: "Banners", icon: "image" },
-      { href: "/social", label: "Social posts", icon: "image" },
+      { href: "/blog-manager", label: "Blog", icon: "doc", cap: "canManageContent" },
+      { href: "/pages", label: "Pages", icon: "page", cap: "canManageContent" },
+      { href: "/featured-media", label: "Featured media", icon: "playCircle", cap: "canManageContent" },
+      { href: "/banners", label: "Banners", icon: "image", cap: "canManageContent" },
+      { href: "/social", label: "Social posts", icon: "image", cap: "canManageContent" },
     ],
   },
   {
     label: "Store",
     items: [
-      { href: "/shipping", label: "Shipping", icon: "shippingEmoji" },
-      { href: "/postex", label: "PostEx", icon: "truck" },
-      { href: "/runcourier", label: "Run Courier", icon: "truck" },
-      { href: "/redirects", label: "Redirects", icon: "arrow" },
+      { href: "/shipping", label: "Shipping", icon: "shippingEmoji", cap: "canManageOrders" },
+      { href: "/postex", label: "PostEx", icon: "truck", cap: "canManageOrders" },
+      { href: "/runcourier", label: "Run Courier", icon: "truck", cap: "canManageOrders" },
+      { href: "/redirects", label: "Redirects", icon: "arrow", cap: "canManageSettings" },
     ],
   },
   {
     label: "Reports",
     items: [
-      { href: "/finance", label: "Finance", icon: "cash" },
-      { href: "/reports/stock", label: "Stock report", icon: "chartBar" },
-      { href: "/reports/sales", label: "Sales report", icon: "chartLine" },
+      { href: "/finance", label: "Finance", icon: "cash", cap: "canViewFinancials" },
+      { href: "/reports/stock", label: "Stock report", icon: "chartBar", cap: "canManageInventory" },
+      { href: "/reports/sales", label: "Sales report", icon: "chartLine", cap: "canViewFinancials" },
     ],
   },
   {
     label: "System",
     items: [
-      { href: "/users", label: "Users", icon: "shield" },
-      { href: "/activity-log", label: "Activity log", icon: "clock" },
-      { href: "/website-check", label: "Website check", icon: "check" },
-      { href: "/settings", label: "Settings", icon: "cog" },
+      { href: "/users", label: "Users", icon: "shield", cap: "canManageUsers" },
+      { href: "/activity-log", label: "Activity log", icon: "clock", cap: "canManageUsers" },
+      { href: "/website-check", label: "Website check", icon: "check", cap: "canManageSettings" },
+      { href: "/settings", label: "Settings", icon: "cog", cap: "canManageSettings" },
     ],
   },
 ];
 
 function roleLabel(role) {
   const map = {
-    superadmin: "Super Admin",
-    admin: "Admin",
-    editor: "Editor",
+    owner: "Owner",
+    manager: "Manager",
+    staff: "Staff",
     viewer: "Viewer",
+    superadmin: "Owner",
+    admin: "Manager",
+    editor: "Staff",
   };
   return map[role] || role || "Admin";
+}
+
+function filterNavByCaps(capabilities) {
+  const caps = Array.isArray(capabilities) ? capabilities : [];
+  const has = (cap) => !cap || caps.includes(cap);
+  return NAV.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => has(item.cap)),
+  })).filter((group) => group.items.length > 0);
 }
 
 function Icon({ name }) {
@@ -281,6 +294,10 @@ function isActive(pathname, href) {
     return pathname === "/invoices" || pathname.startsWith("/invoices/");
   }
 
+  if (href === "/accounts/receive" || href === "/accounts/ledger") {
+    return pathname === href || pathname.startsWith(`${href}/`);
+  }
+
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -288,6 +305,7 @@ export function Sidebar({ mobileOpen, onClose }) {
   const pathname = usePathname();
   const [displayName, setDisplayName] = useState("");
   const [displayRole, setDisplayRole] = useState("");
+  const [capabilities, setCapabilities] = useState(null);
   const [stockAlertTotal, setStockAlertTotal] = useState(0);
   /** Abandoned carts with a phone that nobody has messaged yet (sidebar badge). */
   const [cartFollowUps, setCartFollowUps] = useState(0);
@@ -305,6 +323,7 @@ export function Sidebar({ mobileOpen, onClose }) {
         if (!cancelled && json.success && json.user) {
           setDisplayName(json.user.name || json.user.email || "");
           setDisplayRole(roleLabel(json.user.role));
+          setCapabilities(Array.isArray(json.user.capabilities) ? json.user.capabilities : []);
         }
       } catch {
         /* keep defaults */
@@ -424,7 +443,7 @@ export function Sidebar({ mobileOpen, onClose }) {
       </div>
 
       <nav className="flex-1 overflow-y-auto px-2 py-3">
-        {NAV.map((section) => (
+        {(capabilities == null ? NAV : filterNavByCaps(capabilities)).map((section) => (
           <div key={section.label} className="mb-3">
             <p className="px-2 pb-1 text-[11.5px] font-semibold text-[#8a8a8a] dark:text-slate-500">
               {section.label}

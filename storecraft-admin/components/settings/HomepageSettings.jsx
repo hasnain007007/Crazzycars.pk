@@ -5,6 +5,27 @@ import toast from "react-hot-toast";
 import { clearStorefrontBrowserCache } from "@/lib/clearStorefrontBrowserCache";
 import { clearAdminSettingsCache } from "@/lib/adminSettingsCache";
 
+/** Sections the live storefront HomePage actually renders (see storecraft-store HomePage.jsx). */
+const LIVE_HOME_SECTION_IDS = new Set([
+  "hero",
+  "shopByCar",
+  "categories",
+  "bestSellers",
+  "hotDeals",
+  "reviews",
+]);
+const LIVE_SECTION_VISIBILITY_KEYS = [
+  "showShopByCar",
+  "showCategories",
+  "showBestSellers",
+  "showHotDeals",
+  "showReviews",
+];
+
+function filterLiveSectionOrder(list) {
+  return (list || []).filter((s) => LIVE_HOME_SECTION_IDS.has(String(s?.id || "")));
+}
+
 function underFilterFromMax(maxPrice) {
   const n = Math.round(Number(maxPrice) || 0);
   return n > 0 ? `under${n}` : "all";
@@ -176,14 +197,14 @@ const DEFAULT_FORM = {
     { name: "Changan", isActive: true, order: 6 },
     { name: "Haval", isActive: true, order: 7 },
   ],
-  flashSaleEnabled: true,
-  flashSaleTitle: "Up to 50% Off",
+  flashSaleEnabled: false,
+  flashSaleTitle: "Sale",
   flashSaleEndTime: "",
   sections: {
     showShopByCar: true,
-    showFlashSale: true,
-    showBrands: true,
-    showWhyChooseUs: true,
+    showFlashSale: false,
+    showBrands: false,
+    showWhyChooseUs: false,
     showCategories: true,
     showBestSellers: true,
     showHotDeals: true,
@@ -216,18 +237,13 @@ const DEFAULT_FORM = {
     { id: "bestSellers", label: "Best Sellers", enabled: true, order: 4 },
     { id: "hotDeals", label: "Hot Deals", enabled: true, order: 5 },
     { id: "reviews", label: "Customer Reviews", enabled: true, order: 6 },
-    { id: "flashSale", label: "Flash Sale", enabled: true, order: 7 },
-    { id: "brands", label: "Brand Carousel", enabled: true, order: 8 },
-    { id: "whyChooseUs", label: "Why Choose Us", enabled: true, order: 9 },
   ],
   sectionTitles: {
     categories: "Shop by Category",
     bestSellers: "Best Sellers",
-    hotDeals: "🔥 Hot Deals",
-    flashSale: "Flash Sale",
-    brands: "Trusted Brands",
-    whyChooseUs: "Why Choose Us",
+    hotDeals: "Hot Deals",
     shopByCar: "Find Parts For Your Car",
+    reviews: "Customer Reviews",
   },
 };
 
@@ -271,7 +287,7 @@ export default function HomepageSettings() {
             bestSellers: { ...prev.bestSellers, ...(hp.bestSellers || {}) },
             hotDeals: { ...prev.hotDeals, ...(hp.hotDeals || {}) },
             sectionOrder: hp.sectionOrder?.length
-              ? hp.sectionOrder.filter((s) => s?.id !== "trust")
+              ? filterLiveSectionOrder(hp.sectionOrder.filter((s) => s?.id !== "trust"))
               : prev.sectionOrder,
             sectionTitles: { ...prev.sectionTitles, ...(hp.sectionTitles || {}) },
             homeIntro: hp.homeIntro ?? prev.homeIntro,
@@ -294,14 +310,19 @@ export default function HomepageSettings() {
         announcementBgColor: form.announcementBgColor,
         whyChooseUs: form.whyChooseUs,
         brands: form.brands,
-        flashSaleEnabled: form.flashSaleEnabled,
+        flashSaleEnabled: false,
         flashSaleTitle: form.flashSaleTitle,
         flashSaleEndTime: form.flashSaleEndTime ? new Date(form.flashSaleEndTime).toISOString() : null,
-        sections: form.sections,
+        sections: {
+          ...form.sections,
+          showFlashSale: false,
+          showBrands: false,
+          showWhyChooseUs: false,
+        },
         categories: form.categories,
         bestSellers: form.bestSellers,
         hotDeals: form.hotDeals,
-        sectionOrder: form.sectionOrder,
+        sectionOrder: filterLiveSectionOrder(form.sectionOrder),
         sectionTitles: form.sectionTitles,
         homeIntro: String(form.homeIntro || "").trim(),
       };
@@ -396,169 +417,17 @@ export default function HomepageSettings() {
         </div>
       </Section>
 
-      <Section title="Home intro (SEO text)">
-        <p className="mb-2 text-xs text-slate-500">
-          Shown under the hero as “About CrazzyCars.pk”, about 150–200 words. Leave empty to use the default text.
-          Words like premium / OEM / original / genuine are removed on the storefront.
-        </p>
-        <textarea
-          rows={7}
-          className="w-full rounded border px-2 py-1 text-sm"
-          value={form.homeIntro || ""}
-          onChange={(e) => setForm((f) => ({ ...f, homeIntro: e.target.value }))}
-          aria-label="Home intro text"
-        />
-        <p className="mt-1 text-xs text-slate-500">
-          {String(form.homeIntro || "").trim().split(/\s+/).filter(Boolean).length} words
-        </p>
-      </Section>
-
-      <Section title="Why Choose Us">
-        {form.whyChooseUs.map((item, i) => (
-          <div key={i} className="mb-4 rounded border border-slate-100 p-3 dark:border-slate-700">
-            <div className="grid gap-2 sm:grid-cols-4">
-              <input
-                className="rounded border px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800"
-                placeholder="Icon"
-                value={item.icon}
-                onChange={(e) => {
-                  const whyChooseUs = [...form.whyChooseUs];
-                  whyChooseUs[i] = { ...item, icon: e.target.value };
-                  setForm((f) => ({ ...f, whyChooseUs }));
-                }}
-              />
-              <input
-                className="rounded border px-2 py-1 text-sm sm:col-span-1 dark:border-slate-600 dark:bg-slate-800"
-                placeholder="Title"
-                value={item.title}
-                onChange={(e) => {
-                  const whyChooseUs = [...form.whyChooseUs];
-                  whyChooseUs[i] = { ...item, title: e.target.value };
-                  setForm((f) => ({ ...f, whyChooseUs }));
-                }}
-              />
-              <input
-                className="rounded border px-2 py-1 text-sm sm:col-span-2 dark:border-slate-600 dark:bg-slate-800"
-                placeholder="Description"
-                maxLength={80}
-                value={item.description}
-                onChange={(e) => {
-                  const whyChooseUs = [...form.whyChooseUs];
-                  whyChooseUs[i] = { ...item, description: e.target.value };
-                  setForm((f) => ({ ...f, whyChooseUs }));
-                }}
-              />
-              <label className="flex items-center gap-1 text-sm">
-                <input
-                  type="checkbox"
-                  checked={item.isActive !== false}
-                  onChange={(e) => {
-                    const whyChooseUs = [...form.whyChooseUs];
-                    whyChooseUs[i] = { ...item, isActive: e.target.checked };
-                    setForm((f) => ({ ...f, whyChooseUs }));
-                  }}
-                />
-                Active
-              </label>
-            </div>
-          </div>
-        ))}
-        <button
-          type="button"
-          className="text-sm text-[#1d6fb8]"
-          onClick={() =>
-            setForm((f) => ({
-              ...f,
-              whyChooseUs: [...f.whyChooseUs, { icon: "✓", title: "", description: "", isActive: true }],
-            }))
-          }
-        >
-          + Add item
-        </button>
-      </Section>
-
-      <Section title="Brands Carousel">
-        <p className="mb-3 text-xs text-slate-500">Brand logos are generated from brand names automatically.</p>
-        {form.brands.map((b, i) => (
-          <div key={i} className="mb-2 flex items-center gap-2">
-            <input
-              className="flex-1 rounded border px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800"
-              value={b.name}
-              onChange={(e) => {
-                const brands = [...form.brands];
-                brands[i] = { ...b, name: e.target.value, order: i };
-                setForm((f) => ({ ...f, brands }));
-              }}
-            />
-            <label className="flex items-center gap-1 text-sm">
-              <input
-                type="checkbox"
-                checked={b.isActive !== false}
-                onChange={(e) => {
-                  const brands = [...form.brands];
-                  brands[i] = { ...b, isActive: e.target.checked };
-                  setForm((f) => ({ ...f, brands }));
-                }}
-              />
-              Active
-            </label>
-            <button
-              type="button"
-              className="text-sm text-red-600"
-              onClick={() => setForm((f) => ({ ...f, brands: f.brands.filter((_, j) => j !== i) }))}
-            >
-              Delete
-            </button>
-          </div>
-        ))}
-        <button
-          type="button"
-          className="text-sm text-[#1d6fb8]"
-          onClick={() =>
-            setForm((f) => ({
-              ...f,
-              brands: [...f.brands, { name: "", isActive: true, order: f.brands.length }],
-            }))
-          }
-        >
-          + Add brand
-        </button>
-      </Section>
-
-      <Section title="Flash Sale">
-        <label className="mb-3 flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={form.flashSaleEnabled !== false}
-            onChange={(e) => setForm((f) => ({ ...f, flashSaleEnabled: e.target.checked }))}
-          />
-          Enable flash sale section
-        </label>
-        <label className="mb-3 block text-sm">
-          Sale title
-          <input
-            className="mt-1 w-full rounded border px-3 py-2 dark:border-slate-600 dark:bg-slate-800"
-            value={form.flashSaleTitle}
-            onChange={(e) => setForm((f) => ({ ...f, flashSaleTitle: e.target.value }))}
-          />
-        </label>
-        <label className="block text-sm">
-          End date & time
-          <input
-            type="datetime-local"
-            className="mt-1 rounded border px-3 py-2 dark:border-slate-600 dark:bg-slate-800"
-            value={form.flashSaleEndTime}
-            onChange={(e) => setForm((f) => ({ ...f, flashSaleEndTime: e.target.value }))}
-          />
-        </label>
-      </Section>
+      <p className="mb-6 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:border-slate-600 dark:bg-slate-900/40 dark:text-slate-300">
+        Flash Sale, Why Choose Us, brand carousel, and the old home “About” intro are not shown on the live
+        homepage anymore. Settings below only affect sections that HomePage renders today.
+      </p>
 
       <Section title="Section Visibility">
-        {Object.entries(form.sections).map(([key, value]) => (
+        {LIVE_SECTION_VISIBILITY_KEYS.map((key) => (
           <label key={key} className="mb-2 flex items-center gap-2 text-sm capitalize">
             <input
               type="checkbox"
-              checked={value !== false}
+              checked={form.sections?.[key] !== false}
               onChange={(e) =>
                 setForm((f) => ({
                   ...f,
@@ -741,7 +610,7 @@ export default function HomepageSettings() {
       </Section>
 
       <Section title="Section Order">
-        {(form.sectionOrder || []).map((s, i) => (
+        {filterLiveSectionOrder(form.sectionOrder).map((s, i) => (
           <div key={s.id || i} className="mb-2 grid grid-cols-3 gap-2 rounded border p-2">
             <input className="rounded border px-2 py-1 text-sm" value={s.label} onChange={(e) => setForm((f) => { const sectionOrder=[...(f.sectionOrder||[])]; sectionOrder[i]={...s,label:e.target.value}; return { ...f, sectionOrder }; })} />
             <input className="rounded border px-2 py-1 text-sm" type="number" value={s.order} onChange={(e) => setForm((f) => { const sectionOrder=[...(f.sectionOrder||[])]; sectionOrder[i]={...s,order:Number(e.target.value)||0}; return { ...f, sectionOrder }; })} />
@@ -751,7 +620,9 @@ export default function HomepageSettings() {
       </Section>
 
       <Section title="Section Titles">
-        {Object.entries(form.sectionTitles || {}).map(([k, v]) => (
+        {Object.entries(form.sectionTitles || {})
+          .filter(([k]) => !["flashSale", "brands", "whyChooseUs"].includes(k))
+          .map(([k, v]) => (
           <label key={k} className="mb-2 block text-sm">{k}<input className="mt-1 w-full rounded border px-3 py-2" value={v} onChange={(e) => setForm((f) => ({ ...f, sectionTitles: { ...f.sectionTitles, [k]: e.target.value } }))} /></label>
         ))}
       </Section>

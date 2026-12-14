@@ -21,6 +21,8 @@ const stockAlertSchema = new mongoose.Schema(
       default: "active",
       index: true,
     },
+    /** Set when staff low-stock email was sent for this active alert (throttle until restock). */
+    lowStockEmailedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

@@ -13,13 +13,10 @@ import { imageBelongsToProduct } from "@/lib/productCardShape";
 import { productAllowsCod } from "@/lib/codEligibility";
 import {
   LEGACY_WISHLIST_CHANGE_EVENT,
-  LEGACY_WISHLIST_KEY,
   WISHLIST_CHANGE_EVENT,
-  WISHLIST_KEY,
-  dispatchDualEvent,
-  readJsonStorage,
-  writeJsonStorage,
+  listenDualEvent,
 } from "@/lib/clientStorageKeys";
+import { getWishlistLocal, toggleWishlistItem } from "@/lib/wishlistClient";
 
 function getStock(product) {
   const q = Number(product?.inventory?.quantity ?? product?.stock ?? product?.quantity ?? 0);
@@ -99,26 +96,27 @@ export function ProductCard({ product }) {
   const showNew = !onSale && isNewProduct(product);
 
   useEffect(() => {
-    const list = readJsonStorage(WISHLIST_KEY, LEGACY_WISHLIST_KEY);
-    setWish(Array.isArray(list) && list.some((i) => i.slug === slug || i.id === product.id));
+    const sync = () => {
+      const list = getWishlistLocal();
+      setWish(list.some((i) => i.slug === slug || String(i.id) === String(product.id)));
+    };
+    sync();
+    return listenDualEvent(WISHLIST_CHANGE_EVENT, LEGACY_WISHLIST_CHANGE_EVENT, sync);
   }, [product.id, slug]);
 
-  function toggleWish(e) {
+  async function toggleWish(e) {
     e.preventDefault();
     e.stopPropagation();
     try {
-      let list = readJsonStorage(WISHLIST_KEY, LEGACY_WISHLIST_KEY);
-      if (!Array.isArray(list)) list = [];
-      const exists = list.some((i) => i.slug === slug);
-      if (exists) {
-        list = list.filter((i) => i.slug !== slug);
-        setWish(false);
-      } else {
-        list.push({ id: product.id, slug, name: product.name, image: imageUrl, price: sale });
-        setWish(true);
-      }
-      writeJsonStorage(WISHLIST_KEY, LEGACY_WISHLIST_KEY, list);
-      dispatchDualEvent(WISHLIST_CHANGE_EVENT, LEGACY_WISHLIST_CHANGE_EVENT);
+      const next = await toggleWishlistItem({
+        id: product.id,
+        productId: product.id,
+        slug,
+        name: product.name,
+        image: imageUrl,
+        price: sale,
+      });
+      setWish(next.some((i) => i.slug === slug || String(i.id) === String(product.id)));
     } catch {
       /* ignore */
     }

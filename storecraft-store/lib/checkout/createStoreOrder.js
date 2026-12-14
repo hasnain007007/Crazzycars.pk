@@ -1245,6 +1245,17 @@ export async function createStoreOrderFromRequest(request, opts = {}) {
         }
         stockReversals.push({ type: "base", pid: stockPid, qty });
       }
+
+      const basePids = [
+        ...new Set(stockReversals.filter((r) => r.type === "base").map((r) => String(r.pid))),
+      ];
+      if (basePids.length) {
+        const { syncStockAlertForProduct } = await import("@/lib/productMutations");
+        const stocked = await Product.find({ _id: { $in: basePids } })
+          .select("name sku inventory")
+          .lean();
+        await Promise.all(stocked.map((p) => syncStockAlertForProduct(p)));
+      }
     } catch (stockErr) {
       for (const rev of [...stockReversals].reverse()) {
         try {

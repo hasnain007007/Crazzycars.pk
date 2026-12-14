@@ -1573,7 +1573,9 @@ function SettingsTab({ courier, settings, setSettings, onToast }) {
         <Toggle label="Auto Calculate Weight" keyName="autoCalculateWeight" />
         <Toggle label="Print Item Details with SKU" keyName="printItemDetailsSku" />
         <Toggle label="Auto Calculate Pieces" keyName="autoCalculatePieces" />
-        <Toggle label="Auto Order Fulfillment" keyName="autoCreateShipment" />
+        <p className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          Manual booking only — auto-book is not enabled. Ship orders from Order Detail.
+        </p>
         <Toggle label="Calculate Paid orders as Zero" keyName="paidOrdersCodZero" />
         <Toggle label="Auto Save Tracking Details" keyName="autoSaveTracking" />
         <Toggle label="Add Order Notes in Remarks" keyName="addOrderNotesInRemarks" />

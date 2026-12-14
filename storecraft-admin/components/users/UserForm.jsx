@@ -14,7 +14,7 @@ import { useEntityNeighbors } from "@/lib/useEntityNeighbors";
 const ROLES = [
   { id: "owner", title: "Owner", desc: "Full access including settings and team management." },
   { id: "manager", title: "Manager", desc: "Full catalog and orders access; team management restricted." },
-  { id: "staff", title: "Staff", desc: "Manage products, orders, and content." },
+  { id: "staff", title: "Staff", desc: "View and manage orders; catalog and settings restricted." },
   { id: "viewer", title: "Viewer", desc: "Read-only access to the admin panel." },
 ];
 

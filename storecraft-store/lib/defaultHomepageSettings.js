@@ -42,8 +42,8 @@ export const DEFAULT_HOMEPAGE_SETTINGS = {
   sections: {
     showShopByCar: true,
     showFlashSale: false,
-    showBrands: true,
-    showWhyChooseUs: true,
+    showBrands: false,
+    showWhyChooseUs: false,
     showCategories: true,
     showBestSellers: true,
     showHotDeals: true,
@@ -76,9 +76,6 @@ export const DEFAULT_HOMEPAGE_SETTINGS = {
     { id: "bestSellers", label: "Best Sellers", enabled: true, order: 4 },
     { id: "hotDeals", label: "Hot Deals", enabled: true, order: 5 },
     { id: "reviews", label: "Customer Reviews", enabled: true, order: 6 },
-    { id: "flashSale", label: "Flash Sale", enabled: false, order: 7 },
-    { id: "brands", label: "Brand Carousel", enabled: true, order: 8 },
-    { id: "whyChooseUs", label: "Why Choose Us", enabled: true, order: 9 },
   ],
   sectionTitles: {
     categories: "Shop by Category",
@@ -155,9 +152,9 @@ export function normalizeHomepageSettings(raw, opts = {}) {
     flashSaleEndTime: raw.flashSaleEndTime ? new Date(raw.flashSaleEndTime).toISOString() : null,
     sections: {
       showShopByCar: raw.sections?.showShopByCar !== false,
-      showFlashSale: raw.sections?.showFlashSale === true,
-      showBrands: raw.sections?.showBrands !== false,
-      showWhyChooseUs: raw.sections?.showWhyChooseUs !== false,
+      showFlashSale: false,
+      showBrands: false,
+      showWhyChooseUs: false,
       showCategories: raw.sections?.showCategories !== false,
       showBestSellers: raw.sections?.showBestSellers !== false,
       showHotDeals: raw.sections?.showHotDeals !== false,
@@ -212,10 +209,18 @@ export function normalizeHomepageSettings(raw, opts = {}) {
           : d.hotDeals.tabs,
     },
     sectionOrder: (() => {
+      const LIVE_HOME_SECTIONS = new Set([
+        "hero",
+        "shopByCar",
+        "categories",
+        "bestSellers",
+        "hotDeals",
+        "reviews",
+      ]);
       const rawOrder =
         Array.isArray(raw.sectionOrder) && raw.sectionOrder.length
           ? raw.sectionOrder
-              .filter((s) => s?.id && s.id !== "trust")
+              .filter((s) => s?.id && s.id !== "trust" && LIVE_HOME_SECTIONS.has(String(s.id)))
               .map((s, i) => ({
                 id: String(s?.id || ""),
                 label: String(s?.label || ""),
