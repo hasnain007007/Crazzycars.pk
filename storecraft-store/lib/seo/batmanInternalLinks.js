@@ -67,10 +67,27 @@ export function isBatmanMainProduct(productOrSlug) {
     typeof productOrSlug === "string"
       ? productOrSlug
       : String(productOrSlug?.slug || "").trim();
+  if (!slug) return false;
+  // Parent slugs are often yearless hubs that do not end with the style key
+  // (e.g. car-front-bumper-splitter-abs-plastic-3pcs).
+  const batmanParents = new Set(Object.values(BATMAN.parentsByStyleKey).filter(Boolean));
+  if (batmanParents.has(slug)) return true;
   const styleKey = resolveStyleKey(slug);
   if (!isFullSeoStyle(styleKey)) return false;
   const parent = parentSlugForStyleKey(styleKey);
   return parent && parent === slug;
+}
+
+/** Style key for a Batman main, including yearless parent hubs. */
+export function styleKeyForBatmanMain(slug) {
+  const s = String(slug || "")
+    .trim()
+    .toLowerCase();
+  for (const [key, parent] of Object.entries(BATMAN.parentsByStyleKey)) {
+    if (parent && parent === s) return key;
+  }
+  const styleKey = resolveStyleKey(s);
+  return isFullSeoStyle(styleKey) ? styleKey : null;
 }
 
 /** Candidate slugs for front/skirts/rear on a vehicle hub. */

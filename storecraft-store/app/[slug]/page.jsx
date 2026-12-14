@@ -44,6 +44,7 @@ import { buildPerCarTitleH1 } from "@/lib/seo/perCarTitle";
 import {
   completeTheSetCandidateSlugs,
   isBatmanMainProduct,
+  styleKeyForBatmanMain,
 } from "@/lib/seo/batmanInternalLinks";
 import { parentSlugForStyleKey } from "@/config/carTiers";
 import { ChooseYourCarGrid } from "@/components/store/ChooseYourCarGrid";
@@ -204,7 +205,10 @@ async function loadRelatedLinks(product, carLinks) {
     }
 
     if (isBatmanMainProduct(product)) {
-      const filter = sameStyleSlugFilter(product.slug);
+      const mainStyleKey = styleKeyForBatmanMain(product.slug);
+      const filter = mainStyleKey
+        ? { $regex: `-${mainStyleKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$` }
+        : sameStyleSlugFilter(product.slug);
       if (filter) {
         const rows = await Product.find({ ...WEBSITE_PRODUCT_FILTER, slug: filter, ...notSelf })
           .select("name slug primaryCarSlug")
