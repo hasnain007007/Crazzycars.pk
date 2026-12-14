@@ -30,6 +30,8 @@ import {
 } from "@/lib/resolveProductSlug";
 import { resolveFlatProductFallback } from "@/lib/productFallbackRedirects.mjs";
 import { resolveDeletedFlatSlug } from "@/lib/deletedUrlRedirects.mjs";
+import { resolveTier3RedirectPath } from "@/lib/seo/tier3Redirects.mjs";
+import { shouldDelistFromDiscovery } from "@/lib/seo/carTierPolicy";
 import { resolveInactiveProductRedirect } from "@/lib/inactiveProductRedirect";
 import { ogCardVersion } from "@/lib/ogCardUrl";
 import {
@@ -155,18 +157,21 @@ async function loadRelatedLinks(product, carLinks) {
         .sort({ featured: -1, createdAt: -1 })
         .limit(24)
         .lean();
-      out.sameStyleProducts = pickSameStyle(product.slug, rows);
+      out.sameStyleProducts = pickSameStyle(product.slug, rows).filter(
+        (p) => !shouldDelistFromDiscovery(p)
+      );
     }
     const firstCar = (carLinks || []).find((c) => c?.slug);
     if (firstCar) {
       const vehicle = await loadVehicleBySlug(firstCar.slug);
       if (vehicle) {
         out.car = { slug: vehicle.slug, label: vehicle.displayName || firstCar.label };
-        out.carProducts = await Product.find({ $and: [buildVehiclePageProductFilter(vehicle), notSelf] })
-          .select("name slug")
+        const carRows = await Product.find({ $and: [buildVehiclePageProductFilter(vehicle), notSelf] })
+          .select("name slug primaryCarSlug")
           .sort({ featured: -1, createdAt: -1 })
-          .limit(8)
+          .limit(16)
           .lean();
+        out.carProducts = carRows.filter((p) => !shouldDelistFromDiscovery(p)).slice(0, 8);
       }
     }
     const cat = (product.categories || []).find((c) => c && typeof c === "object" && c.slug);
@@ -174,12 +179,14 @@ async function loadRelatedLinks(product, carLinks) {
       out.category = { slug: cat.slug, name: cat.name };
       const carSlugs = new Set(out.carProducts.map((p) => p.slug));
       const rows = await Product.find({ ...WEBSITE_PRODUCT_FILTER, categories: cat._id, ...notSelf })
-        .select("name slug")
+        .select("name slug primaryCarSlug")
         .sort({ featured: -1, createdAt: -1 })
-        .limit(16)
+        .limit(24)
         .lean();
       for (const p of out.sameStyleProducts) carSlugs.add(p.slug);
-      out.categoryProducts = rows.filter((p) => !carSlugs.has(p.slug)).slice(0, 8);
+      out.categoryProducts = rows
+        .filter((p) => !carSlugs.has(p.slug) && !shouldDelistFromDiscovery(p))
+        .slice(0, 8);
     }
   } catch (e) {
     console.error("loadRelatedLinks:", e);
@@ -247,6 +254,10 @@ const loadContent = cache(async (slug) => {
   const deletedDest = resolveDeletedFlatSlug(slugStr);
   if (deletedDest) {
     return { type: "redirect", to: deletedDest };
+  }
+  const tier3Dest = resolveTier3RedirectPath(`/${slugStr}`);
+  if (tier3Dest) {
+    return { type: "redirect", to: tier3Dest };
   }
 
   // Exact slug first (fast path).

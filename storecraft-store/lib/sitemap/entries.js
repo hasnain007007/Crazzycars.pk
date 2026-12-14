@@ -21,6 +21,7 @@ import {
 } from "@/lib/productImages";
 import { displayProductName } from "@/lib/displayProductName";
 import { loadProductsForVehicle } from "@/lib/vehiclePageData";
+import { shouldDelistFromDiscovery } from "@/lib/seo/carTierPolicy";
 
 /** Active website products with a sellable price and no deleted-URL redirect. */
 const SITEMAP_PRODUCT_FILTER = {
@@ -37,6 +38,8 @@ function isSitemapEligibleProduct(p) {
   if (!productHasRealImage(p)) return false;
   if (productHasExternalCanonical(p)) return false;
   if (p?.seo?.excludeFromSitemap === true) return false;
+  // Car-tier SEO: tier 3 always; tier 2 (Batman + other R3 safe) out of sitemaps.
+  if (shouldDelistFromDiscovery(p)) return false;
   return true;
 }
 

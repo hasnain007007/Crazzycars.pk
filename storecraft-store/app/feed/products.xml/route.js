@@ -5,6 +5,7 @@ import Product from "@/lib/models/Product.model";
 import { buildMerchantRssXml, productToMerchantItem } from "@/lib/merchantFeed";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { WEBSITE_PRODUCT_FILTER } from "@/lib/productVisibility";
+import { shouldDelistFromDiscovery } from "@/lib/seo/carTierPolicy";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -21,7 +22,7 @@ export async function GET() {
     await dbConnect();
     const products = await Product.find(WEBSITE_PRODUCT_FILTER)
       .select(
-        "name slug articleNo ean partNumber condition vendor shortDescription longDescription seo media pricing inventory categories tags primaryCategorySlug updatedAt variationCombinations codEnabled isBulky"
+        "name slug articleNo ean partNumber condition vendor shortDescription longDescription seo media pricing inventory categories tags primaryCategorySlug primaryCarSlug updatedAt variationCombinations codEnabled isBulky inventorySourceProductId"
       )
       .populate("categories", "name slug")
       .sort({ updatedAt: -1 })
@@ -29,6 +30,7 @@ export async function GET() {
 
     // Per-product shipping (standard / bulky / body-kit) — do not blanket-override with standardFeePKR
     const items = (products || [])
+      .filter((p) => !shouldDelistFromDiscovery(p))
       .map((p) => productToMerchantItem(p, { siteUrl: site }))
       .filter((it) => it.id && it.title && it.link && it.image_link);
 

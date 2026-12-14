@@ -104,6 +104,17 @@ export function policyForProduct(productOrSlug) {
   };
 }
 
+/**
+ * Delist from sitemaps / merchant feed / related blocks.
+ * Tier 3 always; tier 2 when policy says noindex (Batman full + other-style safe).
+ */
+export function shouldDelistFromDiscovery(productOrSlug) {
+  const pol = policyForProduct(productOrSlug);
+  if (pol.action === "redirect" || pol.tier === 3) return true;
+  if (pol.action === "noindex") return true;
+  return false;
+}
+
 export {
   carSlugFromProductSlug,
   isFullSeoStyle,

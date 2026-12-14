@@ -91,3 +91,13 @@ export function pickSameStyle(slug, rows) {
   }
   return out;
 }
+
+/**
+ * Drop tier-2/3 R3 clones from a same-style list (caller supplies predicate to avoid cycles).
+ * @param {{ slug: string }[]} rows
+ * @param {(row: { slug: string }) => boolean} shouldDrop
+ */
+export function filterSameStyleRows(rows, shouldDrop) {
+  if (typeof shouldDrop !== "function") return rows || [];
+  return (rows || []).filter((r) => !shouldDrop(r));
+}

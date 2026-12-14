@@ -28,6 +28,7 @@ import {
   isListingPathEligibleForPageOneStrip,
 } from "@/lib/listingPageOneRedirect.mjs";
 import { STRIP_QUERY_KEYS } from "@/lib/stripQueryKeys.mjs";
+import { resolveTier3RedirectPath } from "@/lib/seo/tier3Redirects.mjs";
 
 function redirectPath(request, pathname, status = 308) {
   // Prefer `new URL` over NextURL.clone() so Location never inherits stale search.
@@ -194,6 +195,14 @@ export async function middleware(request) {
     const deletedDest = resolveDeletedPath(lower.replace(/\/+$/, "") || "/");
     if (deletedDest && deletedDest !== (lower.replace(/\/+$/, "") || "/")) {
       return withPaidCookie(request, redirectPath(request, deletedDest, 301));
+    }
+  }
+
+  // Tier-3 R3 per-car clones → style universal parent (gated by TIER3_REDIRECTS_ENABLED).
+  {
+    const tier3Dest = resolveTier3RedirectPath(lower.replace(/\/+$/, "") || "/");
+    if (tier3Dest) {
+      return withPaidCookie(request, redirectPath(request, tier3Dest, 301));
     }
   }
 

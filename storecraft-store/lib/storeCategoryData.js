@@ -9,6 +9,7 @@ import { listingMongoSortSpec } from "@/lib/productListing";
 import { pruneCategoryTreeWithoutProducts } from "@/lib/emptyLeafCategory";
 import { serializeStoreProductSummary } from "@/lib/storeSerialize";
 import { categoryMembershipMongoGuard } from "@/lib/fitment/categoryMembership";
+import { shouldDelistFromDiscovery } from "@/lib/seo/carTierPolicy";
 
 export { pruneCategoryTreeWithoutProducts };
 
@@ -345,18 +346,23 @@ export async function loadStoreCategoryDetail(slugStr, opts = {}) {
 
   const sortSpec = listingMongoSortSpec(opts.sort);
 
-  const [products, productCount] = await Promise.all([
+  const [rawProducts, productCount] = await Promise.all([
     Product.find(productQuery)
       .select(
-        "name slug media.images pricing.regularPrice pricing.salePrice inventory featured newArrival status createdAt updatedAt shortDescription articleNo brand gtin ean mpn partNumber categories rating averageRating ratingAverage reviewCount totalReviews numReviews"
+        "name slug media.images pricing.regularPrice pricing.salePrice inventory featured newArrival status createdAt updatedAt shortDescription articleNo brand gtin ean mpn partNumber categories rating averageRating ratingAverage reviewCount totalReviews numReviews primaryCarSlug"
       )
       .populate("categories", "name slug")
       .sort(sortSpec)
       .skip(skip)
-      .limit(limit)
+      .limit(Math.min(limit * 3, 96))
       .lean(),
     Product.countDocuments(productQuery),
   ]);
+
+  // Drop tier-2/3 R3 per-car clones from public category grids (car-tier SEO).
+  const products = (rawProducts || [])
+    .filter((p) => !shouldDelistFromDiscovery(p))
+    .slice(0, limit);
 
   const productIds = (products || []).map((p) => p._id).filter(Boolean);
   // Attached for JSON-LD ItemList only (customer-sourced). Cards still use Product.reviewCount.

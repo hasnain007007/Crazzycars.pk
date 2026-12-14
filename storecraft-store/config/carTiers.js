@@ -20,6 +20,13 @@
 export const DEFAULT_UNLISTED_TIER = /** @type {CarTier} */ (2);
 
 /**
+ * Tier-3 301s stay off until the owner finishes the Search Console click review
+ * of `seo-reports/tier3-urls-*.csv` and removes any keepers from CAR_TIER_MATCHES.
+ * Set true in a follow-up commit to enable live redirects.
+ */
+export const TIER3_REDIRECTS_ENABLED = false;
+
+/**
  * Owner label → primaryCarSlug match table (Task 1 evidence).
  * Match by generationId / primaryCarSlug the products link to.
  */
