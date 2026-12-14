@@ -18,6 +18,7 @@ import { customerFacingAlt } from "@/lib/customerFacingAlt";
 import { useStoreSettings } from "@/context/StoreSettingsContext";
 import { WatermarkedImage } from "./WatermarkedImage";
 import { ProductSpecificsPanel } from "./ProductSpecificsPanel";
+import { SharedShopFacts } from "./SharedShopFacts";
 import { normalizeProductImageWatermark } from "@/lib/productImageWatermark";
 import { isBodyKitProduct, productAllowsCod } from "@/lib/codEligibility";
 import { scrubPaymentClaims } from "@/lib/paymentCopy";
@@ -144,6 +145,11 @@ function toPlain(html) {
 function truncatePlain(text, maxLen = 180) {
   const plain = String(text || "").trim();
   if (!plain || plain.length <= maxLen) return plain;
+  // Prefer cutting at a sentence end so we never leave "A Rs 300/600/1,000…".
+  const sentenceEnd = plain.slice(0, maxLen + 1).search(/[.!?](?:\s|$)/);
+  if (sentenceEnd > 40 && sentenceEnd <= maxLen) {
+    return plain.slice(0, sentenceEnd + 1).trim();
+  }
   const cut = plain.slice(0, maxLen);
   const lastSpace = cut.lastIndexOf(" ");
   return `${(lastSpace > 40 ? cut.slice(0, lastSpace) : cut).trim()}…`;
@@ -971,8 +977,10 @@ export function ProductDetailMedico({
   );
   const shortDesc =
     truncatePlain(
-      toPlain(contentOverride?.shortDescription || product?.shortDescription),
-      400
+      scrubStaleProductBoilerplate(
+        toPlain(contentOverride?.shortDescription || product?.shortDescription)
+      ),
+      600
     ) || "Quality product with refined finish and modern design.";
   const featureBullets = Array.isArray(contentOverride?.features)
     ? contentOverride.features
@@ -1845,6 +1853,7 @@ export function ProductDetailMedico({
                 ) : (
                   <p style={{ fontSize: 14, color: "#555555", lineHeight: 1.7, margin: 0 }}>No description available.</p>
                 )}
+                <SharedShopFacts product={product} />
               </AccordionSection>
 
               {product.specifications?.length > 0 ? (

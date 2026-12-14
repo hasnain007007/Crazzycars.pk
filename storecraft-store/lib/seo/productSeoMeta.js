@@ -42,11 +42,26 @@ export function storedProductTitleDropsMake(stored, name) {
  * product-first so the cut never drops the product type, and a colour variant from the
  * product name is kept so sibling colour pages don't share one title.
  */
+/** Ensure "Price in Pakistan" appears before the brand suffix when it fits (Task 10 / H). */
+function withPriceInPakistan(text) {
+  const t = String(text || "").trim();
+  if (!t) return t;
+  if (/price\s+in\s+pakistan/i.test(t)) return t;
+  const candidate = `${t} Price in Pakistan`;
+  // Leave room for " | CrazzyCars.pk" (~16 chars) inside MAX_TITLE when possible.
+  if (candidate.length <= MAX_TITLE - 4) return candidate;
+  return t;
+}
+
 function fitProductTitle(text, name) {
-  const base = withVariantLabel(stripTrailingBrandSuffix(stripLegacyPriceSuffix(text)), name);
+  const base = withPriceInPakistan(
+    withVariantLabel(stripTrailingBrandSuffix(stripLegacyPriceSuffix(text)), name)
+  );
   if (base.length > MAX_TITLE) {
     const productFirst = productFirstTitle(base, MAX_TITLE);
-    if (productFirst) return withBrandTitleSuffix(productFirst, { maxLen: MAX_TITLE });
+    if (productFirst) {
+      return withBrandTitleSuffix(withPriceInPakistan(productFirst), { maxLen: MAX_TITLE });
+    }
   }
   return withBrandTitleSuffix(base, { maxLen: MAX_TITLE });
 }

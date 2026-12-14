@@ -40,4 +40,12 @@ assert.doesNotMatch(out, /Cash on Delivery across Pakistan/i);
 assert.doesNotMatch(out, /Confirm fitment on WhatsApp/i);
 assert.doesNotMatch(out, /<th>\s*Payment\s*<\/th>/i);
 assert.doesNotMatch(out, /Dispatched from Gujranwala/i);
+
+const angel =
+  "Universal Angel Wings LED Car Light RGB Decorative. Universal fit. See the current car ambient light price in Pakistan on this page. A Rs 300/600/1,000";
+const angelOut = scrubStaleProductBoilerplate(angel);
+assert.doesNotMatch(angelOut, /See the current/i);
+assert.doesNotMatch(angelOut, /A Rs 300\/600\/1,000/);
+assert.match(angelOut, /Angel Wings LED/);
+
 console.log("scrubStaleProductBoilerplate.test.mjs OK");

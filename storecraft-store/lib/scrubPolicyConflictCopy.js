@@ -227,11 +227,41 @@ export function scrubStaleProductBoilerplate(html) {
     /Confirm your variant on WhatsApp before ordering\.?/gi,
     ""
   );
-  // Abrupt truncated booking-advance teaser sentences
+  // Abrupt / truncated booking-advance teasers (Angel Wings etc. cut mid-phrase).
   out = out.replace(
-    /A Rs\.?\s*300\s*\/\s*600\s*\/\s*1,?000 booking advance(?![^.]*deducted)[^.]*$/gim,
-    `A ${codAdvanceTierSummary()} booking advance is deducted from your COD total.`
+    /A\s*Rs\.?\s*300\s*\/\s*600\s*\/\s*1,?000(?:\s*booking\s*advance)?(?![^.]*deducted)[^.]*$/gim,
+    ""
   );
+  out = out.replace(
+    /A\s*Rs\.?\s*300\s*\/\s*600\s*\/\s*1,?000(?:\s*booking\s*advance)?(?![^.]*deducted)[^.]*\./gim,
+    ""
+  );
+  // Shared shop/COD/delivery paragraph that opened every product description (Task 10 / H2).
+  out = out.replace(
+    /\s*See the current [^.]{0,80}?price in Pakistan on this page\./gi,
+    ""
+  );
+  out = out.replace(
+    /\s*Cash on Delivery across Pakistan[^.]*\./gi,
+    ""
+  );
+  out = out.replace(
+    /\s*delivery Rs\.?\s*\d[\d,]*(?:\s*\([^)]*bulky[^)]*\))?[^.]*\./gi,
+    ""
+  );
+  out = out.replace(
+    /\s*Body kits are prepaid only[^.]*\./gi,
+    ""
+  );
+  out = out.replace(
+    /\s*Physical shop in Gujranwala[^.]*\./gi,
+    ""
+  );
+  out = out.replace(
+    /\s*A\s*Rs\.?\s*\d[\d\s/,]*(?:booking\s*advance)[^.]*\./gi,
+    ""
+  );
+  out = out.replace(/\s{2,}/g, " ").replace(/\s+([.,;:])/g, "$1").trim();
   // R3 import staff copy (Task 4 / B8)
   out = out.replace(
     /Universal accessory shown in a fitment visualisation\.\s*Confirm dimensions and mounting suitability before ordering\.?/gi,
