@@ -8,6 +8,7 @@ import { VEHICLE_HANDLE_ALIASES } from "@/lib/categoryHandleAliases";
 import {
   findCatalogModelByExactId,
   findCatalogModelByExactSlug,
+  mediaImageUrl,
   resolveVehicleImageUrl,
   mergeCatalogCopyOntoVehicle,
 } from "@/lib/carCatalogCopy";
@@ -92,9 +93,9 @@ export async function ensureVehicleFromCatalog(make, model) {
 
   let vehicle =
     (catalogModelSlug
-      ? await Vehicle.findOne({ catalogModelSlug, isActive: true }).lean()
+      ? await Vehicle.findOne({ catalogModelSlug }).lean()
       : null) ||
-    (await Vehicle.findOne({ slug, isActive: true }).lean()) ||
+    (await Vehicle.findOne({ slug }).lean()) ||
     (await Vehicle.findOne({
       make: new RegExp(`^${escapeRegex(makeName)}$`, "i"),
       model: new RegExp(`^${escapeRegex(modelName)}$`, "i"),
@@ -116,23 +117,44 @@ export async function ensureVehicleFromCatalog(make, model) {
   }
 
   if (!vehicle) {
-    const created = await Vehicle.create({
-      make: makeName,
-      model: modelName,
-      generation,
-      displayName,
-      yearFrom,
-      yearTo: yearToFinal,
-      slug,
-      catalogModelSlug,
-      image: resolveVehicleImageUrl(model?.image, model?.slug) || "",
-      isActive: model?.isActive !== false,
-      sortOrder: Number(model?.popularOrder) || 0,
-    });
-    vehicle = created.toObject();
-  } else if (catalogModelSlug && !vehicle.catalogModelSlug) {
-    await Vehicle.updateOne({ _id: vehicle._id }, { $set: { catalogModelSlug } });
-    vehicle = { ...vehicle, catalogModelSlug };
+    try {
+      const created = await Vehicle.create({
+        make: makeName,
+        model: modelName,
+        generation,
+        displayName,
+        yearFrom,
+        yearTo: yearToFinal,
+        slug,
+        catalogModelSlug,
+        image: resolveVehicleImageUrl(model?.image, model?.slug) || "",
+        isActive: model?.isActive !== false,
+        sortOrder: Number(model?.popularOrder) || 0,
+      });
+      vehicle = created.toObject();
+    } catch (err) {
+      // Race / prior inactive doc with same unique slug.
+      if (err?.code === 11000) {
+        vehicle =
+          (await Vehicle.findOne({ slug }).lean()) ||
+          (catalogModelSlug ? await Vehicle.findOne({ catalogModelSlug }).lean() : null);
+      }
+      if (!vehicle) throw err;
+    }
+  }
+
+  const patch = {};
+  if (vehicle.isActive === false) patch.isActive = true;
+  if (catalogModelSlug && !vehicle.catalogModelSlug) patch.catalogModelSlug = catalogModelSlug;
+  if (yearFrom && !vehicle.yearFrom) patch.yearFrom = yearFrom;
+  if (yearToFinal != null && (vehicle.yearTo == null || vehicle.yearTo === "")) {
+    patch.yearTo = yearToFinal;
+  }
+  const img = resolveVehicleImageUrl(model?.image, model?.slug) || "";
+  if (img && !mediaImageUrl(vehicle.image)) patch.image = img;
+  if (Object.keys(patch).length) {
+    await Vehicle.updateOne({ _id: vehicle._id }, { $set: patch });
+    vehicle = { ...vehicle, ...patch };
   }
 
   return vehicle;

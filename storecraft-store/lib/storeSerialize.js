@@ -52,10 +52,20 @@ function filterPublicSpecRows(rows) {
 }
 
 function filterPublicFeatureList(features) {
-  return (Array.isArray(features) ? features : []).filter((f) => {
-    const text = typeof f === "string" ? f : f?.label || f?.text || f?.name || "";
-    return text && !isInternalNoteLabel(text);
-  });
+  return (Array.isArray(features) ? features : [])
+    .map((f) => {
+      if (typeof f === "string") return scrubStaleProductBoilerplate(f).trim();
+      const text = scrubStaleProductBoilerplate(
+        String(f?.label || f?.text || f?.name || "")
+      ).trim();
+      if (!text) return "";
+      if (typeof f === "object" && f) return { ...f, label: text, text, name: text };
+      return text;
+    })
+    .filter((f) => {
+      const text = typeof f === "string" ? f : f?.label || f?.text || f?.name || "";
+      return text && !isInternalNoteLabel(text) && !INTERNAL_SPEC_VALUE_RE.test(text);
+    });
 }
 
 function scrubFitmentNotes(notes) {
