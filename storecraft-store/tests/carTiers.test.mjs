@@ -15,6 +15,8 @@ import {
   robotsForProduct,
   shouldDelistFromDiscovery,
   isTier1PerCarSitemapProduct,
+  shouldExcludeFromMerchantFeed,
+  merchantItemGroupId,
 } from "../lib/seo/carTierPolicy.js";
 
 describe("carTiers config", () => {
@@ -138,6 +140,36 @@ describe("carTiers config", () => {
         media: { images: [{ url: "/x.jpg" }] },
       }),
       false
+    );
+  });
+
+  it("feed: tier 3 out; tier 2 needs photo; clones share parent item_group_id", () => {
+    const t3 = {
+      slug: "jaecoo-j7-shsp-premium-2025-present-carbon-look-batman-front-splitter",
+      primaryCarSlug: "jaecoo-j7-shsp-premium-2025-present",
+    };
+    assert.equal(shouldExcludeFromMerchantFeed(t3), true);
+
+    const t2NoPhoto = {
+      slug: "kia-sportage-2019-2024-carbon-look-batman-front-splitter",
+      primaryCarSlug: "kia-sportage-2019-2024",
+      media: { images: [] },
+    };
+    assert.equal(shouldExcludeFromMerchantFeed(t2NoPhoto), true);
+
+    const t2Photo = {
+      slug: "kia-sportage-2019-2024-carbon-look-batman-front-splitter",
+      primaryCarSlug: "kia-sportage-2019-2024",
+      media: { images: [{ url: "/media/products/sportage.jpg" }] },
+    };
+    assert.equal(shouldExcludeFromMerchantFeed(t2Photo), false);
+
+    assert.equal(
+      merchantItemGroupId({
+        slug: "honda-civic-x-2016-2021-carbon-look-batman-front-splitter",
+        primaryCarSlug: "honda-civic-x-2016-2021",
+      }),
+      "car-front-bumper-splitter-abs-plastic-3pcs"
     );
   });
 });

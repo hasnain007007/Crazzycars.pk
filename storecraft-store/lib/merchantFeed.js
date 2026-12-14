@@ -8,6 +8,8 @@ import { productAllowsCod } from "@/lib/codEligibility";
 import { productIsBulkyForShipping, productIsShopPaidFreight } from "@/lib/bulkyShipping";
 import { getShippingRate } from "@/lib/shippingFee";
 import { publicShippingRatePkr } from "@/config/business-facts";
+import { buildPerCarTitleH1 } from "@/lib/seo/perCarTitle";
+import { merchantItemGroupId } from "@/lib/seo/carTierPolicy";
 
 function escapeXml(value) {
   return String(value ?? "")
@@ -202,7 +204,10 @@ export function productToMerchantItem(product, opts = {}) {
   }
   const site = cleanSite(opts.siteUrl);
   const id = String(product.articleNo || product._id || "").trim();
-  const title = String(product.name || "").trim().slice(0, 150);
+  const perCarTitle = buildPerCarTitleH1(product)?.title;
+  const title = String(perCarTitle || product.name || "")
+    .trim()
+    .slice(0, 150);
   const link = `${site}/${product.slug}`;
   const imageLink = primaryImage(product, site);
   const brand = String(product.vendor || "CrazzyCars.pk").trim() || "CrazzyCars.pk";
@@ -238,9 +243,12 @@ export function productToMerchantItem(product, opts = {}) {
 
   const hasVariants =
     Array.isArray(product.variationCombinations) && product.variationCombinations.length > 1;
-  const itemGroupId = hasVariants
-    ? String(product.articleNo || product.slug || id).trim()
-    : "";
+  const cloneGroupId = merchantItemGroupId(product);
+  const itemGroupId = cloneGroupId
+    ? cloneGroupId
+    : hasVariants
+      ? String(product.articleNo || product.slug || id).trim()
+      : "";
 
   return {
     id,

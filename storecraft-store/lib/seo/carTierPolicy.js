@@ -145,6 +145,39 @@ export function allowInternalSeoLink(productOrSlug) {
   return pol.tier === 1 || pol.tier === 2;
 }
 
+/**
+ * Merchant feed exclusion (Task 12 / J1).
+ * Tier 3 always out. Tier 2 out until a real on-car / media photo exists.
+ * Weak tier-1 Batman (no photo / no fits) out. Other products unchanged.
+ */
+export function shouldExcludeFromMerchantFeed(productOrSlug) {
+  const pol = policyForProduct(productOrSlug);
+  if (pol.action === "redirect" || pol.tier === 3) return true;
+  if (pol.apply === "full" || pol.apply === "safe") {
+    if (pol.tier === 2) {
+      if (typeof productOrSlug === "string") return true;
+      return !productHasOnCarPhoto(productOrSlug);
+    }
+    if (pol.apply === "full" && pol.tier === 1 && isWeakTier1Product(productOrSlug)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** item_group_id for R3 clones = universal parent slug (or article when present). */
+export function merchantItemGroupId(productOrSlug) {
+  const pol = policyForProduct(productOrSlug);
+  if (!pol.parentSlug) return "";
+  const slug =
+    typeof productOrSlug === "string"
+      ? productOrSlug
+      : String(productOrSlug?.slug || "").trim();
+  if (!slug || slug === pol.parentSlug) return "";
+  // Clones share the main product's group id (parent slug).
+  return pol.parentSlug;
+}
+
 /** True when product has year fitment (compatibleVehicles / cars / VC rows / primaryCarSlug). */
 export function productHasFitsYears(product) {
   if (!product || typeof product === "string") {
