@@ -41,7 +41,15 @@ const VEHICLE_PHOTO_FALLBACK_SLUGS = new Set([
   "kia-sorento-um-third-generation",
   "hyundai-elantra-ad-2016-2020",
   "hyundai-sonata-n-line-2021-present",
+  // Task 11: wrong Mongo thumbs (logo / dash-mat products) → static car crops.
+  "toyota-prado-2009-2023",
+  "toyota-axio-2014-2022",
+  "toyota-passo-2016-2022",
 ]);
+
+/** Mongo/catalog URLs that are not real car photos (logo, product mats, etc.). */
+const BAD_VEHICLE_IMAGE_RE =
+  /toyota-logo|velvet-dashboard-mat|dashboard-mat|\/media\/products\//i;
 
 /** @param {string} slug */
 export function vehiclePhotoFallbackUrl(slug) {
@@ -58,7 +66,12 @@ export function vehiclePhotoFallbackUrl(slug) {
  * @param {string} [slug]
  */
 export function resolveVehicleImageUrl(image, slug = "") {
-  return mediaImageUrl(image) || vehiclePhotoFallbackUrl(slug) || "";
+  const raw = mediaImageUrl(image);
+  const usable = raw && !BAD_VEHICLE_IMAGE_RE.test(raw) ? raw : "";
+  // Prefer static car crop when Mongo still points at a logo / product shot.
+  const fallback = vehiclePhotoFallbackUrl(slug);
+  if (fallback && (!usable || BAD_VEHICLE_IMAGE_RE.test(raw))) return fallback;
+  return usable || fallback || "";
 }
 
 function normKey(s) {

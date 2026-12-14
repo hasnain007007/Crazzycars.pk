@@ -19,10 +19,13 @@ export default function BrandHero({ prepaidPercent: prepaidPercentProp } = {}) {
             <source media="(min-width: 768px)" srcSet="/hero/civic-night-1205.webp" />
             <img
               src="/hero/civic-night-760.webp"
+              srcSet="/hero/civic-night-760.webp 760w, /hero/civic-night-1205.webp 1205w"
               alt="Honda Civic at night — car accessories from CrazzyCars.pk"
               width={1205}
               height={576}
+              sizes="(max-width: 767px) 100vw, 55vw"
               fetchPriority="high"
+              loading="eager"
               decoding="async"
               className="brand-hero__car"
             />

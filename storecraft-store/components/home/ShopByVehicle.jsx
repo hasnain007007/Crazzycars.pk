@@ -9,7 +9,12 @@ import {
   dedupeOverlappingVehicleGens,
   resolveVehicleImageUrl,
 } from "@/lib/carCatalogCopy";
-import { cardImageUrl, localMediaDerivative, localMediaPath } from "@/lib/cloudinaryImage";
+import {
+  cardImageUrl,
+  localMediaDerivative,
+  localMediaPath,
+  localMediaSrcSet,
+} from "@/lib/cloudinaryImage";
 import { VehicleImageFallback } from "@/components/store/VehicleImageFallback";
 
 function yearLabel(v) {
@@ -44,10 +49,15 @@ function freezeScroller(el) {
  * Vehicle card — on touch, open on a stationary finger-up so horizontal
  * scroll / leftover smooth auto-scroll cannot swallow the navigation.
  */
-function VehicleCard({ v }) {
+function VehicleCard({ v, priority = false }) {
   const router = useRouter();
   const tapRef = useRef(null);
   const [imgFailed, setImgFailed] = useState(false);
+  const srcSet =
+    v.image && String(v.image).includes("/media/")
+      ? localMediaSrcSet(v.image, { mode: "card" })
+      : "";
+
 
   function onPointerDown(e) {
     if (e.pointerType === "mouse") return;
@@ -99,14 +109,15 @@ function VehicleCard({ v }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={cardImageUrl(v.image, 400) || v.image}
+            srcSet={srcSet || undefined}
             alt={`${[v.make, modelLabel].filter(Boolean).join(" ").trim() || "Vehicle"} accessories`}
             width={148}
             height={148}
             sizes="(max-width: 768px) 118px, 148px"
             className="h-full w-full object-cover object-center transition group-hover:scale-[1.04] md:object-contain md:p-2.5"
-            loading="lazy"
+            loading={priority ? "eager" : "lazy"}
             decoding="async"
-            fetchPriority="low"
+            fetchPriority={priority ? "high" : "low"}
             draggable={false}
             onError={(e) => {
               const img = e.currentTarget;
@@ -426,7 +437,9 @@ export default function ShopByVehicle({ initialCatalog = null }) {
                     <span className="h-2 w-[45%] rounded bg-[#E8E8E8]" />
                   </div>
                 ))
-              : visible.map((v) => <VehicleCard key={`${v.make}-${v.slug}`} v={v} />)}
+              : visible.map((v, i) => (
+                  <VehicleCard key={`${v.make}-${v.slug}`} v={v} priority={i < 4} />
+                ))}
           </div>
         </div>
       </div>
