@@ -14,6 +14,7 @@ import {
   policyForProduct,
   robotsForProduct,
   shouldDelistFromDiscovery,
+  isTier1PerCarSitemapProduct,
 } from "../lib/seo/carTierPolicy.js";
 
 describe("carTiers config", () => {
@@ -122,5 +123,21 @@ describe("carTiers config", () => {
     };
     assert.deepEqual(robotsForProduct(t2), { index: false, follow: true });
     assert.equal(shouldDelistFromDiscovery(t2), true);
+  });
+
+  it("tier-1 per-car PDPs are sitemap-per-car only; mains are not", () => {
+    const perCar = {
+      slug: "honda-civic-x-2016-2021-carbon-look-batman-front-splitter",
+      primaryCarSlug: "honda-civic-x-2016-2021",
+      media: { images: [{ url: "/media/products/civic-x-main.jpg" }] },
+    };
+    assert.equal(isTier1PerCarSitemapProduct(perCar), true);
+    assert.equal(
+      isTier1PerCarSitemapProduct({
+        slug: "car-front-bumper-splitter-abs-plastic-3pcs",
+        media: { images: [{ url: "/x.jpg" }] },
+      }),
+      false
+    );
   });
 });

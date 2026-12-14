@@ -118,6 +118,23 @@ export function shouldDelistFromDiscovery(productOrSlug) {
 }
 
 /**
+ * Batman (full SEO) tier-1 per-car PDP — belongs in sitemap-per-car.xml only,
+ * not the main products sitemap. Excludes universal parents and weak T1.
+ */
+export function isTier1PerCarSitemapProduct(productOrSlug) {
+  const pol = policyForProduct(productOrSlug);
+  if (pol.apply !== "full" || pol.tier !== 1 || pol.action !== "index") return false;
+  if (isWeakTier1Product(productOrSlug)) return false;
+  const slug =
+    typeof productOrSlug === "string"
+      ? productOrSlug
+      : String(productOrSlug?.slug || "").trim();
+  const parent = pol.parentSlug;
+  if (parent && parent === slug) return false; // universal main
+  return Boolean(pol.primaryCarSlug || carSlugFromProductSlug(slug));
+}
+
+/**
  * Internal SEO link lists (Complete the set / Same style / Choose your car):
  * keep tier 1 + tier 2; drop tier 3. Does not use sitemap delist (tier 2 stays linkable).
  */

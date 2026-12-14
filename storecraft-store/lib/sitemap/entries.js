@@ -21,7 +21,10 @@ import {
 } from "@/lib/productImages";
 import { displayProductName } from "@/lib/displayProductName";
 import { loadProductsForVehicle } from "@/lib/vehiclePageData";
-import { shouldDelistFromDiscovery } from "@/lib/seo/carTierPolicy";
+import {
+  isTier1PerCarSitemapProduct,
+  shouldDelistFromDiscovery,
+} from "@/lib/seo/carTierPolicy";
 
 /** Active website products with a sellable price and no deleted-URL redirect. */
 const SITEMAP_PRODUCT_FILTER = {
@@ -237,7 +240,9 @@ export async function fetchSitemapContext(headers) {
   const [products, categories, vehicles, withProducts, vehiclesWithProducts, cmsPages, blogPosts] =
     await Promise.all([
       Product.find(SITEMAP_PRODUCT_FILTER)
-        .select("slug updatedAt createdAt pricing media images image seo")
+        .select(
+          "slug updatedAt createdAt pricing media images image seo primaryCarSlug onCarPreviews compatibleVehicles compatibleCars vehicleCompatibility"
+        )
         .lean(),
       Category.find({ status: "active" }).select("slug updatedAt createdAt contentUpdatedAt _id").lean(),
       Vehicle.find({ isActive: true }).select("slug updatedAt createdAt contentUpdatedAt _id").lean(),
@@ -262,8 +267,10 @@ export async function fetchSitemapContext(headers) {
 
   const lastmodCtx = { products, categories, vehicles, blogPosts, cmsBySlug };
 
-  const productEntries = products
-    .filter(isSitemapEligibleProduct)
+  const eligibleProducts = products.filter(isSitemapEligibleProduct);
+  // Tier-1 Batman per-car PDPs live only in sitemap-per-car.xml (E1/E2).
+  const productEntries = eligibleProducts
+    .filter((p) => !isTier1PerCarSitemapProduct(p))
     .map((p) =>
       toEntry(
         headers,
@@ -271,6 +278,17 @@ export async function fetchSitemapContext(headers) {
         safeLastModDate(p.updatedAt, p.createdAt),
         "weekly",
         0.7
+      )
+    );
+  const perCarEntries = eligibleProducts
+    .filter((p) => isTier1PerCarSitemapProduct(p))
+    .map((p) =>
+      toEntry(
+        headers,
+        `/${p.slug}`,
+        safeLastModDate(p.updatedAt, p.createdAt),
+        "weekly",
+        0.8
       )
     );
 
@@ -359,6 +377,7 @@ export async function fetchSitemapContext(headers) {
     siteUrl,
     entries: {
       products: productEntries,
+      "per-car": perCarEntries,
       categories: categoryEntries,
       cars: carEntries,
       pages: pageEntries,
@@ -377,7 +396,9 @@ export async function getImageSitemapEntries(headers, _siteId, chunkIndex = 0) {
   const siteUrl = absoluteUrl("/", { headers }).replace(/\/+$/, "");
   await dbConnect();
   const products = await Product.find(SITEMAP_PRODUCT_FILTER)
-    .select("slug name updatedAt createdAt media images image seo")
+    .select(
+      "slug name updatedAt createdAt media images image seo primaryCarSlug onCarPreviews compatibleVehicles compatibleCars vehicleCompatibility"
+    )
     .lean();
   const rows = (products || [])
     .filter(isSitemapEligibleProduct)
@@ -405,6 +426,11 @@ export async function getCarSitemapEntries(headers, _siteId, chunkIndex = 0) {
   return paginateEntries(ctx.entries.cars, chunkIndex);
 }
 
+export async function getPerCarSitemapEntries(headers, _siteId, chunkIndex = 0) {
+  const ctx = await fetchSitemapContext(headers);
+  return paginateEntries(ctx.entries["per-car"], chunkIndex);
+}
+
 export async function getPageSitemapEntries(headers, _siteId, chunkIndex = 0) {
   const ctx = await fetchSitemapContext(headers);
   return paginateEntries(ctx.entries.pages, chunkIndex);
@@ -422,6 +448,7 @@ export async function getSitemapIndexEntries(headers) {
   const imageEntries = await getImageSitemapEntries(headers);
   const childSpecs = [
     { id: "products", entries: entries.products },
+    { id: "per-car", entries: entries["per-car"] },
     { id: "categories", entries: entries.categories },
     { id: "cars", entries: entries.cars },
     { id: "pages", entries: entries.pages },
