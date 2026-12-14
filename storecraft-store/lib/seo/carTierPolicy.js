@@ -117,6 +117,17 @@ export function shouldDelistFromDiscovery(productOrSlug) {
   return false;
 }
 
+/**
+ * Internal SEO link lists (Complete the set / Same style / Choose your car):
+ * keep tier 1 + tier 2; drop tier 3. Does not use sitemap delist (tier 2 stays linkable).
+ */
+export function allowInternalSeoLink(productOrSlug) {
+  const pol = policyForProduct(productOrSlug);
+  if (!pol.tier || pol.tier === 3) return false;
+  if (pol.apply !== "full" && pol.apply !== "safe") return false;
+  return pol.tier === 1 || pol.tier === 2;
+}
+
 /** True when product has year fitment (compatibleVehicles / cars / VC rows / primaryCarSlug). */
 export function productHasFitsYears(product) {
   if (!product || typeof product === "string") {

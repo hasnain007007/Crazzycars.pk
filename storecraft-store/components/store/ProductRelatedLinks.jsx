@@ -1,6 +1,6 @@
 /**
  * Server-rendered, crawlable related links under a product:
- * "Same style for other cars", "More for your {car}" (same car page) and "Same category".
+ * Complete the set, Same style for other cars, More for your {car}, Same category.
  * Plain <a> lists, no JS.
  */
 import Link from "next/link";
@@ -11,7 +11,16 @@ function LinkList({ title, href, hrefLabel, items }) {
   return (
     <section className="pdp-related-links" aria-label={title}>
       <h2 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 10px", color: "#111" }}>{title}</h2>
-      <ul style={{ display: "grid", gap: 6, gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", margin: 0, padding: 0, listStyle: "none" }}>
+      <ul
+        style={{
+          display: "grid",
+          gap: 6,
+          gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
+          margin: 0,
+          padding: 0,
+          listStyle: "none",
+        }}
+      >
         {items.map((p) => (
           <li key={p.slug}>
             <Link href={`/${p.slug}`} style={{ color: "#C41E1E", fontSize: 14 }}>
@@ -31,10 +40,25 @@ function LinkList({ title, href, hrefLabel, items }) {
   );
 }
 
-export function ProductRelatedLinks({ sameStyleProducts, car, carProducts, category, categoryProducts }) {
-  if (!sameStyleProducts?.length && !carProducts?.length && !categoryProducts?.length) return null;
+export function ProductRelatedLinks({
+  completeTheSet,
+  sameStyleProducts,
+  car,
+  carProducts,
+  category,
+  categoryProducts,
+}) {
+  if (
+    !completeTheSet?.length &&
+    !sameStyleProducts?.length &&
+    !carProducts?.length &&
+    !categoryProducts?.length
+  ) {
+    return null;
+  }
   return (
     <div className="store-container" style={{ padding: "8px 16px 32px", display: "grid", gap: 28 }}>
+      <LinkList title="Complete the set" items={completeTheSet} />
       <LinkList title="Same style for other cars" items={sameStyleProducts} />
       <LinkList
         title={car ? `More for your ${car.label}` : "More for your car"}

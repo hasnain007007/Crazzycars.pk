@@ -37,6 +37,10 @@ import { getCarPageMeta } from "@/lib/seo/carPageMeta2026-10.mjs";
 import { InternalBlogLinks } from "@/components/store/InternalBlogLinks";
 import { blogsForCar } from "@/lib/seo/blogInternalLinks.mjs";
 import { FaqSection } from "@/components/store/FaqSection";
+import { VehicleSplitterLinks } from "@/components/store/VehicleSplitterLinks";
+import { vehicleBatmanCandidateSlugs } from "@/lib/seo/batmanInternalLinks";
+import { allowInternalSeoLink } from "@/lib/seo/carTierPolicy";
+import { WEBSITE_PRODUCT_FILTER } from "@/lib/productVisibility";
 
 export const revalidate = 600;
 
@@ -268,6 +272,13 @@ export default async function VehicleSlugPage({ params, searchParams }) {
       `${p?.name || ""} ${p?.slug || ""} ${Array.isArray(p?.tags) ? p.tags.join(" ") : ""}`
     )
   );
+  const batmanCandidates = vehicleBatmanCandidateSlugs(vehicle.slug);
+  const batmanRows = batmanCandidates.length
+    ? await Product.find({ ...WEBSITE_PRODUCT_FILTER, slug: { $in: batmanCandidates } })
+        .select("name slug primaryCarSlug")
+        .lean()
+    : [];
+  const vehicleSplitterLinks = batmanRows.filter((p) => allowInternalSeoLink(p));
   const faqExtras = VEHICLE_FAQ_OVERRIDES[vehicle.slug] || [];
   const faqItems = [
     ...buildVehicleKeywordFaqs(vehicle, { hasSplitterProducts }),
@@ -572,6 +583,8 @@ export default async function VehicleSlugPage({ params, searchParams }) {
           </p>
         </section>
       ) : null}
+
+      <VehicleSplitterLinks items={vehicleSplitterLinks} />
 
       <section id="compatible-products" className="store-container py-8 md:py-10">
         <ProductListingSection

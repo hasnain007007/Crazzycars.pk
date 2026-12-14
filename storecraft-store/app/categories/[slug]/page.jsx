@@ -22,6 +22,7 @@ import { getServerStoreSettings } from "@/lib/serverSettings";
 import { resolveStoreLogoUrl } from "@/lib/storeLogo";
 import { buildBrandedAbsoluteTitle } from "@/lib/seo/brandedTitle";
 import { CarFitSelector } from "@/components/store/CarFitSelector";
+import { ShopByCarLinkRow } from "@/components/store/ShopByCarLinkRow";
 import { resolveCarSlug } from "@/lib/carSelector";
 import { loadShopByCarIndex, loadVehicleBySlug } from "@/lib/vehiclePageData";
 import { buildVehiclePageProductFilter } from "@/lib/productVehicleQuery";
@@ -470,6 +471,15 @@ export default async function CategoryPage({ params, searchParams }) {
           clearHref={listingPath}
           title={`Shop ${data.category?.name || "parts"} by your car`}
         />
+        {String(catSlug || "").toLowerCase() === "splitters-side-skirts" ? (
+          <ShopByCarLinkRow
+            cars={(carIndex || []).map((v) => ({
+              slug: v.slug,
+              label: v.displayName || v.label || v.slug,
+            }))}
+            title="Shop splitters by car"
+          />
+        ) : null}
         {priceLine ? (
           <p className="store-container cat-price-line" style={{ padding: "0 16px", margin: "4px auto 0", color: "#555", fontSize: 14 }}>
             {priceLine}

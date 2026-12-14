@@ -10,6 +10,7 @@ import { pruneCategoryTreeWithoutProducts } from "@/lib/emptyLeafCategory";
 import { serializeStoreProductSummary } from "@/lib/storeSerialize";
 import { categoryMembershipMongoGuard } from "@/lib/fitment/categoryMembership";
 import { shouldDelistFromDiscovery } from "@/lib/seo/carTierPolicy";
+import { STYLE_FAMILY_DEFS } from "@/config/carTiers";
 
 export { pruneCategoryTreeWithoutProducts };
 
@@ -360,9 +361,43 @@ export async function loadStoreCategoryDetail(slugStr, opts = {}) {
   ]);
 
   // Drop tier-2/3 R3 per-car clones from public category grids (car-tier SEO).
-  const products = (rawProducts || [])
-    .filter((p) => !shouldDelistFromDiscovery(p))
-    .slice(0, limit);
+  let products = (rawProducts || []).filter((p) => !shouldDelistFromDiscovery(p));
+
+  // Splitters category page 1: pin Batman mains + featured, then the rest.
+  if (
+    String(slugStr || "").toLowerCase() === "splitters-side-skirts" &&
+    Number(opts.page || 1) <= 1 &&
+    !opts.extraFilter
+  ) {
+    const mainSlugs = Object.values(STYLE_FAMILY_DEFS.batman.parentsByStyleKey);
+    const mains = await Product.find({
+      status: ACTIVE,
+      slug: { $in: mainSlugs },
+      securityHold: { $ne: true },
+    })
+      .select(
+        "name slug media.images pricing.regularPrice pricing.salePrice inventory featured newArrival status createdAt updatedAt shortDescription articleNo brand gtin ean mpn partNumber categories rating averageRating ratingAverage reviewCount totalReviews numReviews primaryCarSlug"
+      )
+      .populate("categories", "name slug")
+      .lean();
+    const seen = new Set();
+    const pinned = [];
+    for (const p of [...(mains || []), ...products.filter((p) => p.featured)]) {
+      const s = String(p.slug || "");
+      if (!s || seen.has(s) || shouldDelistFromDiscovery(p)) continue;
+      seen.add(s);
+      pinned.push(p);
+    }
+    for (const p of products) {
+      const s = String(p.slug || "");
+      if (!s || seen.has(s)) continue;
+      seen.add(s);
+      pinned.push(p);
+    }
+    products = pinned;
+  }
+
+  products = products.slice(0, limit);
 
   const productIds = (products || []).map((p) => p._id).filter(Boolean);
   // Attached for JSON-LD ItemList only (customer-sourced). Cards still use Product.reviewCount.

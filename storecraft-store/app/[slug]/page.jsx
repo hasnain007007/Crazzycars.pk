@@ -31,8 +31,22 @@ import {
 import { resolveFlatProductFallback } from "@/lib/productFallbackRedirects.mjs";
 import { resolveDeletedFlatSlug } from "@/lib/deletedUrlRedirects.mjs";
 import { resolveTier3RedirectPath } from "@/lib/seo/tier3Redirects.mjs";
-import { robotsForProduct, shouldDelistFromDiscovery } from "@/lib/seo/carTierPolicy";
+import {
+  allowInternalSeoLink,
+  carSlugFromProductSlug,
+  isFullSeoStyle,
+  resolveStyleKey,
+  robotsForProduct,
+  shouldDelistFromDiscovery,
+  tierForCarSlug,
+} from "@/lib/seo/carTierPolicy";
 import { buildPerCarTitleH1 } from "@/lib/seo/perCarTitle";
+import {
+  completeTheSetCandidateSlugs,
+  isBatmanMainProduct,
+} from "@/lib/seo/batmanInternalLinks";
+import { parentSlugForStyleKey } from "@/config/carTiers";
+import { ChooseYourCarGrid } from "@/components/store/ChooseYourCarGrid";
 import { resolveInactiveProductRedirect } from "@/lib/inactiveProductRedirect";
 import { ogCardVersion } from "@/lib/ogCardUrl";
 import {
@@ -143,25 +157,71 @@ function relatedFromRecommended(product) {
 }
 
 /**
- * Crawlable link lists: same style for other cars (up to 8), up to 8 products for
- * the product's car page, + 8 from its category.
+ * Crawlable link lists: Complete the set, Same style (T1+T2 + main), More for your car,
+ * Choose your car (mains only), category siblings.
  */
 async function loadRelatedLinks(product, carLinks) {
   const notSelf = { _id: { $ne: product._id } };
-  const out = { sameStyleProducts: [], car: null, carProducts: [], category: null, categoryProducts: [] };
+  const out = {
+    completeTheSet: [],
+    sameStyleProducts: [],
+    chooseYourCar: [],
+    car: null,
+    carProducts: [],
+    category: null,
+    categoryProducts: [],
+  };
   try {
-    // SEO audit 10 Dec 2026: per-car splitters/side skirts had no internal links.
+    const setSlugs = completeTheSetCandidateSlugs(product.slug);
+    if (setSlugs.length) {
+      const rows = await Product.find({
+        ...WEBSITE_PRODUCT_FILTER,
+        slug: { $in: setSlugs },
+        ...notSelf,
+      })
+        .select("name slug primaryCarSlug")
+        .lean();
+      out.completeTheSet = rows.filter((p) => allowInternalSeoLink(p));
+    }
+
     const styleSlug = sameStyleSlugFilter(product.slug);
     if (styleSlug) {
       const rows = await Product.find({ ...WEBSITE_PRODUCT_FILTER, slug: styleSlug, ...notSelf })
-        .select("name slug")
+        .select("name slug primaryCarSlug")
         .sort({ featured: -1, createdAt: -1 })
-        .limit(24)
+        .limit(40)
         .lean();
-      out.sameStyleProducts = pickSameStyle(product.slug, rows).filter(
-        (p) => !shouldDelistFromDiscovery(p)
-      );
+      const siblings = pickSameStyle(product.slug, rows).filter((p) => allowInternalSeoLink(p));
+      const styleKey = resolveStyleKey(product.slug);
+      const parent = parentSlugForStyleKey(styleKey);
+      if (parent && parent !== product.slug) {
+        const main = await Product.findOne({ ...WEBSITE_PRODUCT_FILTER, slug: parent })
+          .select("name slug")
+          .lean();
+        if (main && !siblings.some((s) => s.slug === main.slug)) siblings.push(main);
+      }
+      out.sameStyleProducts = siblings.slice(0, 12);
     }
+
+    if (isBatmanMainProduct(product)) {
+      const filter = sameStyleSlugFilter(product.slug);
+      if (filter) {
+        const rows = await Product.find({ ...WEBSITE_PRODUCT_FILTER, slug: filter, ...notSelf })
+          .select("name slug primaryCarSlug")
+          .sort({ name: 1 })
+          .limit(80)
+          .lean();
+        out.chooseYourCar = rows.filter((p) => {
+          if (!allowInternalSeoLink(p)) return false;
+          return (
+            tierForCarSlug(p.primaryCarSlug || carSlugFromProductSlug(p.slug), {
+              defaultUnlisted: null,
+            }) === 1
+          );
+        });
+      }
+    }
+
     const firstCar = (carLinks || []).find((c) => c?.slug);
     if (firstCar) {
       const vehicle = await loadVehicleBySlug(firstCar.slug);
@@ -206,6 +266,36 @@ async function loadRelatedProducts(product) {
       );
     }
 
+    const styleKey = resolveStyleKey(product.slug);
+    const carSlug =
+      String(product.primaryCarSlug || "").trim() || carSlugFromProductSlug(product.slug);
+    // Per-car Batman (and other full-SEO) pages: same-car YMAL.
+    if (isFullSeoStyle(styleKey) && carSlug && !isBatmanMainProduct(product)) {
+      const vehicle = await loadVehicleBySlug(carSlug);
+      if (vehicle) {
+        const rows = await Product.find({
+          $and: [
+            buildVehiclePageProductFilter(vehicle),
+            { _id: { $ne: product._id } },
+          ],
+        })
+          .select(
+            "name slug media pricing inventory featured newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo createdAt tags primaryCarSlug"
+          )
+          .sort({ featured: -1, createdAt: -1 })
+          .limit(12)
+          .lean();
+        const kept = rows.filter((p) => !shouldDelistFromDiscovery(p)).slice(0, 6);
+        if (kept.length) {
+          return JSON.parse(
+            JSON.stringify(
+              kept.map((row) => serializeStoreProductSummary(row, { leanCard: true, maxImages: 2 }))
+            )
+          );
+        }
+      }
+    }
+
     const categoryIds = (product?.categories || [])
       .map((c) => {
         if (c == null) return null;
@@ -227,14 +317,15 @@ async function loadRelatedProducts(product) {
       .select(
         "name slug media pricing inventory featured newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo createdAt tags"
       )
-      .sort({ createdAt: -1 })
-      .limit(6)
+      .sort({ featured: -1, createdAt: -1 })
+      .limit(12)
       .lean();
 
-    // Ensure RSC → client props are plain JSON (no Date / ObjectId surprises).
+    const kept = rows.filter((p) => !shouldDelistFromDiscovery(p)).slice(0, 6);
+
     return JSON.parse(
       JSON.stringify(
-        rows.map((row) => serializeStoreProductSummary(row, { leanCard: true, maxImages: 2 }))
+        kept.map((row) => serializeStoreProductSummary(row, { leanCard: true, maxImages: 2 }))
       )
     );
   } catch (err) {
@@ -867,6 +958,7 @@ export default async function ProductPage({ params, searchParams }) {
           items={productFaqItems}
         />
         <DetailNeighborNav {...(await loadProductNeighbors(content.data))} />
+        <ChooseYourCarGrid items={content.relatedLinks?.chooseYourCar || []} />
         <ProductRelatedLinks {...(content.relatedLinks || {})} />
         <InternalBlogLinks
           title="From the blog"
