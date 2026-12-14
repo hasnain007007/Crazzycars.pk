@@ -37,10 +37,10 @@ export const CAR_TIER_MATCHES = Object.freeze([
   { label: "Civic Rebirth 2012-2016", tier: 1, primaryCarSlug: "honda-civic-rebirth-2012-2016" },
   { label: "Civic Reborn 2006-2012", tier: 1, primaryCarSlug: "honda-civic-reborn-2006-2012" },
   {
-    label: "Toyota Corolla 2014-2017",
+    label: "Toyota Corolla E170–E210 2014-2026",
     tier: 1,
-    primaryCarSlug: "toyota-corolla-e170-2014-2017",
-    notes: "Product gen slug; vehicle hub may be toyota-corolla-e170-2014-2026",
+    primaryCarSlug: "toyota-corolla-e170-2014-2026",
+    notes: "Product URL prefix toyota-corolla-e170-2014-2017 maps here",
   },
   {
     label: "Corolla local facelift 2018-2026",
@@ -294,7 +294,7 @@ export const PRODUCT_PREFIX_TO_CAR_SLUG = Object.freeze({
   "honda-city-gd-facelift-2006-2009": "honda-city-gd-facelift-2006-2009",
   "honda-fit-2013-2017": "honda-fit-gp5-2013-2017",
   "honda-vezel-ru-2013-2018": "honda-vezel-2013-2018",
-  "toyota-corolla-e170-2014-2017": "toyota-corolla-e170-2014-2017",
+  "toyota-corolla-e170-2014-2017": "toyota-corolla-e170-2014-2026",
   "toyota-corolla-local-facelift-2018-2026": "toyota-corolla-altis-facelift-2018-2026",
   "toyota-corolla-e140-2009-2014": "toyota-corolla-e140-2009-2014",
   "toyota-corolla-e120-2002-2008": "toyota-corolla-e120-2002-2008",

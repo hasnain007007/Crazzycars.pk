@@ -24,7 +24,14 @@
 
 const http = require("http");
 
-const DEFER_SCRIPT = `(function(){function d(l){if(!l||l.tagName!=="LINK")return;var rel=l.rel||l.getAttribute("rel")||"";if(rel.indexOf("stylesheet")===-1||l.dataset.ccDefer==="1")return;var m=l.getAttribute("media");if(m&&m!=="all"&&m!=="screen")return;l.dataset.ccDefer="1";l.media="print";var on=function(){l.media="all";c();};l.addEventListener("load",on);l.addEventListener("error",on);}function c(){var n=document.querySelectorAll('link[data-cc-defer="1"]');for(var i=0;i<n.length;i++){if(!n[i].sheet||n[i].media!=="all")return;}var k=document.getElementById("cc-critical");if(k)k.disabled=true;}function s(r){var n=(r||document).querySelectorAll('link[rel="stylesheet"]');for(var i=0;i<n.length;i++)d(n[i]);}function apply(){var n=document.querySelectorAll('link[data-cc-defer="1"]');for(var i=0;i<n.length;i++){var l=n[i];if((l.rel||"").indexOf("stylesheet")!==-1)l.media="all";}c();}s(document);var o=new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var ns=ms[i].addedNodes;for(var j=0;j<ns.length;j++){var n=ns[j];if(!n||n.nodeType!==1)continue;if(n.tagName==="LINK")d(n);else if(n.querySelectorAll)s(n);}}});try{o.observe(document.documentElement,{childList:true,subtree:true});}catch(e){}function afterPaint(){requestAnimationFrame(function(){requestAnimationFrame(function(){try{o.disconnect();}catch(e){}apply();});});}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",afterPaint);else afterPaint();setTimeout(apply,1200);addEventListener("load",function(){apply();});})();`;
+/**
+ * CLS fix (2026-12-15): do NOT switch stylesheets to media=print.
+ * Deferring CSS caused FOUC — first paint without styles, then header + COD
+ * strip appeared above <main> (mobile CLS ~0.22). Keep the script id for
+ * healthcheck; disable critical CSS once sheets are ready so approximations
+ * do not override the real bundle.
+ */
+const DEFER_SCRIPT = `(function(){function ready(){var n=document.querySelectorAll('link[rel="stylesheet"]');for(var i=0;i<n.length;i++){var l=n[i];var m=l.getAttribute("media");if(m&&m!=="all"&&m!=="screen")continue;if(!l.sheet)return false;}return true;}function clearCritical(){if(!ready())return;var k=document.getElementById("cc-critical");if(k)k.disabled=true;}function tick(){clearCritical();}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tick);else tick();addEventListener("load",clearCritical);setTimeout(clearCritical,1500);})();`;
 
 const INJECT = `<script id="cc-css-defer">${DEFER_SCRIPT}</script>`;
 

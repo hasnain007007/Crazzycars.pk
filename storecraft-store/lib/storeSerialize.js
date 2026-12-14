@@ -62,7 +62,14 @@ function scrubFitmentNotes(notes) {
   const s = String(notes || "").trim();
   if (!s || isInternalNoteLabel(s)) return "";
   if (/^(hub|price\s*status|market\s*reference)\b/i.test(s)) return "";
-  return s;
+  return scrubStaleProductBoilerplate(s);
+}
+
+/** Strip R3 staff fitment boilerplate from vehicleCompatibility.universalNote (B8). */
+function scrubUniversalNote(note) {
+  const s = String(note || "").trim();
+  if (!s) return "";
+  return scrubStaleProductBoilerplate(s).trim();
 }
 
 function productDocId(p) {
@@ -514,7 +521,7 @@ export function serializeStoreProductDetail(p) {
     vehicleCompatibility: p.vehicleCompatibility
       ? {
           fitmentType: p.vehicleCompatibility.fitmentType || "universal",
-          universalNote: p.vehicleCompatibility.universalNote || "",
+          universalNote: scrubUniversalNote(p.vehicleCompatibility.universalNote),
           categories: Array.isArray(p.vehicleCompatibility.categories)
             ? p.vehicleCompatibility.categories.map((c) => String(c || "")).filter(Boolean)
             : [],

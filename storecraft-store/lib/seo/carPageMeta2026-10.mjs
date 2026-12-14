@@ -190,6 +190,11 @@ export const CAR_PAGE_META = {
     description:
       "Shop Suzuki Liana 2006-2014 accessories in Pakistan: Dashboard Mats. Prices from Rs 1,799. Cash on Delivery across Pakistan.",
   },
+  "suzuki-swift-2010-2021": {
+    title: "Suzuki Swift Accessories Price in Pakistan 2010-2021",
+    description:
+      "Shop Suzuki Swift 2010-2021 accessories in Pakistan: Body Kit, Splitters, Floor Mats. Cash on Delivery across Pakistan on eligible items.",
+  },
   "suzuki-swift-2018-2024": {
     title: "Suzuki Swift Accessories Price in Pakistan 2018-2024",
     description:
@@ -199,6 +204,11 @@ export const CAR_PAGE_META = {
     title: "Suzuki Swift Accessories Price in Pakistan 2025-Present",
     description:
       "Shop Suzuki Swift 2025-Present accessories in Pakistan: Floor Mats, Carbon Trims, Mirror Covers. Prices from Rs 1,399. Cash on Delivery across Pakistan.",
+  },
+  "honda-fit-gp5-2013-2017": {
+    title: "Honda Fit GP5 Accessories Price in Pakistan 2013-2017",
+    description:
+      "Shop Honda Fit Hybrid GP5 2013-2017 accessories in Pakistan: Body Kit, Splitters, styling. Cash on Delivery across Pakistan on eligible items.",
   },
   "suzuki-wagonr-2014-present": {
     title: "Suzuki Wagon R Accessories Price in Pakistan 2014-Present",

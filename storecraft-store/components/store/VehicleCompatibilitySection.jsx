@@ -36,7 +36,9 @@ export function VehicleCompatibilitySection({ product, carLinks = [] }) {
           <span aria-hidden>⚡</span>
           <span className="font-semibold">{fitLabel}</span>
         </p>
-        <p className="mt-1 text-sm text-[#555555]">{vc.universalNote}</p>
+        {vc.universalNote ? (
+          <p className="mt-1 text-sm text-[#555555]">{vc.universalNote}</p>
+        ) : null}
         {vc.vehicles.length ? (
           <>
             <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-[#5F5F5F]">

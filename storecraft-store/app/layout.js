@@ -324,21 +324,33 @@ export default async function RootLayout({ children }) {
         />
         <CustomerProvider>
           <StoreProviders settings={settings} shopifyEnabled={isShopifyEnabled()}>
-            {/* Reserve announcement height before client messages hydrate (CLS). */}
-            <Suspense fallback={<div aria-hidden className="store-announcement-bar" style={{ minHeight: 36 }} />}>
-              <AnnouncementBar />
-            </Suspense>
-            <Suspense fallback={null}>
-              <ScrollToTop />
-            </Suspense>
-            {/* Sized fallbacks prevent null→header CLS (~0.175 on <main>). */}
-            <Suspense fallback={<div aria-hidden style={{ minHeight: 64 }} />}>
-              <StoreHeader initialCategoryTree={categoryTree} />
-            </Suspense>
-            {/* Fallback is the real band (default advance %), so hydration swaps text only — no CLS. */}
-            <Suspense fallback={<AdvancePayBand />}>
-              <AdvancePayStrip />
-            </Suspense>
+            {/* Chrome shell: fixed reserved heights so <main> does not shift when
+                announcement / header / COD strip hydrate (mobile CLS target <0.1). */}
+            <div className="cc-chrome">
+              <Suspense fallback={<div aria-hidden className="store-announcement-bar" style={{ minHeight: 36 }} />}>
+                <AnnouncementBar />
+              </Suspense>
+              <Suspense fallback={null}>
+                <ScrollToTop />
+              </Suspense>
+              <Suspense
+                fallback={
+                  <div
+                    aria-hidden
+                    className="store-site-header"
+                    style={{ minHeight: 56 }}
+                  >
+                    <div className="store-container store-header-row" style={{ height: 56 }} />
+                  </div>
+                }
+              >
+                <StoreHeader initialCategoryTree={categoryTree} />
+              </Suspense>
+              {/* SSR the real band immediately; client strip only hides on checkout routes. */}
+              <Suspense fallback={<AdvancePayBand />}>
+                <AdvancePayStrip />
+              </Suspense>
+            </div>
             <main className="flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">{children}</main>
             <Suspense fallback={null}>
               {/* Footer fetches the tree client-side (header already seeds the shared cache).

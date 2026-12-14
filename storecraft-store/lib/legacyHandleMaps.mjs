@@ -86,6 +86,9 @@ export const VEHICLE_HANDLE_ALIASES = {
   "haval-h6-accessories-crazzycars-pk": "haval-h6-2021-present",
   "suzuki-alto-2020-accessories": "suzuki-alto-2020-present",
   "suzuki-swift-2025-present-accessories": "suzuki-swift-2025-present",
+  "suzuki-swift-2010-2021-accessories": "suzuki-swift-2010-2021",
+  "honda-fit-2013-2017": "honda-fit-gp5-2013-2017",
+  "honda-fit-gp5-2013-2017-accessories": "honda-fit-gp5-2013-2017",
 };
 
 /** Brand-level Shopify collections → shop-by-car index. */

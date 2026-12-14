@@ -30,6 +30,7 @@ import {
   lahoreEtaStatement,
   nonLahoreEtaStatement,
   prepaidDeliveryBoxLine,
+  returnsPolicyCanonical,
   returnsTrustBadge,
   returnsWindowDays,
   standardDeliveryFeeShort,
@@ -1891,6 +1892,7 @@ export function ProductDetailMedico({
                 onToggle={(sid) => setOpenSection(openSection === sid ? null : sid)}
               >
                 <p style={{ margin: 0, fontSize: 13, color: "#555555", lineHeight: 1.7 }}>
+                  {returnsPolicyCanonical()}{" "}
                   <Link href="/shipping-policy" className="font-semibold underline underline-offset-2">
                     Shipping policy
                   </Link>

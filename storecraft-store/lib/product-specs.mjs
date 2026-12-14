@@ -73,7 +73,16 @@ function toInt(value) {
 }
 
 function honestFitmentNote(note) {
-  const t = trimStr(note);
+  let t = trimStr(note);
+  if (!t) return null;
+  t = t
+    .replace(
+      /Universal accessory shown in a fitment visualisation\.\s*Confirm dimensions and mounting suitability before ordering\.?/gi,
+      ""
+    )
+    .replace(/Confirm dimensions and mounting suitability before ordering\.?/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
   if (!t) return null;
   if (t.toLowerCase() === DEFAULT_UNIVERSAL_NOTE) return null;
   return t;

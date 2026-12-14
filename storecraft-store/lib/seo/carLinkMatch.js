@@ -35,6 +35,13 @@ export function carLinkForFitmentRow(row, carLinks = []) {
       if (/e170|e210/i.test(String(row?.model || "")) && /e170|corolla/i.test(`${ll} ${link.slug}`)) {
         score += 2;
       }
+      // Plain Corolla rows must not prefer Axio / Cross hubs.
+      if (modelN === "corolla" && /axio|corolla-cross|passo/i.test(`${ll} ${link.slug}`)) {
+        score -= 5;
+      }
+      if (modelN === "corolla" && /corolla-e170|e170-2014/i.test(String(link.slug || ""))) {
+        score += 3;
+      }
       if (yearsOverlap(row.yearFrom, row.yearTo, link.yearFrom, link.yearTo)) score += 1;
       return { link, score };
     })

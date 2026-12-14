@@ -1,9 +1,7 @@
 /**
- * Above-the-fold critical CSS inlined in <head> so LCP can paint before the
- * full (cacheable) stylesheet arrives. Must be enough that, with stylesheets
- * deferred (media=print), the homepage hero IMAGE stays inside the mobile
- * viewport — otherwise PSI reports ~2s element-render delay after the image
- * has already downloaded (adv-band stacked to ~540px without these rules).
+ * Above-the-fold critical CSS inlined in <head>. Stylesheets are no longer
+ * deferred to media=print (CLS fix 2026-12-15); critical CSS still covers
+ * header / COD strip / hero shell for the first paint window.
  *
  * Keep in sync with app/globals.css brand-hero / adv-band / header shells.
  */
@@ -13,8 +11,14 @@ export const CRITICAL_CSS = [
   "body{margin:0}",
   "img{max-width:100%;height:auto}",
   "a{color:inherit}",
-  /* Announcement + header shell (compact mobile) */
+  /* Announcement + header shell (compact mobile) — fixed mins stop <main> CLS */
+  ".cc-chrome{display:block;width:100%}",
   ".store-announcement-bar{min-height:36px;max-height:40px;overflow:hidden}",
+  ".store-site-header{min-height:56px;box-sizing:border-box}",
+  "@media(min-width:768px){.store-site-header{min-height:72px}}",
+  /* Mobile COD band is two rows — reserve final height before paint */
+  ".adv-band{min-height:48px}",
+  "@media(max-width:767px){.adv-band{min-height:88px}}",
   /* Must mirror globals.css exactly (inline wins ties): 1200 / 24px, 14px ≤768 (≤480 is !important there). */
   ".store-container{max-width:1200px;margin-left:auto;margin-right:auto;padding-left:24px;padding-right:24px}",
   "@media(max-width:768px){.store-container{padding-left:14px;padding-right:14px}}",
@@ -27,7 +31,7 @@ export const CRITICAL_CSS = [
   "@media(min-width:768px){.store-header-desktop-nav{display:block!important}.store-header-desktop-actions{display:flex!important}.store-site-header .store-header-row{display:flex;height:72px}}",
   /* Advance band — WITHOUT flex/grid this stacks to ~540px and pushes hero LCP below the fold */
   /* contain:layout — hydration/font tweaks inside the band must not shift the gallery (CLS) */
-  ".adv-band{width:100%;align-self:stretch;position:relative;overflow:hidden;color:#fff;background:linear-gradient(90deg,#8c0e13 0%,#c41e1e 50%,#8c0e13 100%);contain:layout style;min-height:48px}",
+  ".adv-band{width:100%;align-self:stretch;position:relative;overflow:hidden;color:#fff;background:linear-gradient(90deg,#8c0e13 0%,#c41e1e 50%,#8c0e13 100%);contain:layout style}",
   ".adv-band__inner{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:18px}",
   ".adv-band__icon{flex:0 0 auto;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:#fff}",
   ".adv-band__icon svg{width:22px;height:22px}",

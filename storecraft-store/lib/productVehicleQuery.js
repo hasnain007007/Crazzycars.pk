@@ -206,6 +206,18 @@ export function buildVehiclePageProductFilter(vehicle) {
   const noLinks = noCompatibleVehiclesClause();
   const or = [{ compatibleVehicles: vehicle._id }];
 
+  // R3 / Batman clones often only have primaryCarSlug (no ObjectId links yet).
+  const slugKeys = [
+    ...new Set(
+      [vehicle.slug, vehicle.catalogModelSlug]
+        .map((s) => String(s || "").trim().toLowerCase())
+        .filter(Boolean)
+    ),
+  ];
+  for (const s of slugKeys) {
+    or.push({ primaryCarSlug: s });
+  }
+
   const catalogGenId = vehicle.catalogGenerationId || vehicle.catalogModelId;
   if (catalogGenId) {
     pushGenerationIdClauses(or, catalogGenId);

@@ -3,6 +3,26 @@
  * Pure helpers — shared by the server form, /cars/go and the category ?car= filter.
  */
 
+import { stripBrandPrefix, vehicleCardModelLabel } from "@/lib/carCatalogDisplay";
+
+/** Merge KIA/Kia (and similar) into one optgroup label. */
+export function canonicalMake(make) {
+  const raw = String(make || "").trim();
+  if (!raw) return "Other";
+  const key = raw.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const MAP = {
+    kia: "KIA",
+    mg: "MG",
+    bmw: "BMW",
+    bys: "BYD",
+    byd: "BYD",
+  };
+  if (MAP[key]) return MAP[key];
+  // Title-case single-word makes; keep multi-word as trimmed.
+  if (raw === raw.toUpperCase() && raw.length <= 4) return raw;
+  return raw.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function yearsLabel(v) {
   if (!v?.yearFrom) return "";
   const now = new Date().getFullYear();
@@ -12,18 +32,11 @@ function yearsLabel(v) {
 
 /** Option label without the make: "Corolla E170–E210 (2014–Present)". */
 export function carOptionLabel(v) {
-  const model = String(v?.model || "").trim();
-  const gen = String(v?.generation || "").trim();
-  // "Civic" + "Civic X" → "Civic X"; "Corolla" + "E140" → "Corolla E140".
-  const name = !gen
-    ? model
-    : gen.toLowerCase().startsWith(model.toLowerCase())
-      ? gen
-      : model.toLowerCase().includes(gen.toLowerCase())
-        ? model
-        : `${model} ${gen}`;
+  const base = vehicleCardModelLabel(v) || String(v?.model || "").trim();
+  const cleaned = stripBrandPrefix(v?.make, base) || base;
+  // Avoid "MG HS MG HS" when generation repeats model.
   const years = yearsLabel(v);
-  return years ? `${name} (${years})` : name || String(v?.displayName || v?.slug || "");
+  return years ? `${cleaned} (${years})` : cleaned || String(v?.displayName || v?.slug || "");
 }
 
 /** [{ make, options: [{ slug, label }] }] sorted by make, then model/year. */
@@ -31,7 +44,7 @@ export function groupVehiclesForSelect(vehicles = []) {
   const byMake = new Map();
   for (const v of vehicles) {
     if (!v?.slug) continue;
-    const make = String(v.make || "Other").trim() || "Other";
+    const make = canonicalMake(v.make);
     if (!byMake.has(make)) byMake.set(make, []);
     byMake.get(make).push(v);
   }
@@ -42,7 +55,8 @@ export function groupVehiclesForSelect(vehicles = []) {
       options: list
         .sort(
           (a, b) =>
-            String(a.model).localeCompare(String(b.model)) || (Number(a.yearFrom) || 0) - (Number(b.yearFrom) || 0)
+            String(a.model).localeCompare(String(b.model)) ||
+            (Number(a.yearFrom) || 0) - (Number(b.yearFrom) || 0)
         )
         .map((v) => ({ slug: v.slug, label: carOptionLabel(v) })),
     }));

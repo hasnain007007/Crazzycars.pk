@@ -134,7 +134,7 @@ const PAGE_SEO_OVERRIDES_BASE = {
   "/cars/toyota-corolla-e170-2014-2026": {
     // Buyers search years + Altis / Grande / GLi, not the E170 chassis code (14 Nov 2026).
     title: "Corolla 2014–2026 Accessories | Altis, Grande, GLi",
-    meta: "Corolla 2015–2026 accessories in Pakistan for Altis, Grande, GLi and X: RS trunk spoiler, Grande carbon steering trim and body kits. COD nationwide.",
+    meta: "Corolla 2014–2026 accessories in Pakistan for Altis, Grande, GLi and X: RS trunk spoiler, Grande carbon steering trim and body kits. COD nationwide.",
   },
   "/cars/toyota-corolla-e140-2009-2014": {
     title: "Corolla 2009–2014 Accessories | Altis, GLi, Body Kit",

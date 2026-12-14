@@ -3,6 +3,7 @@
  * Prefer compatibleVehicles ObjectIds; fall back to Vehicle make/model/year match.
  */
 import Vehicle from "@/lib/models/Vehicle.model";
+import { resolvePrimaryCarSlug } from "@/lib/seo/carTierPolicy";
 export { carLinkForFitmentRow } from "@/lib/seo/carLinkMatch";
 
 function norm(s) {
@@ -20,6 +21,33 @@ function yearsOverlap(aFrom, aTo, bFrom, bTo) {
   const b2 = Number(bTo) || b1;
   if (![a1, a2, b1, b2].every(Number.isFinite)) return true;
   return a1 <= b2 && b1 <= a2;
+}
+
+/** Plain "Corolla" must not match Corolla Axio / Corolla Cross hubs. */
+function isSiblingCorollaHub(slug, displayName, model) {
+  const hay = `${slug || ""} ${displayName || ""} ${model || ""}`.toLowerCase();
+  return /\baxio\b|\bcross\b|\bpasso\b/.test(hay);
+}
+
+function modelMatchesRow(rowModel, v) {
+  const modelN = norm(rowModel);
+  if (!modelN) return false;
+  const vm = norm(v.model);
+  const vd = norm(v.displayName);
+  const slug = String(v.slug || "").toLowerCase();
+  // Exact model / display equality first.
+  if (vm === modelN) return !isSiblingCorollaHub(slug, vd, vm) || /axio|cross/.test(modelN);
+  if (modelN === "corolla" && isSiblingCorollaHub(slug, vd, vm)) return false;
+  if (vd.includes(modelN) && modelN.length >= 4) {
+    // "corolla" inside "corolla axio" — reject siblings for plain Corolla.
+    if (modelN === "corolla" && isSiblingCorollaHub(slug, vd, vm)) return false;
+    return true;
+  }
+  // Avoid modelN.includes(vm) when vm is short ("x") or sibling ("axio" in longer strings).
+  if (vm && modelN.includes(vm) && vm.length >= 4 && !isSiblingCorollaHub(slug, vd, vm)) {
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -42,11 +70,44 @@ export async function resolveProductCarLinks(product) {
     });
   };
 
+  // Prefer the product's mapped primary car hub (fixes Corolla→Axio mis-links).
+  const primary = resolvePrimaryCarSlug(product);
+  if (primary) {
+    const primaryVehicle = await Vehicle.findOne({
+      isActive: { $ne: false },
+      $or: [{ slug: primary }, { catalogModelSlug: primary }],
+    })
+      .select("slug displayName make model yearFrom yearTo")
+      .lean();
+    if (primaryVehicle?.slug) {
+      push(
+        primaryVehicle.slug,
+        primaryVehicle.displayName ||
+          `${primaryVehicle.make || ""} ${primaryVehicle.model || ""}`.trim(),
+        {
+          make: primaryVehicle.make,
+          model: primaryVehicle.model,
+          yearFrom: primaryVehicle.yearFrom,
+          yearTo: primaryVehicle.yearTo,
+        }
+      );
+    } else {
+      push(primary, primary);
+    }
+  }
+
   const linked = Array.isArray(product?.compatibleVehicles)
     ? product.compatibleVehicles
     : [];
+  const productHay = `${product?.slug || ""} ${product?.name || ""}`.toLowerCase();
+  const productIsPlainCorolla =
+    /corolla/.test(productHay) && !/axio|cross|passo/.test(productHay);
+
   for (const v of linked) {
     if (v && typeof v === "object" && v.slug) {
+      if (productIsPlainCorolla && isSiblingCorollaHub(v.slug, v.displayName, v.model)) {
+        continue;
+      }
       push(v.slug, v.displayName || `${v.make || ""} ${v.model || ""}`.trim(), {
         make: v.make,
         model: v.model,
@@ -87,13 +148,10 @@ export async function resolveProductCarLinks(product) {
     const matches = (vehicles || []).filter((v) => {
       if (norm(v.make) !== makeN) return false;
       if (!yearsOverlap(row.yearFrom, row.yearTo, v.yearFrom, v.yearTo)) return false;
-      const vm = norm(v.model);
-      const vd = norm(v.displayName);
-      if (modelN && (vm === modelN || vd.includes(modelN) || modelN.includes(vm))) return true;
-      if (chassisHint && /corolla/i.test(vd) && /e170|e210/i.test(`${vm} ${vd} ${v.slug}`)) {
-        return true;
+      if (chassisHint && /corolla/i.test(norm(v.displayName) + v.slug) && /e170|e210/i.test(`${v.model} ${v.displayName} ${v.slug}`)) {
+        return !isSiblingCorollaHub(v.slug, v.displayName, v.model);
       }
-      return false;
+      return modelMatchesRow(row.model, v);
     });
 
     for (const v of matches) {

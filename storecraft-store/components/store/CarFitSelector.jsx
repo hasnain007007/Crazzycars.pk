@@ -21,11 +21,15 @@ export function CarFitSelector({ vehicles = [], action = "/cars/go", currentCar 
           <option value="">Choose make, model and year…</option>
           {groups.map((g) => (
             <optgroup key={g.make} label={g.make}>
-              {g.options.map((o) => (
-                <option key={o.slug} value={o.slug}>
-                  {g.make} {o.label}
-                </option>
-              ))}
+              {g.options.map((o) => {
+                const label = String(o.label || "");
+                const startsWithMake = label.toLowerCase().startsWith(`${String(g.make).toLowerCase()} `);
+                return (
+                  <option key={o.slug} value={o.slug}>
+                    {startsWithMake ? label : `${g.make} ${label}`}
+                  </option>
+                );
+              })}
             </optgroup>
           ))}
         </select>

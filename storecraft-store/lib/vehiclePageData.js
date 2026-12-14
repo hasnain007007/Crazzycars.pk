@@ -138,6 +138,35 @@ export async function ensureVehicleFromCatalog(make, model) {
   return vehicle;
 }
 
+/**
+ * Task 6 hubs that must resolve even before Car Catalog Mongo is re-seeded.
+ * ensureVehicleFromCatalog still creates the Vehicle doc on first hit.
+ */
+const STATIC_HUB_FALLBACKS = Object.freeze({
+  "suzuki-swift-2010-2021": {
+    make: { name: "Suzuki", slug: "suzuki" },
+    model: {
+      name: "Swift",
+      generation: "2010–2021",
+      yearFrom: 2010,
+      yearTo: 2021,
+      slug: "suzuki-swift-2010-2021",
+      image: "/vehicle-photos/suzuki-swift-2010-2021.webp",
+    },
+  },
+  "honda-fit-gp5-2013-2017": {
+    make: { name: "Honda", slug: "honda" },
+    model: {
+      name: "Fit",
+      generation: "GP5",
+      yearFrom: 2013,
+      yearTo: 2017,
+      slug: "honda-fit-gp5-2013-2017",
+      image: "/vehicle-photos/honda-fit-gp5-2013-2017.webp",
+    },
+  },
+});
+
 async function resolveFromCarCatalogSlug(slug) {
   const want = String(slug || "").trim().toLowerCase();
   if (!want) return null;
@@ -145,12 +174,17 @@ async function resolveFromCarCatalogSlug(slug) {
     isActive: true,
     "models.slug": want,
   }).lean();
-  if (!make) return null;
-  const model = (make.models || []).find(
-    (m) => String(m.slug || "").toLowerCase() === want && m.isActive !== false
-  );
-  if (!model) return null;
-  return ensureVehicleFromCatalog(make, model);
+  if (make) {
+    const model = (make.models || []).find(
+      (m) => String(m.slug || "").toLowerCase() === want && m.isActive !== false
+    );
+    if (model) return ensureVehicleFromCatalog(make, model);
+  }
+  const fallback = STATIC_HUB_FALLBACKS[want];
+  if (fallback) {
+    return ensureVehicleFromCatalog(fallback.make, fallback.model);
+  }
+  return null;
 }
 
 /**

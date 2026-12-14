@@ -1,10 +1,11 @@
 /**
- * Single shared shop / COD / booking-advance block for PDPs (Task 10 / H2).
+ * Single shared shop / COD / booking-advance / returns block for PDPs (Task 9–10).
  * Descriptions must not repeat this paragraph — scrub strips it at serialize time.
  */
 import {
   codBookingAdvanceStatement,
   deliveryFeeOnlyStatement,
+  returnsPolicyCanonical,
 } from "@/lib/storePolicyCopy";
 import { productAllowsCod } from "@/lib/codEligibility";
 
@@ -14,6 +15,7 @@ export function SharedShopFacts({ product }) {
   const cod = allowsCod
     ? codBookingAdvanceStatement()
     : "This item is prepaid at checkout (no Cash on Delivery).";
+  const returns = returnsPolicyCanonical();
 
   return (
     <aside
@@ -33,6 +35,7 @@ export function SharedShopFacts({ product }) {
       <p style={{ margin: 0 }}>
         CrazzyCars.pk ships from Gujranwala across Pakistan. Delivery {delivery} {cod}
       </p>
+      <p style={{ margin: "8px 0 0" }}>{returns}</p>
     </aside>
   );
 }

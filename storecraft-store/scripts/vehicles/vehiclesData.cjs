@@ -301,6 +301,22 @@ const vehicles = [
   {
     make: "Suzuki",
     model: "Swift",
+    generation: "2010–2021",
+    displayName: "Suzuki Swift (2010–2021)",
+    yearFrom: 2010,
+    yearTo: 2021,
+    slug: "suzuki-swift-2010-2021",
+    image: "/vehicle-photos/suzuki-swift-2010-2021.webp",
+    metaTitle: "Suzuki Swift 2010–2021 Accessories in Pakistan | CrazzyCars.pk",
+    metaDescription:
+      "Shop Suzuki Swift 2010-2021 accessories in Pakistan — body kits, splitters, mats and LED upgrades. Cash on Delivery nationwide.",
+    shopifyHandle: "suzuki-swift-2010-2021-accessories",
+    shopifyId: "",
+    sortOrder: 40.5,
+  },
+  {
+    make: "Suzuki",
+    model: "Swift",
     generation: "4th Gen (Z Series)",
     displayName: "Suzuki Swift (2025–Present)",
     yearFrom: 2025,
@@ -313,6 +329,22 @@ const vehicles = [
     shopifyHandle: "suzuki-swift-2025-present-accessories",
     shopifyId: "gid://shopify/Collection/308798849083",
     sortOrder: 41,
+  },
+  {
+    make: "Honda",
+    model: "Fit",
+    generation: "GP5",
+    displayName: "Honda Fit Hybrid GP5 (2013–2017)",
+    yearFrom: 2013,
+    yearTo: 2017,
+    slug: "honda-fit-gp5-2013-2017",
+    image: "/vehicle-photos/honda-fit-gp5-2013-2017.webp",
+    metaTitle: "Honda Fit GP5 2013–2017 Accessories in Pakistan | CrazzyCars.pk",
+    metaDescription:
+      "Shop Honda Fit Hybrid GP5 2013-2017 accessories in Pakistan — body kits, splitters and styling. Cash on Delivery nationwide.",
+    shopifyHandle: "honda-fit-gp5-2013-2017-accessories",
+    shopifyId: "",
+    sortOrder: 25,
   },
 ];
 

@@ -32,6 +32,18 @@ function normalizeVehicleRow(raw) {
   };
 }
 
+/** Drop R3 staff boilerplate from fitment notes (B8 — not only longDescription). */
+function scrubUniversalNoteText(note) {
+  let out = String(note || "").trim();
+  if (!out) return "";
+  out = out.replace(
+    /Universal accessory shown in a fitment visualisation\.\s*Confirm dimensions and mounting suitability before ordering\.?/gi,
+    ""
+  );
+  out = out.replace(/Confirm dimensions and mounting suitability before ordering\.?/gi, "");
+  return out.replace(/\s{2,}/g, " ").trim();
+}
+
 export function normalizeVehicleCompatibility(raw) {
   if (!raw || typeof raw !== "object") {
     return emptyVehicleCompatibility();
@@ -43,10 +55,14 @@ export function normalizeVehicleCompatibility(raw) {
   const categories = Array.isArray(raw.categories)
     ? raw.categories.map((c) => String(c || "").trim().toLowerCase()).filter(Boolean)
     : [];
+  const scrubbed = scrubUniversalNoteText(raw.universalNote);
   return {
     fitmentType,
+    // Only default the note for true universal fit — scrubbed R3 boilerplate
+    // must stay empty on semi-universal / specific (B8).
     universalNote:
-      String(raw.universalNote || "").trim() || "Fits all car makes and models",
+      scrubbed ||
+      (fitmentType === "universal" ? "Fits all car makes and models" : ""),
     vehicles,
     categories,
   };

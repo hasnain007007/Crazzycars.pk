@@ -7,6 +7,11 @@
 /** @type {{ source: string, destination: string, permanent: true }[]} */
 export const VEHICLE_SLUG_REDIRECTS = [
   {
+    source: "/cars/honda-fit-2013-2017",
+    destination: "/cars/honda-fit-gp5-2013-2017",
+    permanent: true,
+  },
+  {
     source: "/cars/changan-oshan-x7-2022-present",
     destination: "/cars/changan-oshanx7-2022-present",
     permanent: true,
