@@ -314,6 +314,7 @@ export function serializeStoreProductDetail(p) {
     id: productDocId(p),
     name: displayProductName(p.name),
     slug: p.slug,
+    primaryCarSlug: String(p.primaryCarSlug || "").trim().toLowerCase(),
     articleNo: p.articleNo || "",
     ean: p.ean || "",
     partNumber: p.partNumber || "",

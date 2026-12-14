@@ -9,7 +9,12 @@ import {
   parentSlugForStyleKey,
   tierForCarSlug,
 } from "../config/carTiers.js";
-import { policyForProduct } from "../lib/seo/carTierPolicy.js";
+import {
+  isWeakTier1Product,
+  policyForProduct,
+  robotsForProduct,
+  shouldDelistFromDiscovery,
+} from "../lib/seo/carTierPolicy.js";
 
 describe("carTiers config", () => {
   it("has exactly one tier per listed slug", () => {
@@ -88,5 +93,34 @@ describe("carTiers config", () => {
     assert.ok(TIER2_CAR_SLUGS.includes("honda-fit-gp5-2013-2017"));
     assert.ok(TIER3_CAR_SLUGS.includes("jaecoo-j7-shsp-premium-2025-present"));
     assert.equal(parentSlugForStyleKey("carbon-look-batman-rear-splitter-pair"), "carbon-look-batman-rear-splitter-pair");
+  });
+
+  it("tier-1 Batman stays indexable with photo + fits; weak without photo", () => {
+    const strong = {
+      slug: "honda-civic-x-2016-2021-carbon-look-batman-front-splitter",
+      primaryCarSlug: "honda-civic-x-2016-2021",
+      media: { images: [{ url: "/media/products/civic-x-main.jpg" }] },
+    };
+    assert.equal(isWeakTier1Product(strong), false);
+    assert.deepEqual(robotsForProduct(strong), { index: true, follow: true });
+
+    const weak = {
+      slug: "honda-civic-x-2016-2021-carbon-look-batman-front-splitter",
+      primaryCarSlug: "honda-civic-x-2016-2021",
+      media: { images: [] },
+      onCarPreviews: [],
+    };
+    assert.equal(isWeakTier1Product(weak), true);
+    assert.deepEqual(robotsForProduct(weak), { index: false, follow: true });
+    assert.equal(shouldDelistFromDiscovery(weak), true);
+  });
+
+  it("tier-2 Batman is noindex and delisted", () => {
+    const t2 = {
+      slug: "kia-sportage-2019-2024-carbon-look-batman-front-splitter",
+      primaryCarSlug: "kia-sportage-2019-2024",
+    };
+    assert.deepEqual(robotsForProduct(t2), { index: false, follow: true });
+    assert.equal(shouldDelistFromDiscovery(t2), true);
   });
 });

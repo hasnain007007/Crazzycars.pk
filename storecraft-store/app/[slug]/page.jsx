@@ -31,7 +31,7 @@ import {
 import { resolveFlatProductFallback } from "@/lib/productFallbackRedirects.mjs";
 import { resolveDeletedFlatSlug } from "@/lib/deletedUrlRedirects.mjs";
 import { resolveTier3RedirectPath } from "@/lib/seo/tier3Redirects.mjs";
-import { shouldDelistFromDiscovery } from "@/lib/seo/carTierPolicy";
+import { robotsForProduct, shouldDelistFromDiscovery } from "@/lib/seo/carTierPolicy";
 import { resolveInactiveProductRedirect } from "@/lib/inactiveProductRedirect";
 import { ogCardVersion } from "@/lib/ogCardUrl";
 import {
@@ -267,7 +267,7 @@ const loadContent = cache(async (slug) => {
     securityHold: { $ne: true },
   })
     .select(
-      "name slug articleNo media pricing inventory inventorySourceProductId status simpleVariations variationCombinations featured newArrival categories variationTypes variationOptions variants shortDescription longDescription features addOns recommendedProducts onCarPreviews customSizing specifications seo metaTitle metaDescription averageRating ratingAverage rating reviewCount totalReviews numReviews isUniversal isBulky advancePercentRequired codEnabled compatibleVehicles compatibleCars vehicleCompatibility sharedFittingInventory"
+      "name slug articleNo media pricing inventory inventorySourceProductId status simpleVariations variationCombinations featured newArrival categories variationTypes variationOptions variants shortDescription longDescription features addOns recommendedProducts onCarPreviews customSizing specifications seo metaTitle metaDescription averageRating ratingAverage rating reviewCount totalReviews numReviews isUniversal isBulky advancePercentRequired codEnabled compatibleVehicles compatibleCars vehicleCompatibility sharedFittingInventory primaryCarSlug"
     )
     .populate("categories", "name slug")
     .populate("compatibleVehicles", "slug displayName make model yearFrom yearTo")
@@ -296,7 +296,7 @@ const loadContent = cache(async (slug) => {
         securityHold: { $ne: true },
       })
         .select(
-          "name slug articleNo media pricing inventory inventorySourceProductId status simpleVariations variationCombinations featured newArrival categories variationTypes variationOptions variants shortDescription longDescription features addOns recommendedProducts onCarPreviews customSizing specifications seo metaTitle metaDescription averageRating ratingAverage rating reviewCount totalReviews numReviews isUniversal isBulky advancePercentRequired codEnabled compatibleVehicles compatibleCars vehicleCompatibility sharedFittingInventory"
+          "name slug articleNo media pricing inventory inventorySourceProductId status simpleVariations variationCombinations featured newArrival categories variationTypes variationOptions variants shortDescription longDescription features addOns recommendedProducts onCarPreviews customSizing specifications seo metaTitle metaDescription averageRating ratingAverage rating reviewCount totalReviews numReviews isUniversal isBulky advancePercentRequired codEnabled compatibleVehicles compatibleCars vehicleCompatibility sharedFittingInventory primaryCarSlug"
         )
         .populate("categories", "name slug")
         .populate("compatibleVehicles", "slug displayName make model yearFrom yearTo")
@@ -454,11 +454,15 @@ export const generateMetadata = withSafeMetadata(async function buildSlugMetadat
     const robotsRaw = String(p.seo?.robots || "").toLowerCase();
     const noPhoto = !productHasRealImage(p);
     const externalCanon = productHasExternalCanonical(p);
+    const tierRobots = robotsForProduct(p);
     const noindex =
       robotsRaw.includes("noindex") ||
       p.seo?.excludeFromSitemap === true ||
       noPhoto ||
-      externalCanon;
+      externalCanon ||
+      tierRobots?.index === false;
+    // Self-canonical always for live PDPs (never point per-car → main).
+    // Tier robots: Batman T1 index/follow; T2 noindex,follow; weak T1 noindex.
     const offerPrice = Number(
       p.pricing?.salePrice > 0 &&
         (!p.pricing?.regularPrice || p.pricing.salePrice < p.pricing.regularPrice)
@@ -478,7 +482,11 @@ export const generateMetadata = withSafeMetadata(async function buildSlugMetadat
       description,
       ...(keywords.length ? { keywords } : {}),
       alternates: pakistanAlternates(canonical),
-      ...(noindex ? { robots: { index: false, follow: true } } : {}),
+      ...(noindex
+        ? { robots: { index: false, follow: true } }
+        : tierRobots?.index === true
+          ? { robots: { index: true, follow: true } }
+          : {}),
       openGraph: {
         title: title,
         description,
