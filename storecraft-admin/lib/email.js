@@ -2,6 +2,9 @@ import nodemailer from "nodemailer";
 import { Resend } from "resend";
 import { formatAdminPrice } from "@/lib/currency";
 import { emailButton, getEmailBrand, wrapEmailLayout } from "@/lib/emailLayout";
+import { parseStaffNotificationEmails } from "@/lib/staffNotificationEmails";
+
+export { parseStaffNotificationEmails } from "@/lib/staffNotificationEmails";
 
 const RESEND_SANDBOX_FROM = "CrazzyCars.pk <onboarding@resend.dev>";
 
@@ -314,12 +317,12 @@ export async function sendAdminOrderNotification(order) {
     if (n.emailOnNewOrder === false) {
       return { success: false, skipped: true, error: "Admin new-order email disabled in Settings" };
     }
-    const adminEmail = String(
-      n.notificationEmail || process.env.ADMIN_EMAIL || process.env.CONTACT_EMAIL || ""
-    )
-      .trim()
-      .toLowerCase();
-    if (!adminEmail.includes("@")) {
+    const adminEmails = parseStaffNotificationEmails(
+      n.notificationEmail,
+      process.env.ADMIN_EMAIL,
+      process.env.CONTACT_EMAIL
+    );
+    if (!adminEmails.length) {
       return { success: false, error: "No admin notification email configured" };
     }
     if (orderHasEmailType(order, "admin_new_order")) {
@@ -359,18 +362,26 @@ export async function sendAdminOrderNotification(order) {
       <ul style="margin:0 0 20px;padding-left:18px;">${itemLines || "<li>No line items</li>"}</ul>
       <div style="text-align:center;">${emailButton(orderUrl, "View Order in Admin", { bg: brand.red })}</div>
     `;
-    const subject = `New Order: ${order.orderNumber || orderId} - ${formatAdminPrice(total)}`;
+    const subject = `CrazzyCars.pk New Order: ${order.orderNumber || orderId} - ${formatAdminPrice(total)}`;
     const html = wrapEmailLayout(inner, {
       storeName,
       eyebrow: "Staff alert · new order",
       preheader: `New order ${order.orderNumber || ""} · ${formatAdminPrice(total)}`,
     });
-    const sent = await sendEmail({ to: adminEmail, subject, html });
+    const toList = adminEmails.join(", ");
+    const sent = await sendEmail({ to: adminEmails, subject, html });
     if (sent?.success && orderId) {
-      await recordEmailSent(orderId, "admin_new_order", subject, adminEmail);
+      await recordEmailSent(orderId, "admin_new_order", subject, toList);
     } else if (!sent?.success && orderId) {
-      console.error("[email] admin_new_order failed:", sent?.error, "order=", order.orderNumber);
-      await recordEmailSent(orderId, "admin_new_order", subject, adminEmail, "failed");
+      console.error(
+        "[email] admin_new_order failed:",
+        sent?.error,
+        "order=",
+        order.orderNumber,
+        "to=",
+        toList
+      );
+      await recordEmailSent(orderId, "admin_new_order", subject, toList, "failed");
     }
     return sent;
   } catch (e) {

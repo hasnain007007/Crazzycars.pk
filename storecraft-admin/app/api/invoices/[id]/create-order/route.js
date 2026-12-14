@@ -11,6 +11,7 @@ import { denyUnlessCapability } from "@/lib/denyCapability";
 import Invoice from "@/lib/models/Invoice.model";
 import Order from "@/lib/models/Order.model";
 import { allocateOrderNumber } from "@/lib/orderNumber";
+import { sendAdminOrderNotification } from "@/lib/email";
 
 const ORDER_PAYMENT_METHODS = new Set([
   "cod",
@@ -212,6 +213,15 @@ export async function POST(request, context) {
       type: "create",
       ip: requestIp(request),
     });
+
+    try {
+      const adminMail = await sendAdminOrderNotification(order);
+      if (!adminMail?.success && !adminMail?.skipped) {
+        console.error("[email] invoice→order staff alert:", adminMail?.error || adminMail);
+      }
+    } catch (e) {
+      console.error("[email] invoice→order staff alert:", e?.message || e);
+    }
 
     return NextResponse.json({
       success: true,

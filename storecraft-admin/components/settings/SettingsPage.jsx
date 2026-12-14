@@ -787,10 +787,14 @@ export function SettingsPage() {
           <Toggle label="Email on low stock" checked={!!n.emailOnLowStock} onChange={(v) => setS({ ...s, notifications: { ...n, emailOnLowStock: v } })} />
           <Toggle label="Email on new review" checked={!!n.emailOnNewReview} onChange={(v) => setS({ ...s, notifications: { ...n, emailOnNewReview: v } })} />
           <Field
-            label="Notification email address"
+            label="Notification email address (comma-separated for multiple inboxes)"
             value={n.notificationEmail || ""}
             onChange={(v) => setS({ ...s, notifications: { ...n, notificationEmail: v } })}
           />
+          <p className="text-xs text-slate-500 -mt-2">
+            New website orders email every address listed here (e.g.{" "}
+            <code className="text-[11px]">ordersatall@gmail.com, info@crazzycars.pk</code>).
+          </p>
           <button type="button" onClick={() => save({ notifications: s.notifications })} className="rounded-lg bg-[var(--a-solid)] px-4 py-2 text-sm font-semibold text-white">
             Save notifications
           </button>

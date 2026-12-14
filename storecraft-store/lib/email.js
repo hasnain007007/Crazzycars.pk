@@ -5,6 +5,9 @@ import Order from "@/lib/models/Order.model";
 import Settings, { SETTINGS_SINGLETON_KEY } from "@/lib/models/Settings.model";
 import { normalizePakistaniPaymentMethods } from "@/lib/pakistaniPaymentMethods";
 import { emailButton, getEmailBrand, wrapEmailLayout } from "@/lib/emailLayout";
+import { parseStaffNotificationEmails } from "@/lib/staffNotificationEmails";
+
+export { parseStaffNotificationEmails } from "@/lib/staffNotificationEmails";
 
 /** Resend sandbox sender — works before a custom domain is verified. */
 export const RESEND_SANDBOX_FROM = "CrazzyCars.pk <onboarding@resend.dev>";
@@ -23,16 +26,17 @@ export function getFromEmail() {
  */
 export function getAdminEmail() {
   // Prefer ADMIN_EMAIL for order/staff alerts; CONTACT_EMAIL is used by the contact form.
-  return (
-    String(process.env.ADMIN_EMAIL || "").trim() ||
-    String(process.env.CONTACT_EMAIL || "").trim() ||
+  const list = parseStaffNotificationEmails(
+    process.env.ADMIN_EMAIL,
+    process.env.CONTACT_EMAIL,
     DEFAULT_ORDER_ADMIN_EMAIL
   );
+  return list[0] || DEFAULT_ORDER_ADMIN_EMAIL;
 }
 
 /**
- * Resolve new-order admin inbox from Settings → env → default.
- * Respects notifications.emailOnNewOrder.
+ * Resolve new-order admin inbox(es) from Settings → env → default.
+ * Supports comma-separated notificationEmail. Respects notifications.emailOnNewOrder.
  */
 export async function resolveAdminOrderEmail() {
   try {
@@ -43,16 +47,21 @@ export async function resolveAdminOrderEmail() {
         .lean()) || (await Settings.findOne({}).select("notifications").lean());
     const n = doc?.notifications || {};
     if (n.emailOnNewOrder === false) {
-      return { enabled: false, email: "" };
+      return { enabled: false, email: "", emails: [] };
     }
-    const fromSettings = String(n.notificationEmail || "").trim().toLowerCase();
-    if (fromSettings && fromSettings.includes("@")) {
-      return { enabled: true, email: fromSettings };
+    const fromSettings = parseStaffNotificationEmails(n.notificationEmail);
+    if (fromSettings.length) {
+      return { enabled: true, email: fromSettings[0], emails: fromSettings };
     }
   } catch (e) {
     console.error("[email] resolveAdminOrderEmail settings:", e?.message || e);
   }
-  return { enabled: true, email: getAdminEmail() };
+  const emails = parseStaffNotificationEmails(
+    process.env.ADMIN_EMAIL,
+    process.env.CONTACT_EMAIL,
+    DEFAULT_ORDER_ADMIN_EMAIL
+  );
+  return { enabled: true, email: emails[0] || "", emails };
 }
 
 /** True if this order already logged a successful email of the given type. */
@@ -275,11 +284,11 @@ function buildAdminOrderItemsRows(order) {
 }
 
 export async function sendAdminOrderNotification(order) {
-  const { enabled, email: adminEmail } = await resolveAdminOrderEmail();
+  const { enabled, emails: adminEmails } = await resolveAdminOrderEmail();
   if (!enabled) {
     return { success: false, skipped: true, error: "Admin new-order email disabled in Settings" };
   }
-  if (!adminEmail) {
+  if (!adminEmails?.length) {
     return { success: false, error: "No admin notification email configured" };
   }
   if (orderHasEmailType(order, "admin_new_order")) {
@@ -384,14 +393,15 @@ export async function sendAdminOrderNotification(order) {
     preheader: `New order ${order.orderNumber || ""} · ${formatPrice(total)}`,
   });
 
-  const subject = `New Order: ${order.orderNumber || order._id} - ${formatPrice(total)}`;
+  const subject = `CrazzyCars.pk New Order: ${order.orderNumber || order._id} - ${formatPrice(total)}`;
+  const toList = adminEmails.join(", ");
   const sent = await sendEmail({
-    to: adminEmail,
+    to: adminEmails,
     subject,
     html,
   });
   if (sent?.success && order?._id) {
-    await recordEmailSent(order._id, "admin_new_order", subject, adminEmail);
+    await recordEmailSent(order._id, "admin_new_order", subject, toList);
   } else if (!sent?.success && order?._id) {
     console.error(
       "[email] admin_new_order send failed:",
@@ -399,9 +409,11 @@ export async function sendAdminOrderNotification(order) {
       "order=",
       order.orderNumber || order._id,
       "to=",
-      adminEmail
+      toList,
+      "messageId=",
+      sent?.messageId || ""
     );
-    await recordEmailSent(order._id, "admin_new_order", subject, adminEmail, "failed");
+    await recordEmailSent(order._id, "admin_new_order", subject, toList, "failed");
   }
   return sent;
 }
