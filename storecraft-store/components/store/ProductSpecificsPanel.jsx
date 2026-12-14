@@ -36,14 +36,20 @@ export function ProductSpecificsPanel({ product, carLinks = [] }) {
             <dd className="m-0">{s.material}</dd>
           </div>
         ) : null}
+        {s.mounting ? (
+          <div className="flex gap-2">
+            <dt className="m-0 w-28 shrink-0 font-semibold text-[#666666]">Mounting</dt>
+            <dd className="m-0">{s.mounting}</dd>
+          </div>
+        ) : null}
         {s.included ? (
           <div className="flex gap-2">
-            <dt className="m-0 w-28 shrink-0 font-semibold text-[#666666]">In the box</dt>
+            <dt className="m-0 w-28 shrink-0 font-semibold text-[#666666]">What is in the box</dt>
             <dd className="m-0">{s.included.slice(0, 400)}</dd>
           </div>
         ) : null}
         {s.specs
-          .filter((row) => !/material|finish|construction/i.test(row.label))
+          .filter((row) => !/material|finish|construction|mounting|box|included/i.test(row.label))
           .slice(0, 5)
           .map((row) => (
             <div key={row.label} className="flex gap-2">

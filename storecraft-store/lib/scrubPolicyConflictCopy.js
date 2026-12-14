@@ -232,6 +232,24 @@ export function scrubStaleProductBoilerplate(html) {
     /A Rs\.?\s*300\s*\/\s*600\s*\/\s*1,?000 booking advance(?![^.]*deducted)[^.]*$/gim,
     `A ${codAdvanceTierSummary()} booking advance is deducted from your COD total.`
   );
+  // R3 import staff copy (Task 4 / B8)
+  out = out.replace(
+    /Universal accessory shown in a fitment visualisation\.\s*Confirm dimensions and mounting suitability before ordering\.?/gi,
+    ""
+  );
+  out = out.replace(/Confirm dimensions and mounting suitability before ordering\.?/gi, "");
+  out = out.replace(
+    /<li>\s*Physical stock source:[\s\S]*?<\/li>/gi,
+    ""
+  );
+  out = out.replace(/\s*\(from physical parent listing\)/gi, "");
+  out = out.replace(
+    /Material \(from physical parent listing\):\s*/gi,
+    "Material: "
+  );
+  out = out.replace(/Listing code\s*CC-R3-[A-Z0-9-]+/gi, "");
+  out = out.replace(/Physical stock SKU\s*CC-[A-Z0-9-]+/gi, "");
+  out = out.replace(/This listing SKU\s*CC-R3-[A-Z0-9-]+/gi, "");
   return out;
 }
 

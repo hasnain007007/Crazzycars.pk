@@ -18,7 +18,7 @@ import mongoose from "mongoose";
 
 const LIVE_DB = "crazzycars_motorsports";
 const FITMENT_NOTE =
-  "Universal accessory shown in a fitment visualisation. Confirm dimensions and mounting suitability before ordering.";
+  "Shown in a fitment visualisation for this generation. Match your year on the vehicle table before ordering.";
 
 const VEHICLE_MAP = {
   "city-2021": {
@@ -423,9 +423,8 @@ function buildLongDescription(draft, parent) {
   bits.push(`<h2>Product and fitment</h2><p>${escapeHtml(FITMENT_NOTE)}</p>`);
   bits.push("<h2>Verified details</h2><ul>");
   if (finish) bits.push(`<li>Pictured finish: ${escapeHtml(finish)}</li>`);
-  if (material) bits.push(`<li>Material (from physical parent listing): ${escapeHtml(material)}</li>`);
+  if (material) bits.push(`<li>Material: ${escapeHtml(material)}</li>`);
   if (pieces) bits.push(`<li>Piece count (kit): ${escapeHtml(String(pieces))}</li>`);
-  bits.push(`<li>Physical stock source: ${escapeHtml(parent.articleNo)} — ${escapeHtml(parent.name)}</li>`);
   bits.push("</ul>");
   bits.push(whyBuyHtml());
   return bits.join("\n");
@@ -453,9 +452,6 @@ function buildSpecs(draft, parent) {
   if (finish) rows.push({ label: "Finish (pictured)", value: finish });
   if (material) rows.push({ label: "Material", value: material });
   if (pieces) rows.push({ label: "Pieces", value: String(pieces) });
-  rows.push({ label: "Fitment note", value: FITMENT_NOTE });
-  rows.push({ label: "Listing code", value: draft.proposed_listing_sku });
-  rows.push({ label: "Physical stock SKU", value: parent.articleNo });
   rows.push({ label: "Condition", value: "New" });
   return rows;
 }

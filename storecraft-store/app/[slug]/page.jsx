@@ -32,6 +32,7 @@ import { resolveFlatProductFallback } from "@/lib/productFallbackRedirects.mjs";
 import { resolveDeletedFlatSlug } from "@/lib/deletedUrlRedirects.mjs";
 import { resolveTier3RedirectPath } from "@/lib/seo/tier3Redirects.mjs";
 import { robotsForProduct, shouldDelistFromDiscovery } from "@/lib/seo/carTierPolicy";
+import { buildPerCarTitleH1 } from "@/lib/seo/perCarTitle";
 import { resolveInactiveProductRedirect } from "@/lib/inactiveProductRedirect";
 import { ogCardVersion } from "@/lib/ogCardUrl";
 import {
@@ -414,15 +415,18 @@ export const generateMetadata = withSafeMetadata(async function buildSlugMetadat
   if (content.type === "product") {
     const p = content.data;
     const slugKey = p.slug || slugStr;
-    const title = buildProductSeoTitle({
-      name: p.name,
-      metaTitle: p.seo?.metaTitle || p.metaTitle,
-      slug: slugKey,
-    });
+    const perCar = buildPerCarTitleH1(p);
+    const title =
+      perCar?.title ||
+      buildProductSeoTitle({
+        name: p.name,
+        metaTitle: p.seo?.metaTitle || p.metaTitle,
+        slug: slugKey,
+      });
     const seoOverride = getPageSeoOverride(`/${slugKey}`);
     const contentOverride = PRODUCT_CONTENT_OVERRIDES[slugKey] || null;
     const displayName =
-      PRODUCT_H1_OVERRIDES[slugKey] || displayProductName(p.name);
+      perCar?.h1 || PRODUCT_H1_OVERRIDES[slugKey] || displayProductName(p.name);
     // S6 override meta wins when present; else product SEO / content.
     const description = productSeoDescription({
       metaDescription: String(p.seo?.metaDescription || p.metaDescription || "").replace(/\bButto\b/g, "Button"),
@@ -577,7 +581,9 @@ function toProductLd(product, reviews = []) {
   const genuine = customerReviewsForSchema(reviews);
   const slugKey = String(product?.slug || "").trim();
   const contentOverride = PRODUCT_CONTENT_OVERRIDES[slugKey] || null;
-  const displayName = PRODUCT_H1_OVERRIDES[slugKey] || displayProductName(product.name);
+  const perCarBody = buildPerCarTitleH1(product);
+  const displayName =
+    perCarBody?.h1 || PRODUCT_H1_OVERRIDES[slugKey] || displayProductName(product.name);
   const descHtml =
     contentOverride?.descriptionHtml ||
     product.descriptionHtml ||
@@ -639,7 +645,10 @@ function toProductLd(product, reviews = []) {
 function toBreadcrumbLd(product) {
   const cat = product.categories?.[0];
   const slugKey = String(product?.slug || "").trim();
-  const crumbName = PRODUCT_H1_OVERRIDES[slugKey] || displayProductName(product.name);
+  const crumbName =
+    buildPerCarTitleH1(product)?.h1 ||
+    PRODUCT_H1_OVERRIDES[slugKey] ||
+    displayProductName(product.name);
   const items = [{ name: "Home", url: "/" }];
   if (cat?.slug) {
     items.push({ name: cat.name, url: `/categories/${cat.slug}` });
@@ -844,6 +853,7 @@ export default async function ProductPage({ params, searchParams }) {
               PRODUCT_CONTENT_OVERRIDES[String(content.data?.slug || "").trim()] || null
             }
             displayName={
+              buildPerCarTitleH1(content.data)?.h1 ||
               PRODUCT_H1_OVERRIDES[String(content.data?.slug || "").trim()] ||
               PRODUCT_NAME_OVERRIDES[String(content.data?.slug || "").trim()] ||
               displayProductName(content.data?.name) ||

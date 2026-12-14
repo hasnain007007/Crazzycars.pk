@@ -3,7 +3,7 @@
  * Does not invent fitment — only renames known code values for display.
  *
  * Exact Fit ← specific | vehicle-specific
- * Compatible With Modification ← semi-universal
+ * Check year & bumper ← semi-universal (was "Compatible With Modification")
  * Universal Fit ← universal
  * Unverified ← unverified | unknown
  */
@@ -12,7 +12,7 @@ export const FITMENT_CUSTOMER_LABELS = Object.freeze({
   universal: "Universal Fit",
   specific: "Exact Fit",
   "vehicle-specific": "Exact Fit",
-  "semi-universal": "Compatible With Modification",
+  "semi-universal": "Check year & bumper",
   unverified: "Unverified",
 });
 

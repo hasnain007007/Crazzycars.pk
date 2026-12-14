@@ -25,16 +25,30 @@ function toCardMediaUrl(url) {
 
 /** Internal ops labels that must not appear on the public PDP. */
 const INTERNAL_NOTE_LABEL_RE =
-  /^(hub|price\s*status|market\s*reference|internal|ops|cost\s*note|supplier|wholesale|margin|sku\s*note)\b/i;
+  /^(hub|price\s*status|market\s*reference|internal|ops|cost\s*note|supplier|wholesale|margin|sku\s*note|listing\s*code|physical\s*stock\s*sku|physical\s*stock\s*source|fitment\s*note)\b/i;
+const INTERNAL_SPEC_VALUE_RE =
+  /confirm dimensions and mounting suitability|from physical parent listing|physical stock source|universal accessory shown in a fitment visualisation/i;
 
 function isInternalNoteLabel(label) {
   return INTERNAL_NOTE_LABEL_RE.test(String(label || "").trim());
 }
 
 function filterPublicSpecRows(rows) {
-  return (Array.isArray(rows) ? rows : []).filter(
-    (s) => s?.label && s?.value != null && String(s.value).trim() && !isInternalNoteLabel(s.label)
-  );
+  return (Array.isArray(rows) ? rows : [])
+    .map((s) => ({
+      ...s,
+      label: String(s?.label || "").trim(),
+      value: String(s?.value ?? "")
+        .replace(/\s*\(from physical parent listing\)\s*/gi, "")
+        .trim(),
+    }))
+    .filter(
+      (s) =>
+        s.label &&
+        s.value &&
+        !isInternalNoteLabel(s.label) &&
+        !INTERNAL_SPEC_VALUE_RE.test(s.value)
+    );
 }
 
 function filterPublicFeatureList(features) {
@@ -66,27 +80,44 @@ function scrubProductHtml(value, allowsCod) {
   return scrubPaymentClaims(scrubStaleProductBoilerplate(fixTruncatedButto(value || "")), allowsCod);
 }
 
-const DEFAULT_IMAGE_VIEWS = ["front", "side", "installed", "pack contents", "detail"];
+/** Position fallbacks — never use bare "detail" / "front" / "illustrative" (SEO B6). */
+const DEFAULT_IMAGE_VIEWS = [
+  "main product view",
+  "side angle",
+  "fitted on car",
+  "pack contents",
+  "close-up",
+];
+const FORBIDDEN_ALT_TOKENS = /\b(detail|front|illustrative)\b/gi;
 const altKey = (t) => displayProductName(t).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+function sanitizeAltView(view) {
+  const raw = String(view || "").trim();
+  if (!raw) return "product view";
+  const cleaned = raw.replace(FORBIDDEN_ALT_TOKENS, "").replace(/\s+/g, " ").trim();
+  if (!cleaned || /^(–|-|—)$/.test(cleaned)) return "product view";
+  return cleaned;
+}
 
 /**
  * Image alt = "{display name} – {view}". View comes from the image's admin label, else
- * front / side / installed / pack contents / detail by position. A custom alt written in
- * admin (anything other than the bare product name) is kept, minus claim words.
- * Forbidden reconstructed/branding alts are replaced via customerFacingAlt (temp belt).
+ * safe position fallbacks. A custom alt written in admin is kept (minus forbidden tokens).
  */
 function mapImagesWithSafeAlt(images, productName = "") {
   const base = displayProductName(productName);
   return (images || []).map((i, idx) => {
     const isMain = !!i?.isMain;
     const storedRaw = customerFacingAlt(String(i?.altText || "").trim(), base, isMain);
-    const stored = displayProductName(storedRaw);
+    let stored = displayProductName(storedRaw);
+    if (stored) stored = stored.replace(FORBIDDEN_ALT_TOKENS, "").replace(/\s+/g, " ").trim();
     const isBareName = !stored || (base && altKey(stored) === altKey(productName));
-    const view = String(i?.label || "").trim() || DEFAULT_IMAGE_VIEWS[idx] || "detail";
+    const view = sanitizeAltView(
+      String(i?.label || "").trim() || DEFAULT_IMAGE_VIEWS[idx] || "product view"
+    );
     return {
       url: absoluteMediaUrl(i?.url),
       isMain,
-      altText: isBareName && base ? `${base} – ${view}` : stored,
+      altText: isBareName && base ? `${base} – ${view}` : stored || `${base} – ${view}`,
     };
   });
 }
@@ -315,6 +346,9 @@ export function serializeStoreProductDetail(p) {
     name: displayProductName(p.name),
     slug: p.slug,
     primaryCarSlug: String(p.primaryCarSlug || "").trim().toLowerCase(),
+    mounting: String(p.mounting || "").trim(),
+    whatsIncluded: String(p.whatsIncluded || p.packageIncludes || "").trim(),
+    packageIncludes: String(p.packageIncludes || p.whatsIncluded || "").trim(),
     articleNo: p.articleNo || "",
     ean: p.ean || "",
     partNumber: p.partNumber || "",

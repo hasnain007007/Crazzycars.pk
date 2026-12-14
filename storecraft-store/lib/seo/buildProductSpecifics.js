@@ -87,15 +87,21 @@ export function buildProductSpecifics(product, carLinks = []) {
   const material =
     specValue(product, ["material", "finish", "construction"]) ||
     "";
+  const mounting =
+    String(product?.mounting || "").trim() ||
+    specValue(product, ["mounting", "fixing method", "install"]);
   const included = String(
     product?.whatsIncluded || product?.packageIncludes || ""
-  ).trim();
+  ).trim() || specValue(product, ["box", "included", "in the box", "contents"]);
+  const HIDDEN =
+    /^(listing code|physical stock sku|physical stock source|fitment note)$/i;
   const specs = (Array.isArray(product?.specifications) ? product.specifications : [])
     .map((row) => ({
       label: String(row?.label || row?.key || "").trim(),
       value: String(row?.value || "").trim(),
     }))
-    .filter((r) => r.label && r.value)
+    .filter((r) => r.label && r.value && !HIDDEN.test(r.label))
+    .filter((r) => !/confirm dimensions|physical parent|physical stock/i.test(r.value))
     .slice(0, 8);
 
   const neighbors = (Array.isArray(carLinks) ? carLinks : [])
@@ -106,9 +112,27 @@ export function buildProductSpecifics(product, carLinks = []) {
     .filter((c) => c.label && c.href)
     .slice(0, 4);
 
+  // Hide clone listing SKUs (CC-R3-…) from the public "This listing" block.
+  const publicSku = /^CC-R3-/i.test(sku) ? "" : sku;
+
   const hasContent = Boolean(
-    sku || fitment.length || material || included || specs.length || neighbors.length
+    publicSku ||
+      fitment.length ||
+      material ||
+      mounting ||
+      included ||
+      specs.length ||
+      neighbors.length
   );
 
-  return { sku, fitment, material, included, specs, neighbors, hasContent };
+  return {
+    sku: publicSku,
+    fitment,
+    material,
+    mounting,
+    included,
+    specs,
+    neighbors,
+    hasContent,
+  };
 }

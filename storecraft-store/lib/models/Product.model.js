@@ -176,6 +176,11 @@ const productSchema = new mongoose.Schema(
     },
     categories: [{ type: mongoose.Schema.Types.ObjectId, ref: "Category" }],
     shortDescription: { type: String, default: "" },
+    /** Customer-facing mounting notes (Task 4). Empty = hidden on PDP. */
+    mounting: { type: String, default: "" },
+    /** "What is in the box" — preferred over burying in long HTML. */
+    whatsIncluded: { type: String, default: "" },
+    packageIncludes: { type: String, default: "" },
     longDescription: { type: String, default: "" },
     pricing: {
       regularPrice: { type: Number, required: true },
