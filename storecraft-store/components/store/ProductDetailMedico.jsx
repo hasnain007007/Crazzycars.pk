@@ -266,6 +266,27 @@ function AccordionSection({ id, title, icon, isOpen, onToggle, children, badge }
   );
 }
 
+function QtyStepper({ qty, setQty, className = "" }) {
+  const button = "flex h-11 w-11 items-center justify-center bg-[#F8F8F8] text-lg text-[#111111] md:w-9";
+  return (
+    <div
+      className={`flex shrink-0 items-center overflow-hidden rounded-md border border-[#E5E5E5] ${className}`}
+      role="group"
+      aria-label="Quantity"
+    >
+      <button type="button" aria-label="One less" className={button} onClick={() => setQty((q) => Math.max(1, q - 1))}>
+        −
+      </button>
+      <span className="flex h-11 w-11 items-center justify-center border-x border-[#E5E5E5] text-[15px] font-bold text-[#111111]">
+        {qty}
+      </span>
+      <button type="button" aria-label="One more" className={button} onClick={() => setQty((q) => q + 1)}>
+        +
+      </button>
+    </div>
+  );
+}
+
 export function ProductDetailMedico({
   product: initialProduct = null,
   relatedProducts = null,
@@ -1467,6 +1488,12 @@ export function ProductDetailMedico({
               </details>
             ) : null}
 
+            {/* Phones: quantity sits in the page; the fixed buy bar holds the price and buttons. */}
+            <div className="pdp-qty-phone items-center gap-3 text-sm text-[#374151]">
+              Quantity
+              <QtyStepper qty={qty} setQty={setQty} />
+            </div>
+
             <div className="pdp-purchase-actions">
             <div
               className="pdp-cta-row"
@@ -1477,69 +1504,11 @@ export function ProductDetailMedico({
                 margin: "12px 0",
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  border: "1px solid #E5E5E5",
-                  borderRadius: 6,
-                  overflow: "hidden",
-                  flexShrink: 0,
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setQty((q) => Math.max(1, q - 1))}
-                  style={{
-                    width: 36,
-                    height: 44,
-                    background: "#F8F8F8",
-                    border: "none",
-                    cursor: "pointer",
-                    fontSize: 18,
-                    color: "#111111",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  -
-                </button>
-                <span
-                  style={{
-                    width: 44,
-                    height: 44,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 15,
-                    fontWeight: 700,
-                    color: "#111111",
-                    borderLeft: "1px solid #E5E5E5",
-                    borderRight: "1px solid #E5E5E5",
-                  }}
-                >
-                  {qty}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setQty((q) => q + 1)}
-                  style={{
-                    width: 36,
-                    height: 44,
-                    background: "#F8F8F8",
-                    border: "none",
-                    cursor: "pointer",
-                    fontSize: 18,
-                    color: "#111111",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  +
-                </button>
-              </div>
+              <QtyStepper qty={qty} setQty={setQty} className="pdp-qty" />
+              <span className="pdp-bar-price" aria-hidden="true">
+                {formatPrice(displayPrice)}
+                {displayHasSale ? <s>{formatPrice(displayRegularPrice)}</s> : null}
+              </span>
 
               <button
                 type="button"
@@ -1673,7 +1642,7 @@ export function ProductDetailMedico({
             >
               <p style={{ margin: 0, fontWeight: 700, color: "#111" }}>Delivery</p>
               <p style={{ margin: "4px 0 0" }}>{lahoreEtaLine}.</p>
-              <p style={{ margin: "4px 0 0" }}>{otherCitiesEtaLine}.</p>
+              <p style={{ margin: "4px 0 0" }}>{String(otherCitiesEtaLine).replace(/\.+$/, "")}.</p>
               <p style={{ margin: "4px 0 0" }}>{deliveryFeeText}.</p>
               <p style={{ margin: "4px 0 0" }}>
                 {productAllowsCod(product) ? "COD booking advance applies." : prepaidDeliveryBoxLine()}

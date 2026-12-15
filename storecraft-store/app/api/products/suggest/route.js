@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { dbConnect } from "@/lib/db";
-import Product from "@/lib/models/Product.model";
 import { effectiveUnitPrice, isSaleCurrentlyActive } from "@/lib/storePricing";
-import { queryProductsSmart } from "@/lib/smartProductSearch";
-import { WEBSITE_SEGMENT_FILTER } from "@/lib/productVisibility";
+import { searchCatalog } from "@/lib/catalogSearchServer";
+import { WEBSITE_PRODUCT_FILTER } from "@/lib/productVisibility";
 
 function lightSerialize(p) {
   const regularPrice = Number(p.pricing?.regularPrice) || 0;
@@ -25,10 +24,10 @@ function lightSerialize(p) {
 }
 
 const SELECT =
-  "name slug media.images pricing.regularPrice pricing.salePrice pricing.saleSchedule tags articleNo compatibleCars.make compatibleCars.model";
+  "name slug media.images pricing.regularPrice pricing.salePrice pricing.saleSchedule";
 
 /**
- * Fast typeahead endpoint — minimal fields, smart phrase + type ranking.
+ * Fast typeahead endpoint — minimal fields, same matching as the shop page.
  * GET /api/products/suggest?q=corolla&limit=8
  */
 export async function GET(request) {
@@ -50,26 +49,19 @@ export async function GET(request) {
 
     await dbConnect();
 
-    const { rows, total, mode } = await queryProductsSmart(
-      Product,
-      { status: "active", ...WEBSITE_SEGMENT_FILTER },
-      q,
-      {
-        limit,
-        skip: 0,
-        select: SELECT,
-        candidateLimit: Math.max(48, limit * 6),
-        countTotal: false,
-      }
-    );
+    const { rows, total, match, correctedQuery } = await searchCatalog(WEBSITE_PRODUCT_FILTER, q, {
+      limit,
+      select: SELECT,
+    });
 
     return NextResponse.json(
       {
         success: true,
         products: rows.map(lightSerialize),
-        total: rows.length < limit ? rows.length : Math.max(total, rows.length + 1),
-        hasMore: rows.length >= limit,
-        mode,
+        total,
+        hasMore: total > rows.length,
+        match,
+        correctedQuery,
       },
       {
         headers: {

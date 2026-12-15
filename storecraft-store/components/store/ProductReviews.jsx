@@ -169,7 +169,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-100">
                   <div className="h-full rounded-full bg-[#D72323] transition-all" style={{ width: `${percentage}%` }} />
                 </div>
-                <span className="w-6 shrink-0 text-xs text-zinc-400">{count}</span>
+                <span className="w-6 shrink-0 text-xs text-zinc-500">{count}</span>
               </div>
             ))}
           </div>
@@ -196,11 +196,11 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     <StarDisplay rating={review.rating} />
                     {review.reviewer?.location ? (
-                      <span className="text-[11px] text-zinc-400">· {review.reviewer.location}</span>
+                      <span className="text-[11px] text-zinc-500">· {review.reviewer.location}</span>
                     ) : null}
                   </div>
                 </div>
-                <span className="shrink-0 text-[11px] text-zinc-400">
+                <span className="shrink-0 text-[11px] text-zinc-500">
                   {review.createdAt
                     ? new Date(review.createdAt).toLocaleDateString("en-GB", {
                         day: "numeric",
@@ -230,7 +230,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
           <button
             type="button"
             onClick={() => setShowAll((p) => !p)}
-            className="rounded-full border-2 border-[#D4AF37] px-8 py-3 text-sm font-bold text-[#D4AF37] transition hover:bg-[#D4AF37] hover:text-white"
+            className="rounded-full border-2 border-[#111111] px-8 py-3 text-sm font-bold text-[#111111] transition hover:bg-[#111111] hover:text-white"
           >
             {showAll ? "Show less" : `Show all ${reviews.length} reviews`}
           </button>
@@ -269,8 +269,8 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
             }}
           >
             <div style={{ fontSize: 40, marginBottom: 12 }}>✍️</div>
-            <h3 style={{ fontSize: 20, fontWeight: 700, color: "#E8E8E8", margin: "0 0 8px" }}>Bought this product?</h3>
-            <p style={{ fontSize: 15, color: "#707070", margin: "0 0 20px", lineHeight: 1.6 }}>
+            <h3 style={{ fontSize: 20, fontWeight: 700, color: "#111111", margin: "0 0 8px" }}>Bought this product?</h3>
+            <p style={{ fontSize: 15, color: "#5C5C5C", margin: "0 0 20px", lineHeight: 1.6 }}>
               Share your experience and help other customers make the right choice. Your honest review matters!
             </p>
             <button
@@ -282,7 +282,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                 gap: 8,
                 padding: "13px 28px",
                 background: "#111111",
-                color: "#E8E8E8",
+                color: "#FFFFFF",
                 border: "none",
                 borderRadius: 50,
                 fontSize: 15,
@@ -294,7 +294,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                 e.currentTarget.style.background = "#B01C1C";
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = "#D4AF37";
+                e.currentTarget.style.background = "#111111";
               }}
             >
               Write a Review
@@ -306,11 +306,10 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
         {showForm ? (
           <div
             style={{
-              background: "#E8E8E8",
-              border: "2px solid #111111",
+              background: "#F8F8F8",
+              border: "1px solid #D4D4D4",
               borderRadius: 20,
-              padding: "32px",
-              boxShadow: "0 8px 32px rgba(0,150,136,0.1)",
+              padding: "clamp(18px, 4vw, 32px)",
             }}
           >
             <div
@@ -320,12 +319,12 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                 alignItems: "center",
                 marginBottom: 28,
                 paddingBottom: 20,
-                borderBottom: "1px solid #1A1A1A",
+                borderBottom: "1px solid #E5E5E5",
               }}
             >
               <div>
-                <h3 style={{ fontSize: 20, fontWeight: 800, color: "#E8E8E8", margin: "0 0 4px" }}>Write Your Review</h3>
-                <p style={{ fontSize: 13, color: "#707070", margin: 0 }}>Your review will be published after a quick check by our team</p>
+                <h3 style={{ fontSize: 20, fontWeight: 800, color: "#111111", margin: "0 0 4px" }}>Write Your Review</h3>
+                <p style={{ fontSize: 13, color: "#5C5C5C", margin: 0 }}>Your review will be published after a quick check by our team</p>
               </div>
               <button
                 type="button"
@@ -334,7 +333,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                   setFormError("");
                 }}
                 style={{
-                  background: "#1A1A1A",
+                  background: "#EDEDED",
                   border: "none",
                   borderRadius: 8,
                   width: 36,
@@ -344,7 +343,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                   justifyContent: "center",
                   cursor: "pointer",
                   fontSize: 18,
-                  color: "#707070",
+                  color: "#5C5C5C",
                 }}
               >
                 ✕
@@ -352,7 +351,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
             </div>
 
             <div style={{ marginBottom: 24 }}>
-              <label style={{ display: "block", fontSize: 14, fontWeight: 600, color: "#B0B0B0", marginBottom: 12 }}>Your Rating *</label>
+              <label style={{ display: "block", fontSize: 14, fontWeight: 600, color: "#333333", marginBottom: 12 }}>Your Rating *</label>
               <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
@@ -411,7 +410,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
               }}
             >
               <div>
-                <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#B0B0B0", marginBottom: 8 }}>Your Name *</label>
+                <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#333333", marginBottom: 8 }}>Your Name *</label>
                 <input
                   type="text"
                   placeholder="e.g. Sarah M."
@@ -420,58 +419,60 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                   style={{
                     width: "100%",
                     padding: "11px 14px",
-                    border: "2px solid rgba(255,255,255,0.08)",
+                    border: "2px solid #D4D4D4",
                     borderRadius: 10,
                     fontSize: 14,
-                    color: "#E8E8E8",
+                    color: "#111111",
+                    background: "#FFFFFF",
                     outline: "none",
                     boxSizing: "border-box",
                     transition: "border-color 0.2s",
                   }}
                   onFocus={(e) => {
-                    e.target.style.borderColor = "#D4AF37";
+                    e.target.style.borderColor = "#111111";
                   }}
                   onBlur={(e) => {
-                    e.target.style.borderColor = "rgba(255,255,255,0.08)";
+                    e.target.style.borderColor = "#D4D4D4";
                   }}
                 />
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#B0B0B0", marginBottom: 8 }}>
+                <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#333333", marginBottom: 8 }}>
                   Email Address
-                  <span style={{ fontSize: 11, color: "#707070", fontWeight: 400, marginLeft: 6 }}>(not published)</span>
+                  <span style={{ fontSize: 11, color: "#5C5C5C", fontWeight: 400, marginLeft: 6 }}>(not published)</span>
                 </label>
                 <input
                   type="email"
-                  placeholder="info@crazzycars.pk"
+                  placeholder="you@example.com"
                   value={formData.email}
                   onChange={(e) => setFormData((f) => ({ ...f, email: e.target.value }))}
                   style={{
                     width: "100%",
                     padding: "11px 14px",
-                    border: "2px solid rgba(255,255,255,0.08)",
+                    border: "2px solid #D4D4D4",
                     borderRadius: 10,
                     fontSize: 14,
-                    color: "#E8E8E8",
+                    color: "#111111",
+                    background: "#FFFFFF",
                     outline: "none",
                     boxSizing: "border-box",
                     transition: "border-color 0.2s",
                   }}
                   onFocus={(e) => {
-                    e.target.style.borderColor = "#D4AF37";
+                    e.target.style.borderColor = "#111111";
                   }}
                   onBlur={(e) => {
-                    e.target.style.borderColor = "rgba(255,255,255,0.08)";
+                    e.target.style.borderColor = "#D4D4D4";
                   }}
                 />
               </div>
             </div>
 
             <div style={{ marginBottom: 16 }}>
-              <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#B0B0B0", marginBottom: 8 }}>
+              <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#333333", marginBottom: 8 }}>
                 Where are you from?
-                <span style={{ fontSize: 11, color: "#707070", fontWeight: 400, marginLeft: 6 }}>(optional)</span>
+                <span style={{ fontSize: 11, color: "#5C5C5C", fontWeight: 400, marginLeft: 6 }}>(optional)</span>
               </label>
               <input
                 type="text"
@@ -481,27 +482,28 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                 style={{
                   width: "100%",
                   padding: "11px 14px",
-                  border: "2px solid rgba(255,255,255,0.08)",
+                  border: "2px solid #D4D4D4",
                   borderRadius: 10,
                   fontSize: 14,
-                  color: "#E8E8E8",
+                  color: "#111111",
+                  background: "#FFFFFF",
                   outline: "none",
                   boxSizing: "border-box",
                   transition: "border-color 0.2s",
                 }}
                 onFocus={(e) => {
-                  e.target.style.borderColor = "#D4AF37";
+                  e.target.style.borderColor = "#111111";
                 }}
                 onBlur={(e) => {
-                  e.target.style.borderColor = "rgba(255,255,255,0.08)";
+                  e.target.style.borderColor = "#D4D4D4";
                 }}
               />
             </div>
 
             <div style={{ marginBottom: 16 }}>
-              <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#B0B0B0", marginBottom: 8 }}>
+              <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#333333", marginBottom: 8 }}>
                 Review Title
-                <span style={{ fontSize: 11, color: "#707070", fontWeight: 400, marginLeft: 6 }}>(optional)</span>
+                <span style={{ fontSize: 11, color: "#5C5C5C", fontWeight: 400, marginLeft: 6 }}>(optional)</span>
               </label>
               <input
                 type="text"
@@ -511,25 +513,26 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                 style={{
                   width: "100%",
                   padding: "11px 14px",
-                  border: "2px solid rgba(255,255,255,0.08)",
+                  border: "2px solid #D4D4D4",
                   borderRadius: 10,
                   fontSize: 14,
-                  color: "#E8E8E8",
+                  color: "#111111",
+                  background: "#FFFFFF",
                   outline: "none",
                   boxSizing: "border-box",
                   transition: "border-color 0.2s",
                 }}
                 onFocus={(e) => {
-                  e.target.style.borderColor = "#D4AF37";
+                  e.target.style.borderColor = "#111111";
                 }}
                 onBlur={(e) => {
-                  e.target.style.borderColor = "rgba(255,255,255,0.08)";
+                  e.target.style.borderColor = "#D4D4D4";
                 }}
               />
             </div>
 
             <div style={{ marginBottom: 20 }}>
-              <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#B0B0B0", marginBottom: 8 }}>Your Review *</label>
+              <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#333333", marginBottom: 8 }}>Your Review *</label>
               <textarea
                 placeholder="Tell others what you think about this product. What did you like? How did it look? Would you recommend it?"
                 value={formData.body}
@@ -538,10 +541,11 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                 style={{
                   width: "100%",
                   padding: "12px 14px",
-                  border: "2px solid rgba(255,255,255,0.08)",
+                  border: "2px solid #D4D4D4",
                   borderRadius: 10,
                   fontSize: 14,
-                  color: "#E8E8E8",
+                  color: "#111111",
+                  background: "#FFFFFF",
                   outline: "none",
                   boxSizing: "border-box",
                   resize: "vertical",
@@ -549,15 +553,15 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                   transition: "border-color 0.2s",
                 }}
                 onFocus={(e) => {
-                  e.target.style.borderColor = "#D4AF37";
+                  e.target.style.borderColor = "#111111";
                 }}
                 onBlur={(e) => {
-                  e.target.style.borderColor = "rgba(255,255,255,0.08)";
+                  e.target.style.borderColor = "#D4D4D4";
                 }}
               />
               <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
-                <span style={{ fontSize: 11, color: "#707070" }}>Minimum 10 characters</span>
-                <span style={{ fontSize: 11, color: formData.body.length >= 10 ? "#D4AF37" : "#707070" }}>
+                <span style={{ fontSize: 11, color: "#5C5C5C" }}>Minimum 10 characters</span>
+                <span style={{ fontSize: 11, color: formData.body.length >= 10 ? "#15803D" : "#707070" }}>
                   {formData.body.length} characters
                 </span>
               </div>
@@ -583,7 +587,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
             ) : null}
 
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-              <p style={{ fontSize: 12, color: "#707070", margin: 0, lineHeight: 1.5, flex: 1 }}>
+              <p style={{ fontSize: 12, color: "#5C5C5C", margin: 0, lineHeight: 1.5, flex: 1 }}>
                 🔒 Your email is never published. Reviews are checked before going live.
               </p>
               <button
@@ -592,8 +596,8 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                 disabled={submitting}
                 style={{
                   padding: "13px 32px",
-                  background: submitting ? "#707070" : "#D4AF37",
-                  color: "#E8E8E8",
+                  background: submitting ? "#707070" : "#111111",
+                  color: "#FFFFFF",
                   border: "none",
                   borderRadius: 50,
                   fontSize: 15,
@@ -606,7 +610,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                   if (!submitting) e.currentTarget.style.background = "#B01C1C";
                 }}
                 onMouseLeave={(e) => {
-                  if (!submitting) e.currentTarget.style.background = "#D4AF37";
+                  if (!submitting) e.currentTarget.style.background = "#111111";
                 }}
               >
                 {submitting ? "⏳ Submitting..." : "Submit Review →"}

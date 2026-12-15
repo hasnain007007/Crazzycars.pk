@@ -86,6 +86,9 @@ export default function MobileBottomNav() {
     return listenDualEvent(WISHLIST_CHANGE_EVENT, LEGACY_WISHLIST_CHANGE_EVENT, read);
   }, []);
 
+  // Checkout is a form: the bar covered its fields and led people out of it.
+  if (pathname === "/checkout") return null;
+
   return (
     <nav
       className="fixed bottom-0 left-0 right-0 z-[8000] flex min-h-14 border-t bg-white md:hidden"

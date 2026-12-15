@@ -91,7 +91,7 @@ export async function GET(request) {
       }
     }
 
-    // Search (`q`) applied in queryProductsWithSearch ($text → regex fallback).
+    // Search (`q`) applied in queryProductsWithSearch (whole words, spelling corrected).
 
     if (carMake || carModel || carGeneration) {
       // Prefer Vehicle ObjectId fitment: compatibleVehicles (+ legacy specific). Universal not auto-included.
@@ -242,17 +242,19 @@ export async function GET(request) {
 
     let rows;
     let total;
+    let searchInfo = {};
     if (q) {
       const result = await queryProductsWithSearch(Product, filter, q, {
         limit,
         skip,
         sortSpec,
         select:
-          "name slug media pricing inventory featured newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo createdAt tags",
+          "name slug media pricing inventory featured newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo createdAt tags codEnabled isBulky advancePercentRequired",
         populate: "categories",
       });
       rows = result.rows;
       total = result.total;
+      searchInfo = { match: result.match, correctedQuery: result.correctedQuery };
     } else {
       [rows, total] = await Promise.all([
         Product.find(filter)
@@ -277,6 +279,7 @@ export async function GET(request) {
         total,
         page,
         totalPages: Math.ceil(total / limit) || 1,
+        ...searchInfo,
       },
       {
         headers: {

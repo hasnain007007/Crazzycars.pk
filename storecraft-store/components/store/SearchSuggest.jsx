@@ -22,6 +22,12 @@ function cacheSet(q, payload) {
   suggestCache.set(q, payload);
 }
 
+/** One line above the hits when they are not exactly what was typed. */
+function suggestNote({ correctedQuery, match }) {
+  if (match === "related") return "No exact match. Closest parts:";
+  return correctedQuery ? `Showing results for “${correctedQuery}”` : "";
+}
+
 function productHref(product) {
   return productPath(product);
 }
@@ -70,6 +76,7 @@ export function SearchSuggest({
   const [loading, setLoading] = useState(false);
   const [hits, setHits] = useState([]);
   const [hasMore, setHasMore] = useState(false);
+  const [note, setNote] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
   const [searchedFor, setSearchedFor] = useState("");
   const [panelBox, setPanelBox] = useState(null);
@@ -177,6 +184,7 @@ export function SearchSuggest({
   const applyPayload = useCallback((q, payload) => {
     setHits(payload.products);
     setHasMore(Boolean(payload.hasMore));
+    setNote(payload.note || "");
     setActiveIndex(-1);
     setSearchedFor(q);
   }, []);
@@ -217,6 +225,7 @@ export function SearchSuggest({
           hasMore:
             Boolean(json.hasMore) ||
             (Number(json.total) || 0) > (json.products?.length || 0),
+          note: suggestNote(json),
         };
         cacheSet(q, payload);
         applyPayload(q, payload);
@@ -353,8 +362,12 @@ export function SearchSuggest({
 
               {showEmpty ? (
                 <p className="px-4 py-3 text-sm text-[#6B7280]">
-                  No products match “{term}”
+                  We don’t have “{term}” on the website right now
                 </p>
+              ) : null}
+
+              {note && displayHits.length > 0 && !awaitingFresh ? (
+                <p className="border-b border-[#F3F4F6] px-4 py-2 text-xs text-[#4B5563]">{note}</p>
               ) : null}
 
               {displayHits.length > 0 ? (

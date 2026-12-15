@@ -16,9 +16,9 @@ export const CRITICAL_CSS = [
   ".store-announcement-bar{min-height:36px;max-height:40px;overflow:hidden}",
   ".store-site-header{min-height:56px;box-sizing:border-box}",
   "@media(min-width:768px){.store-site-header{min-height:72px}}",
-  /* Mobile COD band is two rows — reserve final height before paint */
+  /* Phone COD band is one row — reserve final height before paint */
   ".adv-band{min-height:48px}",
-  "@media(max-width:767px){.adv-band{min-height:88px}}",
+  "@media(max-width:767px){.adv-band{min-height:48px}}",
   /* Must mirror globals.css exactly (inline wins ties): 1200 / 24px, 14px ≤768 (≤480 is !important there). */
   ".store-container{max-width:1200px;margin-left:auto;margin-right:auto;padding-left:24px;padding-right:24px}",
   "@media(max-width:768px){.store-container{padding-left:14px;padding-right:14px}}",
@@ -45,7 +45,10 @@ export const CRITICAL_CSS = [
   ".adv-band__tier small{font-size:11px;font-weight:600;color:#4b5563;white-space:nowrap}",
   ".adv-band__cta{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 18px;border-radius:10px;background:#111;color:#fff;font-size:14px;font-weight:700;text-decoration:none}",
   "@media(max-width:1100px){.adv-band__inner{padding:10px 16px;gap:12px}.adv-band .adv-band__sub{display:none}.adv-band__tier{padding:6px 12px}}",
-  "@media(max-width:767px){.adv-band__inner{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:\"icon title cta\" \"tiers tiers tiers\";gap:6px 10px;padding:6px 12px 8px}.adv-band__icon{grid-area:icon;width:30px;height:30px;border-radius:8px}.adv-band__icon svg{width:17px;height:17px}.adv-band__text{grid-area:title}.adv-band .adv-band__title{font-size:14.5px}.adv-band__tiers{grid-area:tiers;border-radius:8px}.adv-band__tier{flex:1 1 0;padding:4px}.adv-band__tier strong{font-size:14.5px}.adv-band__tier small{font-size:10.5px}.adv-band__cta{grid-area:cta;padding:0 14px;border-radius:999px;background:#fff;color:#b0151a;font-size:12.5px;min-height:34px}}",
+  ".adv-band .adv-band__mini{display:none}",
+  "@media(max-width:767px){.adv-band__inner{gap:10px;min-height:48px;padding:4px 14px}.adv-band__icon,.adv-band__tiers{display:none}.adv-band .adv-band__title{font-size:13.5px}.adv-band .adv-band__mini{display:block;margin:1px 0 0;font-size:12px;line-height:1.3;color:rgba(255,255,255,.92)}.adv-band__cta{min-height:36px;padding:0 12px;border-radius:8px;background:#fff;color:#b0151a;font-size:12.5px}}",
+  /* Phone homepage order + compact category banner (globals.css "Phones: products first") */
+  "@media(max-width:767px){.home-flow{display:flex;flex-direction:column}.home-flow>*{order:3;min-width:0}.home-flow>.home-flow__hero{order:0}.home-flow>.home-flow__car{order:1}.home-flow>.home-flow__deals{order:2}.brand-hero__offer-link{display:none}.cat-hero__brand,.cat-hero__eyebrow,.cat-hero__visual-label,.cat-hero__sub,.cat-hero__visual,.cat-hero__wave{display:none!important}.cat-hero__stage{display:block!important;padding:18px 16px!important}}",
   /* Brand hero (homepage LCP) */
   ".brand-hero{position:relative;overflow:hidden;color:#fff;background:#050505}",
   ".brand-hero__inner{position:relative;max-width:1280px;margin:0 auto;min-height:480px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;padding:36px 24px 0}",
@@ -70,6 +73,7 @@ export const CRITICAL_CSS = [
   "@media(max-width:767px){.brand-hero__inner{display:flex;flex-direction:column;align-items:stretch;text-align:left;min-height:0;padding:16px 16px 0}.brand-hero__copy{display:contents}.brand-hero__visual{order:1;position:relative;right:auto;bottom:auto;width:auto;margin:0 -16px 8px}.brand-hero__kicker{order:2;font-size:11px;margin:0 0 6px}.brand-hero__title{order:3;font-size:clamp(36px,10vw,46px)}.brand-hero__offers{order:4;margin-top:0;gap:8px 12px}.brand-hero__coupon{font-size:12.5px;padding:6px 10px}.brand-hero__coupon strong{font-size:14px}.brand-hero__offer-link{font-size:12.5px}.brand-hero__actions{order:5;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 16px}.brand-hero__btn{min-height:46px;padding:0 10px;font-size:14px}.brand-hero__sub{display:none}.brand-hero__seo-h1{order:0;margin:0 0 8px!important}.brand-hero__road{height:30px}}",
   /* PDP gallery — keep LCP in first viewport; sizes must match final CSS to avoid CLS */
   "[data-pdp-crumb]{min-height:40px;padding:12px 16px;font-size:14px;line-height:1.25;background:#f8f8f8;border-bottom:1px solid #e5e5e5;box-sizing:border-box}",
+  "@media(max-width:767px){[data-pdp-crumb]{min-height:36px!important;padding:9px 16px!important}[data-pdp-crumb]>div{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0}.pdp-purchase-actions{position:fixed;left:0;right:0;bottom:calc(3.5rem + env(safe-area-inset-bottom,0px));z-index:40;background:#fff}}",
   ".product-detail-grid{display:block;width:100%;max-width:1280px;margin:0 auto}",
   /* Match Tailwind -mx-4 w-[calc(100%+2rem)] so full CSS does not widen the gallery (CLS) */
   ".product-images-col{width:100%;max-width:100%;min-width:0;box-sizing:border-box}",

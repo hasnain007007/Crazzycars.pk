@@ -471,17 +471,8 @@ export default async function CategoryPage({ params, searchParams }) {
           clearHref={listingPath}
           title={`Shop ${data.category?.name || "parts"} by your car`}
         />
-        {String(catSlug || "").toLowerCase() === "splitters-side-skirts" ? (
-          <ShopByCarLinkRow
-            cars={(carIndex || []).map((v) => ({
-              slug: v.slug,
-              label: v.displayName || v.label || v.slug,
-            }))}
-            title="Shop splitters by car"
-          />
-        ) : null}
         {priceLine ? (
-          <p className="store-container cat-price-line" style={{ padding: "0 16px", margin: "4px auto 0", color: "#555", fontSize: 14 }}>
+          <p className="store-container cat-range-line" style={{ padding: "0 16px", margin: "4px auto 0", color: "#555", fontSize: 14 }}>
             {priceLine}
           </p>
         ) : null}
@@ -497,6 +488,15 @@ export default async function CategoryPage({ params, searchParams }) {
           emptyMessage="No products found in this category."
           priorityCount={12}
         />
+        {String(catSlug || "").toLowerCase() === "splitters-side-skirts" ? (
+          <ShopByCarLinkRow
+            cars={(carIndex || []).map((v) => ({
+              slug: v.slug,
+              label: v.displayName || v.label || v.slug,
+            }))}
+            title="Shop splitters by car"
+          />
+        ) : null}
         {introRestHtml ? (
           <div
             className="store-container cat-desc cat-desc--html prose prose-neutral max-w-none"

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useStorePayment } from "@/context/StoreSettingsContext";
 import { PREPAID_DISCOUNT_PERCENT } from "@/config/checkout-money";
-import { advancePaymentCopy } from "@/lib/storePolicyCopy";
+import { advancePaymentCopy, codAdvanceAmountsLabel } from "@/lib/storePolicyCopy";
 
 const HIDDEN_ON = ["/checkout", "/advance-payment"];
 
@@ -29,6 +29,8 @@ export function AdvancePayBand({ prepaidPercent = PREPAID_DISCOUNT_PERCENT }) {
         <div className="adv-band__text">
           <p className="adv-band__title">{c.stripTitle}</p>
           <p className="adv-band__sub">{c.stripSub}</p>
+          {/* Phones: one line instead of the three price boxes, which pushed products down the page. */}
+          <p className="adv-band__mini">{codAdvanceAmountsLabel()}, by order value</p>
         </div>
         <div className="adv-band__tiers">
           {c.chips.map((chip) => (

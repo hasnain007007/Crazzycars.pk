@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useStoreSettings } from "@/context/StoreSettingsContext";
 import { whatsappWaMeDigits } from "@/lib/freeDelivery";
 import { STORE_CONTACT } from "@/config/store-policy";
@@ -9,6 +10,8 @@ const ENV_WA = process.env.NEXT_PUBLIC_WHATSAPP?.replace(/[^0-9]/g, "") || "";
 
 export default function WhatsAppButton() {
   const ctx = useStoreSettings();
+  // On phones the bubble sat on the checkout fields; a WhatsApp link is under Place Order there.
+  const hideOnPhone = usePathname() === "/checkout";
   const [config, setConfig] = useState(null);
 
   useEffect(() => {
@@ -54,7 +57,7 @@ export default function WhatsAppButton() {
       rel="noopener noreferrer"
       className={`store-whatsapp-fab fixed z-[9000] flex h-11 w-11 items-center justify-center rounded-full text-white shadow-md transition hover:scale-105 md:bottom-6 md:h-12 md:w-12 ${
         isRight ? "store-whatsapp-fab--right md:right-6" : "store-whatsapp-fab--left md:left-6"
-      }`}
+      }${hideOnPhone ? " max-md:hidden" : ""}`}
       style={{
         background: config.buttonColor,
         /* Sit above mobile tab bar AND primary CTAs (Buy Now / Add to Cart) */

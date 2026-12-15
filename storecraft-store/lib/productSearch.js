@@ -1,7 +1,8 @@
 /**
- * Product catalog search: smart phrase/type ranking with MongoDB $text recall,
- * SKU prefix match, and regex fallback.
+ * Product search for listings: whole-word catalogue search with spelling correction
+ * (catalogSearch.js). If that fails, the older $text search, then a plain regex.
  */
+import { searchCatalog } from "@/lib/catalogSearchServer";
 import { queryProductsSmart } from "@/lib/smartProductSearch";
 
 function escapeRegex(s) {
@@ -30,7 +31,8 @@ export function buildProductRegexOr(q) {
  * @param {object} baseFilter - status + category/etc (no $text / $or search yet)
  * @param {string} q
  * @param {{ limit: number, skip: number, sortSpec: object, select?: string, populate?: string }} opts
- * @returns {Promise<{ rows: object[], total: number, mode: string }>}
+ * @returns {Promise<{ rows: object[], total: number, mode: string, match?: string, correctedQuery?: string }>}
+ *   match "related" = nothing matched every word, these are the closest parts.
  */
 export async function queryProductsWithSearch(Product, baseFilter, q, opts) {
   const term = String(q || "").trim();
@@ -50,6 +52,19 @@ export async function queryProductsWithSearch(Product, baseFilter, q, opts) {
       Product.countDocuments(baseFilter),
     ]);
     return { rows, total, mode: "none" };
+  }
+
+  try {
+    const { rows, total, match, correctedQuery } = await searchCatalog(baseFilter, term, {
+      limit,
+      skip,
+      select,
+      populate,
+      sortSpec: userSortsByField ? sortSpec : null,
+    });
+    return { rows, total, mode: "catalog", match, correctedQuery };
+  } catch (err) {
+    console.error("searchCatalog failed, using $text search:", err?.message || err);
   }
 
   const selectWithSearchFields = (() => {

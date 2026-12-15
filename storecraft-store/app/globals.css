@@ -541,6 +541,12 @@ a {
   transition: color 0.2s ease;
 }
 
+/* `p` and `a` above are unlayered, so they also beat Tailwind's white text classes and left dark
+   text on dark panels (sale page intro, black buttons). Give those classes back their colour. */
+:is(p, a)[class*="text-white"] {
+  color: revert-layer;
+}
+
 /* Header nav — unlayered so it beats `a { color: inherit }` over Tailwind utilities */
 .store-header-nav-link {
   color: #111111 !important;
@@ -6667,8 +6673,8 @@ textarea::placeholder {
 
   .product-thumbs-rail > button,
   .product-thumb-btn {
-    width: 72px !important;
-    height: 72px !important;
+    width: 56px !important;
+    height: 56px !important;
   }
 
   .product-info-col {
@@ -6913,21 +6919,82 @@ textarea::placeholder {
     padding: 24px 0 28px !important;
   }
 
-  /* Product pages: sticky ATC + Buy now + Buy on WhatsApp (~200px) above the tab bar.
-     Lift the WhatsApp bubble over it so it never covers the CTAs. */
+  /* Product pages: one 64px buy bar (price, Add to Cart, Buy now) fixed above the tab bar. It was a
+     ~130px sticky block that covered the product name and price on the first screen. */
   body:has(.pdp-purchase-actions) .store-whatsapp-fab {
-    bottom: calc(3.5rem + 210px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(3.5rem + 76px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
-  /* Stick ATC/Buy Now above MobileBottomNav (h-14 + safe-area) so taps hit CTAs, not nav. */
+  body:has(.pdp-purchase-actions) .store-footer {
+    padding-bottom: 64px;
+  }
+
   .pdp-purchase-actions {
-    position: sticky;
+    position: fixed;
+    left: 0;
+    right: 0;
     bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
     z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
     background: #ffffff;
-    padding: 8px 0 10px;
-    margin: 0 0 4px;
-    box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.06);
+    border-top: 1px solid #e5e7eb;
+  }
+
+  .pdp-purchase-actions .pdp-cta-row {
+    display: contents !important;
+  }
+
+  .pdp-purchase-actions .pdp-qty {
+    display: none !important;
+  }
+
+  .pdp-bar-price {
+    display: flex !important;
+    flex-direction: column;
+    flex: 0 0 auto;
+    min-width: 76px;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .pdp-bar-price s {
+    font-size: 12px;
+    font-weight: 500;
+    color: #6b7280;
+  }
+
+  .pdp-qty-phone {
+    display: flex !important;
+  }
+
+  .pdp-add-btn,
+  .pdp-buy-btn {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 6px !important;
+    box-shadow: none !important;
+  }
+
+  .pdp-add-btn svg {
+    display: none;
+  }
+
+  [data-pdp-crumb] > div {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    padding: 0;
+  }
+
+  [data-pdp-crumb] {
+    min-height: 36px !important;
+    padding: 9px 16px !important;
   }
 
   .pdp-add-btn,
@@ -6941,12 +7008,6 @@ textarea::placeholder {
     margin: 10px 0 !important;
     gap: 10px !important;
   }
-
-  .product-thumb-btn {
-    width: 72px !important;
-    height: 72px !important;
-  }
-
 
   .category-header-img {
     width: 88px !important;
@@ -6982,6 +7043,11 @@ textarea::placeholder {
     font-size: 11px !important;
     letter-spacing: 0.1px !important;
   }
+}
+
+.pdp-bar-price,
+.pdp-qty-phone {
+  display: none;
 }
 
 /* PDP fake live viewers — social proof under availability */
@@ -7292,7 +7358,7 @@ textarea::placeholder {
 @media (max-width: 767px) {
   .cat-desc--lead p {
     display: -webkit-box;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
@@ -7480,17 +7546,13 @@ body:has([data-prepaid-product]) .adv-band { display: none; }
   .adv-band .adv-band__sub { display: none; }
   .adv-band__tier { padding: 6px 12px; }
 }
+.adv-band .adv-band__mini { display: none; }
 @media (max-width: 767px) {
-  .adv-band__inner { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "icon title cta" "tiers tiers tiers"; gap: 6px 10px; padding: 6px 12px 8px; }
-  .adv-band__icon { grid-area: icon; width: 30px; height: 30px; border-radius: 8px; }
-  .adv-band__icon svg { width: 17px; height: 17px; }
-  .adv-band__text { grid-area: title; }
-  .adv-band .adv-band__title { font-size: 14.5px; }
-  .adv-band__tiers { grid-area: tiers; border-radius: 8px; box-shadow: none; }
-  .adv-band__tier { flex: 1 1 0; padding: 4px 4px; }
-  .adv-band__tier strong { font-size: 14.5px; }
-  .adv-band__tier small { font-size: 10.5px; }
-  .adv-band__cta { grid-area: cta; padding: 0 14px; border-radius: 999px; background: #fff; color: #b0151a; font-size: 12.5px; box-shadow: none; }
+  .adv-band__inner { gap: 10px; min-height: 48px; padding: 4px 14px; }
+  .adv-band__icon, .adv-band__tiers { display: none; }
+  .adv-band .adv-band__title { font-size: 13.5px; }
+  .adv-band .adv-band__mini { display: block; margin: 1px 0 0; font-size: 12px; line-height: 1.3; color: rgba(255, 255, 255, 0.92); }
+  .adv-band__cta { min-height: 36px; padding: 0 12px; border-radius: 8px; background: #fff; color: #b0151a; font-size: 12.5px; box-shadow: none; animation: none; }
   .adv-band__cta:hover { background: #fff; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -7507,6 +7569,105 @@ body:has([data-prepaid-product]) .adv-band { display: none; }
 .car-fit-selector__select:focus-visible,
 .car-fit-selector__btn:focus-visible,
 .car-fit-selector__clear:focus-visible { outline: 3px solid #C41E1E; outline-offset: 2px; }
+
+/* Phones: products first. Banners shrink to the heading, the car picker and the sort menu each take
+   one row, and the homepage shows deals right after the car picker. Mirrored in lib/criticalCss.js. */
+@media (max-width: 767px) {
+  .cat-hero__brand,
+  .cat-hero__eyebrow,
+  .cat-hero__visual-label,
+  .cat-hero__sub,
+  .cat-hero__visual,
+  .cat-hero__wave {
+    display: none !important;
+  }
+  .cat-hero {
+    border-radius: 10px;
+  }
+  .cat-hero__stage {
+    display: block;
+    padding: 18px 16px !important;
+  }
+  .cat-breadcrumb {
+    margin: 0 0 6px;
+    gap: 0 8px;
+  }
+  .cat-breadcrumb a {
+    display: inline-flex;
+    align-items: center;
+  }
+  .cat-hero-divider {
+    display: none;
+  }
+  .cat-desc--lead {
+    margin-top: 10px !important;
+  }
+
+  .car-fit-selector {
+    padding: 8px 14px;
+    margin: 0 auto;
+  }
+  .car-fit-selector__row {
+    flex-wrap: nowrap;
+  }
+  .car-fit-selector__select {
+    flex: 1 1 0;
+  }
+  .car-fit-selector__btn {
+    flex: 0 0 auto;
+    padding: 0 14px;
+  }
+  .car-fit-selector__clear {
+    flex: 0 0 auto;
+  }
+
+  .pl-toolbar-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .pl-toolbar-heading,
+  .shop-listing .pl-toolbar-heading {
+    margin: 0;
+  }
+  .pl-toolbar-title,
+  .pl-toolbar-views {
+    display: none;
+  }
+  .pl-toolbar {
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .pl-select {
+    min-height: 40px;
+    font-size: 0.8125rem;
+    padding: 0.45rem 1.75rem 0.45rem 0.75rem;
+  }
+
+  .home-flow {
+    display: flex;
+    flex-direction: column;
+  }
+  .home-flow > * {
+    order: 3;
+    min-width: 0;
+  }
+  .home-flow > .home-flow__hero {
+    order: 0;
+  }
+  .home-flow > .home-flow__car {
+    order: 1;
+  }
+  .home-flow > .home-flow__deals {
+    order: 2;
+  }
+  .brand-hero__offer-link {
+    display: none;
+  }
+}
 
 /* PDP trust strip under Add to Cart */
 .pdp-trust-strip { list-style: none; margin: 4px 0 8px; padding: 10px 12px; display: grid; gap: 6px; border: 1px solid #F0F0F0; border-radius: 10px; background: #FAFAFA; font-size: 13px; color: #333; }
@@ -7610,7 +7771,7 @@ body:has([data-prepaid-product]) .adv-band { display: none; }
 .fp-contact__text { margin: 12px 0 0; font-size: 15.5px; line-height: 1.7; color: #3a3a3a; }
 .fp-contact__text a { color: #c41e1e !important; font-weight: 600; text-decoration: underline !important; }
 .fp-contact__actions { display: flex; flex-direction: column; gap: 12px; }
-.fp-btn-wa { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 20px; border-radius: 14px; background: #25d366; color: #ffffff !important; font-size: 17px; font-weight: 800; box-shadow: 0 12px 28px rgba(37,211,102,.35); transition: transform .15s ease; }
+.fp-btn-wa { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 20px; border-radius: 14px; background: #15803d; color: #ffffff !important; font-size: 17px; font-weight: 800; box-shadow: 0 12px 28px rgba(21,128,61,.28); transition: transform .15s ease; }
 .fp-btn-wa:hover { transform: translateY(-2px); }
 .fp-btn-mail { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 13px 18px; border-radius: 14px; border: 1.5px solid #e5e5e5; background: #ffffff; color: #111111 !important; font-weight: 700; }
 .fp-btn-mail:hover { border-color: #c41e1e; color: #c41e1e !important; }
@@ -8271,7 +8432,7 @@ html[data-lite] .pj-step--now .pj-step__dot {
   flex: 1 1 auto;
 }
 .osp-btn:active { transform: scale(0.97); }
-.osp-btn--wa { background: #25d366; color: #fff !important; }
+.osp-btn--wa { background: #15803d; color: #fff !important; }
 .osp-btn--wa:hover { background: #1fbe5b; }
 .osp-btn--primary { background: #111827; color: #fff !important; }
 .osp-btn--primary:hover { background: #000; }
@@ -8327,7 +8488,7 @@ html[data-lite] .pj-step--now .pj-step__dot {
   min-height: 36px;
   padding: 0 14px;
   border-radius: 999px;
-  background: #25d366;
+  background: #15803d;
   color: #fff !important;
   font-size: 13px;
   font-weight: 700;
@@ -8859,11 +9020,11 @@ html[data-lite="1"] .ccs__shadow {
   border-color: #111;
 }
 .miss__btn--wa {
-  background: #25d366;
+  background: #15803d;
   color: #fff !important;
 }
 .miss__btn--wa:hover {
-  background: #1ebe57;
+  background: #166534;
 }
 .miss__trust {
   list-style: none;

@@ -153,7 +153,7 @@ export async function fetchProductsServer(params = {}) {
       }
     }
 
-    const { rows, total } = await queryProductsWithSearch(Product, filter, q, {
+    const { rows, total, match, correctedQuery } = await queryProductsWithSearch(Product, filter, q, {
       limit,
       skip,
       sortSpec,
@@ -176,6 +176,8 @@ export async function fetchProductsServer(params = {}) {
       page,
       totalPages: Math.ceil(total / limit) || 1,
       query: q,
+      searchMatch: match || "",
+      correctedQuery: correctedQuery || "",
     };
   } catch (e) {
     console.error("fetchProductsServer error:", e);

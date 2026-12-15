@@ -83,17 +83,24 @@ export function HomePage({
   const sectionEnabled = (id) => sectionOrder.find((s) => s.id === id)?.enabled !== false;
 
   return (
-    <div style={{ background: "var(--color-background)" }}>
-      {sectionEnabled("hero") ? <BrandHero prepaidPercent={prepaidPercent} /> : null}
+    // home-flow: on phones CSS moves the car picker and Hot Deals up, right after the banner.
+    <div className="home-flow" style={{ background: "var(--color-background)" }}>
+      {sectionEnabled("hero") ? (
+        <div className="home-flow__hero">
+          <BrandHero prepaidPercent={prepaidPercent} />
+        </div>
+      ) : null}
       <StatsBar
         settings={{ brandStory, stats: homepageSettings?.stats }}
         activeProductCount={activeProductCount}
       />
       {sectionEnabled("shopByCar") && homepageSettings.sections?.showShopByCar !== false ? (
-        <ShopByCar
-          title={homepageSettings.sectionTitles?.shopByCar}
-          initialCatalog={initialCarCatalog}
-        />
+        <div className="home-flow__car">
+          <ShopByCar
+            title={homepageSettings.sectionTitles?.shopByCar}
+            initialCatalog={initialCarCatalog}
+          />
+        </div>
       ) : null}
       <ShopByVehicle initialCatalog={initialCarCatalog} />
       {sectionEnabled("categories") && homepageSettings.sections?.showCategories !== false ? (
@@ -106,7 +113,9 @@ export function HomePage({
       {/* Tree comes from header seed / client fetch — avoid a second full-tree RSC embed. */}
       <CategoryShowcaseRails />
       {sectionEnabled("hotDeals") && homepageSettings.sections?.showHotDeals !== false ? (
-        <HotDeals settings={homepageSettings} initialProducts={initialHotDeals} />
+        <div className="home-flow__deals">
+          <HotDeals settings={homepageSettings} initialProducts={initialHotDeals} />
+        </div>
       ) : null}
       {sectionEnabled("bestSellers") && homepageSettings.sections?.showBestSellers !== false ? (
         <BestSellers initialProducts={initialBestSellers} settings={homepageSettings} />

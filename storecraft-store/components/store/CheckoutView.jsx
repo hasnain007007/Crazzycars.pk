@@ -41,7 +41,7 @@ import { useCustomer } from "@/lib/customerAuth";
 import { PAKISTAN_PROVINCES, STORE_COUNTRY } from "@/lib/constants";
 import { resolveProductContentId, trackInitiateCheckout, getMetaClickIds, newMetaEventId } from "@/lib/metaPixel";
 import { ga4BeginCheckout } from "@/lib/ga4";
-import { ShippingAdvanceBanner } from "@/components/store/ShippingAdvanceBanner";
+import { provinceForCity } from "@/lib/pkCityProvince";
 import { cartHasBulkyItem, cartIsShopPaidFreightOnly } from "@/lib/shippingTier";
 import {
   fetchRecoverCart,
@@ -460,7 +460,7 @@ export function CheckoutView() {
       zip: prev.zip || draft.zip || "",
       country: prev.country || draft.country || STORE_COUNTRY,
     }));
-    if (draft.street2) setShowStreet2(true);
+    if (draft.street2 || draft.zip) setShowStreet2(true);
   }, []);
 
   // Keep abandoned-cart contact + address in sync while filling checkout
@@ -672,7 +672,7 @@ export function CheckoutView() {
           country: STORE_COUNTRY,
           zip: def.zip || def.postcode || "",
         }));
-        if (def.street2 || def.line2) setShowStreet2(true);
+        if (def.street2 || def.line2 || def.zip || def.postcode) setShowStreet2(true);
         if (def._id || def.id) setSelectedAddressId(String(def._id || def.id));
         if (def.phone) {
           setCustomer((f) => ({ ...f, phone: f.phone || def.phone }));
@@ -705,7 +705,7 @@ export function CheckoutView() {
         country: STORE_COUNTRY,
         zip: entry.zip || entry.postcode || "",
       });
-      if (entry.street2 || entry.line2) setShowStreet2(true);
+      if (entry.street2 || entry.line2 || entry.zip || entry.postcode) setShowStreet2(true);
       if (entry.phone) setCustomer((f) => ({ ...f, phone: entry.phone }));
       if (entry.firstName || entry.lastName) {
         setCustomer((f) => {
@@ -840,6 +840,8 @@ export function CheckoutView() {
     paymentMethod === "cod" && productAdvanceDue.mode === "booking" && productAdvanceDue.amount > 0;
   const showProductAdvanceBox =
     paymentMethod === "cod" && productAdvanceDue.mode === "percent" && productAdvanceDue.amount > 0;
+  const advanceBoxShown = showAdvanceMessage || showProductAdvanceBox || showBookingAdvanceBox;
+  const unitCount = items.reduce((n, it) => n + Math.max(1, Number(it.quantity) || 1), 0);
   const advanceMessageBody = formatAdvancePaymentMessage(
     showProductAdvanceBox
       ? `To confirm after placing your order, please pay at least {amount} in advance (${productAdvanceDue.maxPercent}% of eligible items).\n\nSend payment screenshot on WhatsApp: {whatsapp}`
@@ -1209,6 +1211,107 @@ export function CheckoutView() {
     );
   }
 
+  /* Shown twice: folded above the form on phones, beside it on wide screens. */
+  const summaryDetails = (
+    <>
+      <ul className="max-h-48 space-y-1.5 overflow-y-auto text-xs">
+        {items.map((x) => (
+          <li key={lineKey(x)} className="flex justify-between gap-2 text-zinc-700">
+            <span>
+              {x.name} ×{x.quantity}
+              {x.variationLabel ? <span className="block text-xs text-zinc-500">{x.variationLabel}</span> : null}
+              {x.customMeasurements && Object.keys(x.customMeasurements).length ? (
+                <span className="mt-1 block text-xs text-blue-700">
+                  {Object.entries(x.customMeasurements)
+                    .map(([k, v]) => `${k}: ${v}`)
+                    .join(" • ")}
+                </span>
+              ) : null}
+            </span>
+            <span className="price shrink-0 tabular-nums">{formatPrice(x.price * x.quantity, addr.country)}</span>
+          </li>
+        ))}
+      </ul>
+      <input
+        className="w-full rounded-md border border-zinc-200 px-2.5 py-2 text-xs uppercase"
+        placeholder="Coupon code"
+        value={couponCode}
+        onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+      />
+      {couponHint ? <p className="text-[11px] text-zinc-500">{couponHint}</p> : null}
+      {items.length > 0 && paymentMethod === "cod" && freeThreshold > 0 ? (
+        <FreeDeliveryProgress cartTotal={cartTotalAfterDiscount} threshold={freeThreshold} />
+      ) : null}
+      <div className="space-y-1 border-t border-zinc-100 pt-2 text-xs">
+        <div className="flex justify-between">
+          <span>Subtotal</span>
+          <span className="price">{formatPrice(subtotal, addr.country)}</span>
+        </div>
+        {discountPreview > 0 ? (
+          <div className="flex justify-between text-emerald-700">
+            <span>Coupon discount</span>
+            <span className="price">−{formatPrice(discountPreview, addr.country)}</span>
+          </div>
+        ) : null}
+        {advanceDiscount > 0 ? (
+          <div className="flex justify-between text-emerald-700">
+            <span>Advance payment ({advanceDiscountInfo.percent}% off)</span>
+            <span className="price">−{formatPrice(advanceDiscount, addr.country)}</span>
+          </div>
+        ) : null}
+        {showProductAdvanceBox || showBookingAdvanceBox ? (
+          <>
+            <div className="flex justify-between text-amber-800">
+              <span>
+                {showProductAdvanceBox
+                  ? `Advance due now (${productAdvanceDue.maxPercent}%)`
+                  : "Advance due now (booking)"}
+              </span>
+              <span className="price">
+                {formatPrice(effectiveAdvanceAmount, addr.country)}
+              </span>
+            </div>
+            <div className="flex justify-between text-zinc-600">
+              <span>Balance on delivery</span>
+              <span className="price">
+                {formatPrice(
+                  Math.max(0, total - effectiveAdvanceAmount),
+                  addr.country
+                )}
+              </span>
+            </div>
+          </>
+        ) : null}
+        {advanceDiscount > 0 ? (
+          <p style={{ fontSize: 13, color: "#16A34A", margin: "0 0 8px", fontWeight: 500 }}>
+            {advanceDiscountInfo.percent}% off for advance payment
+          </p>
+        ) : null}
+        <div className="flex justify-between border-b border-zinc-100 pb-1.5">
+          <span className="text-zinc-700">Shipping</span>
+          <span className="text-sm font-semibold tabular-nums text-zinc-900">
+            {calculatingShipping ? (
+              <span className="font-normal text-zinc-400">Calculating…</span>
+            ) : shopPaidFreightOnly ? (
+              <span className="font-medium text-zinc-700">Paid at receiving shop</span>
+            ) : (
+              <span className="price">{formatPrice(displayShippingCost)}</span>
+            )}
+          </span>
+        </div>
+        {addr.state && shippingData?.estimatedDays && !calculatingShipping ? (
+          <p className="text-xs text-zinc-500">
+            Estimated delivery: {shippingData.estimatedDays}
+          </p>
+        ) : null}
+        <div className="flex justify-between border-t border-zinc-200 pt-2 text-sm font-bold">
+          <span>Total</span>
+          <span className="price">{formatPrice(total, addr.country)}</span>
+        </div>
+      </div>
+    </>
+  );
+
   const placeOrderLabel = submitting ? "Placing order…" : "Place Order";
 
   return (
@@ -1224,60 +1327,30 @@ export function CheckoutView() {
       <h1 className="text-xl font-bold text-zinc-900 md:text-2xl">Checkout</h1>
       <CheckoutProgressSteps activeStep={activeStep} />
       {showOptionalLoginPrompt ? (
-        <div
-          style={{
-            background: "#F9FAFB",
-            border: "1px solid #E5E7EB",
-            borderRadius: 8,
-            padding: "14px 16px",
-            marginTop: 20,
-            marginBottom: 20,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-            flexWrap: "wrap",
-          }}
-        >
-          <div>
-            <p
-              style={{
-                fontSize: 13,
-                fontWeight: 600,
-                color: "#111111",
-                margin: "0 0 2px",
-              }}
-            >
-              Have an account? Sign in for faster checkout
-            </p>
-            <p
-              style={{
-                fontSize: 11,
-                color: "#6B7280",
-                margin: 0,
-              }}
-            >
-              Your order history and details will be saved
-            </p>
-          </div>
+        <p className="mt-4 mb-0 text-sm text-zinc-600">
+          Have an account?{" "}
           <Link
             href="/account/login?redirect=/checkout"
-            style={{
-              padding: "8px 16px",
-              background: "#111111",
-              color: "#FFFFFF",
-              textDecoration: "none",
-              fontSize: 12,
-              fontWeight: 700,
-              borderRadius: 6,
-              whiteSpace: "nowrap",
-            }}
+            className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2"
+            style={{ color: "#111111" }}
           >
-            Sign In
-          </Link>
-        </div>
+            Sign in
+          </Link>{" "}
+          to fill in your details.
+        </p>
       ) : null}
-      <div className="checkout-grid mt-6 grid gap-6 lg:grid-cols-[3fr_2fr] lg:items-start">
+      {/* Phones: what is in the order and the total, before the form. */}
+      <details className="mt-3 rounded-xl border border-zinc-200 bg-white lg:hidden">
+        <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2 text-sm font-semibold text-zinc-900">
+          <span>
+            Order summary ({unitCount} {unitCount === 1 ? "item" : "items"})
+            <span className="block text-xs font-normal text-zinc-500">See items or add a coupon</span>
+          </span>
+          <span className="price tabular-nums">{formatPrice(total, addr.country)}</span>
+        </summary>
+        <div className="space-y-3 border-t border-zinc-100 p-4">{summaryDetails}</div>
+      </details>
+      <div className="checkout-grid mt-4 grid gap-6 lg:mt-6 lg:grid-cols-[3fr_2fr] lg:items-start">
         <div className="checkout-form-col min-w-0">
           {Object.values(fieldErrors).some(Boolean) ? (
             <div
@@ -1403,49 +1476,24 @@ export function CheckoutView() {
 
           <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div>
-              <label style={CHECKOUT_LABEL}>Email (optional)</label>
-              <input
-                type="text"
-                inputMode="email"
-                autoComplete="email"
-                value={customer.email || ""}
-                onChange={(e) => {
-                  setCustomer((f) => ({ ...f, email: e.target.value }));
-                  if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: "" }));
-                }}
-                placeholder="your@email.com"
-                style={checkoutInputStyle(Boolean(fieldErrors.email))}
-              />
-              {fieldErrors.email ? (
-                <p className="field-error" style={{ fontSize: 11, color: "#dc2626", margin: "4px 0 0" }}>
-                  ⚠ {fieldErrors.email}
-                </p>
-              ) : null}
-            </div>
-            <div>
-              <label style={CHECKOUT_LABEL}>Postal Code (optional)</label>
-              <input
-                placeholder={zipPlaceholder}
-                value={addr.zip}
-                maxLength={5}
-                onChange={(e) => setAddr((s) => ({ ...s, zip: e.target.value.replace(/\D/g, "").slice(0, 5) }))}
-                style={checkoutInputStyle(false)}
-              />
-            </div>
-          </div>
-
-          <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <div>
               <label style={CHECKOUT_LABEL}>
                 City <span style={{ color: "#dc2626" }}>*</span>
               </label>
               <input
                 type="text"
+                autoComplete="address-level2"
                 placeholder="Your city"
                 value={addr.city || ""}
                 onChange={(e) => {
-                  setAddr((s) => ({ ...s, city: e.target.value }));
-                  if (fieldErrors.city) setFieldErrors((prev) => ({ ...prev, city: "" }));
+                  const city = e.target.value;
+                  const known = provinceForCity(city);
+                  // A province we filled in follows the city; one the shopper picked is kept.
+                  setAddr((s) => ({
+                    ...s,
+                    city,
+                    state: known || (s.state && s.state === provinceForCity(s.city) ? "" : s.state),
+                  }));
+                  setFieldErrors((prev) => ({ ...prev, city: "", ...(known ? { province: "" } : {}) }));
                 }}
                 style={checkoutInputStyle(Boolean(fieldErrors.city))}
               />
@@ -1524,34 +1572,65 @@ export function CheckoutView() {
                 textAlign: "left",
               }}
             >
-              + Add address line 2
+              + Add address line 2 or postal code
             </button>
           ) : (
-            <div style={{ marginBottom: 14 }}>
-              <label style={CHECKOUT_LABEL}>Address line 2 (optional)</label>
-              <input
-                type="text"
-                value={addr.street2 || ""}
-                onChange={(e) => setAddr((s) => ({ ...s, street2: e.target.value }))}
-                placeholder="Apartment, landmark"
-                style={checkoutInputStyle(false)}
-              />
+            <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div>
+                <label style={CHECKOUT_LABEL}>Address line 2 (optional)</label>
+                <input
+                  type="text"
+                  value={addr.street2 || ""}
+                  onChange={(e) => setAddr((s) => ({ ...s, street2: e.target.value }))}
+                  placeholder="Apartment, landmark"
+                  style={checkoutInputStyle(false)}
+                />
+              </div>
+              <div>
+                <label style={CHECKOUT_LABEL}>Postal Code (optional)</label>
+                <input
+                  placeholder={zipPlaceholder}
+                  value={addr.zip}
+                  maxLength={5}
+                  onChange={(e) => setAddr((s) => ({ ...s, zip: e.target.value.replace(/\D/g, "").slice(0, 5) }))}
+                  style={checkoutInputStyle(false)}
+                />
+              </div>
             </div>
           )}
 
+          <div className="mb-2.5">
+            <label style={CHECKOUT_LABEL}>Email (optional)</label>
+            <input
+              type="text"
+              inputMode="email"
+              autoComplete="email"
+              value={customer.email || ""}
+              onChange={(e) => {
+                setCustomer((f) => ({ ...f, email: e.target.value }));
+                if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: "" }));
+              }}
+              placeholder="your@email.com"
+              style={checkoutInputStyle(Boolean(fieldErrors.email))}
+            />
+            {fieldErrors.email ? (
+              <p className="field-error" style={{ fontSize: 11, color: "#dc2626", margin: "4px 0 0" }}>
+                ⚠ {fieldErrors.email}
+              </p>
+            ) : null}
+          </div>
+
           <h2 className="mb-2 text-base font-semibold text-zinc-900">Payment</h2>
-          {/* One explanation only: the banner states this cart's delivery fee and the COD booking
-              amount (English + Urdu); the long policy paragraph above it repeated the same thing. */}
-          {cartAllowsCod ? (
-            <ShippingAdvanceBanner hasBulky={cartHasBulky} className="mb-3" />
-          ) : (
+          {/* The booking advance is explained once, under the payment methods, with this order's amounts. */}
+          {cartAllowsCod ? null : (
             <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[13px] font-medium text-amber-950">
-              Prepaid order, delivery across Pakistan. WhatsApp 03284010007 for fitment help.
+              This order is paid in full before we send it.
               {codBlockedNames.length
-                ? ` Not available on COD: ${codBlockedNames.slice(0, 3).join(", ")}${
+                ? ` Cash on Delivery is not available for ${codBlockedNames.slice(0, 3).join(", ")}${
                     codBlockedNames.length > 3 ? ` (+${codBlockedNames.length - 3} more)` : ""
                   }.`
                 : ""}{" "}
+              Not sure it fits? WhatsApp 03284010007 before you pay.{" "}
               <Link href="/cash-on-delivery" className="font-semibold underline underline-offset-2">
                 How payment works
               </Link>
@@ -1629,7 +1708,8 @@ export function CheckoutView() {
                       {m.key === "bankTransfer" ? m.label || "Bank Alfalah" : m.label || m.key}
                       {m.key !== "cod" &&
                       isAdvancePaymentMethod(m.key) &&
-                      shippingRules.advancePaymentDiscountEnabled !== false ? (
+                      shippingRules.advancePaymentDiscountEnabled !== false &&
+                      !cartHasBodyKit ? (
                         <span
                           style={{
                             marginLeft: 8,
@@ -1646,7 +1726,7 @@ export function CheckoutView() {
                             const pct =
                               Number(shippingRules.advancePaymentDiscountPercent) ||
                               PREPAID_DISCOUNT_PERCENT;
-                            const save = Math.round((Number(subtotal) || 0) * pct / 100);
+                            const save = Math.round((Number(cartTotalAfterDiscount) || 0) * pct / 100);
                             return save > 0 ? `${pct}% OFF · Save Rs.${save.toLocaleString("en-PK")}` : `${pct}% OFF`;
                           })()}
                         </span>
@@ -1669,7 +1749,7 @@ export function CheckoutView() {
                       ) : null}
                     </span>
                   </div>
-                  {selected ? (
+                  {selected && !(m.key === "cod" && advanceBoxShown) ? (
                     <ul
                       style={{
                         margin: "0 0 8px 28px",
@@ -1704,85 +1784,60 @@ export function CheckoutView() {
               </p>
             ) : null}
 
-            {showAdvanceMessage || showProductAdvanceBox || showBookingAdvanceBox ? (
+            {advanceBoxShown ? (
               <div
                 style={{
                   marginTop: 10,
                   background: "#FFFBEB",
                   border: "1px solid #FDE68A",
-                  borderLeft: "3px solid #F59E0B",
-                  borderRadius: 6,
-                  padding: "10px 12px",
+                  borderRadius: 8,
+                  padding: "12px 14px",
                 }}
               >
-                <p style={{ margin: "0 0 6px", fontWeight: 700, fontSize: 13, color: "#92400E" }}>
-                  {showProductAdvanceBox
-                    ? `Pay at least ${productAdvanceDue.maxPercent}% advance`
-                    : showBookingAdvanceBox
-                      ? shippingRules.advancePaymentMessageTitle || "Pay booking amount to confirm COD"
-                      : shippingRules.advancePaymentMessageTitle}
+                <p style={{ margin: 0, fontWeight: 700, fontSize: 14, color: "#78350F" }}>
+                  {formatPrice(effectiveAdvanceAmount, addr.country)} advance, then{" "}
+                  {formatPrice(Math.max(0, total - effectiveAdvanceAmount), addr.country)} cash on delivery
                 </p>
-                <p style={{ margin: "0 0 8px", fontSize: 12, color: "#78350F", lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
-                  {advanceMessageBody}
+                <p style={{ margin: "4px 0 0", fontSize: 13, color: "#78350F", lineHeight: 1.5 }}>
+                  Place your order first. The next page shows the account to pay and a button to send the
+                  screenshot on WhatsApp.
                 </p>
-                {(showProductAdvanceBox || showBookingAdvanceBox) && productAdvanceDue.lines.length ? (
-                  <ul style={{ margin: "0 0 8px", paddingLeft: 16, fontSize: 12, color: "#78350F", lineHeight: 1.6 }}>
-                    {productAdvanceDue.lines.map((line) => (
-                      <li key={`${line.name}-${line.percent}`}>
-                        {line.name}: {line.percent}% = {formatPrice(line.amount)}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {advanceAccountLines.length > 0 ? (
-                  <ul style={{ margin: "0 0 8px", paddingLeft: 16, fontSize: 12, color: "#78350F", lineHeight: 1.6 }}>
-                    {advanceAccountLines.map((line) => (
-                      <li key={line.label}>
-                        <strong style={{ color: "#92400E" }}>{line.label}:</strong> {line.value}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                <p style={{ margin: "0 0 4px", fontSize: 12, color: "#78350F", fontWeight: 700 }}>
-                  After paying, send the screenshot on WhatsApp:
+                <p lang="ur" dir="rtl" style={{ margin: "6px 0 0", fontSize: 13, color: "#78350F", lineHeight: 1.8 }}>
+                  پہلے آرڈر کریں، پھر <bdi>{formatPrice(effectiveAdvanceAmount, addr.country)}</bdi> ایڈوانس بھیجیں۔ باقی رقم ڈیلیوری پر۔
                 </p>
-                <a
-                  href={`https://wa.me/${whatsappWaMeDigits(whatsappNumber || storePolicyWhatsApp())}?text=${encodeURIComponent(
-                    "Hi CrazzyCars, I will send my COD booking / advance payment screenshot after placing the order."
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 10,
-                    marginTop: 6,
-                    padding: "10px 14px",
-                    background: "#25D366",
-                    border: "1px solid #128C7E",
-                    borderRadius: 10,
-                    color: "#fff",
-                    textDecoration: "none",
-                    fontWeight: 700,
-                    fontSize: 13,
-                  }}
-                >
-                  <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                    <path
-                      fill="#fff"
-                      d="M16.004 3C9.38 3 4 8.38 4 15.004c0 2.24.63 4.32 1.72 6.1L4 29l8.1-1.7a11.9 11.9 0 0 0 3.9.66C22.62 28 28 22.62 28 15.996 28 9.38 22.62 3 16.004 3Zm0 21.8c-1.22 0-2.4-.24-3.48-.7l-.25-.12-4.8 1 1.02-4.68-.16-.26a9.7 9.7 0 0 1-1.5-5.22c0-5.36 4.36-9.72 9.73-9.72 5.36 0 9.72 4.36 9.72 9.72 0 5.37-4.36 9.73-9.72 9.73Zm5.34-7.28c-.29-.15-1.72-.85-1.99-.94-.27-.1-.46-.15-.66.15-.2.29-.76.94-.93 1.13-.17.2-.34.22-.63.07-.29-.15-1.22-.45-2.32-1.43-.86-.77-1.44-1.72-1.61-2.01-.17-.29-.02-.45.13-.59.13-.13.29-.34.43-.51.15-.17.2-.29.29-.49.1-.2.05-.37-.02-.52-.07-.15-.66-1.59-.9-2.18-.24-.57-.48-.49-.66-.5h-.56c-.2 0-.52.07-.79.37-.27.29-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.72-.7 1.96-1.38.24-.68.24-1.26.17-1.38-.07-.12-.26-.2-.55-.34Z"
-                    />
-                  </svg>
-                  <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.2, textAlign: "left" }}>
-                    <span>Send payment screenshot on WhatsApp</span>
-                    <span style={{ fontWeight: 800 }}>{whatsappDisplay}</span>
-                  </span>
-                </a>
+                <details style={{ marginTop: 8 }}>
+                  <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 600, color: "#78350F", padding: "4px 0" }}>
+                    See the account and rules
+                  </summary>
+                  <div style={{ marginTop: 6 }}>
+                    <p style={{ margin: "0 0 8px", fontSize: 12, color: "#78350F", lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
+                      {advanceMessageBody}
+                    </p>
+                    {(showProductAdvanceBox || showBookingAdvanceBox) && productAdvanceDue.lines.length ? (
+                      <ul style={{ margin: "0 0 8px", paddingLeft: 16, fontSize: 12, color: "#78350F", lineHeight: 1.6 }}>
+                        {productAdvanceDue.lines.map((line) => (
+                          <li key={`${line.name}-${line.percent}`}>
+                            {line.name}: {line.percent}% = {formatPrice(line.amount)}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    {advanceAccountLines.length > 0 ? (
+                      <ul style={{ margin: "0 0 8px", paddingLeft: 16, fontSize: 12, color: "#78350F", lineHeight: 1.6 }}>
+                        {advanceAccountLines.map((line) => (
+                          <li key={line.label}>
+                            <strong style={{ color: "#92400E" }}>{line.label}:</strong> {line.value}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                </details>
               </div>
             ) : null}
           </div>
 
-          {/* Phones: the order summary sits below this button — show what they pay before tapping. */}
+          {/* Phones: what they pay, right above the button. */}
           <div className="mb-2 rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm lg:hidden">
             <div className="flex justify-between font-bold text-zinc-900">
               <span>Total</span>
@@ -1805,108 +1860,27 @@ export function CheckoutView() {
           >
             {placeOrderLabel}
           </button>
-
+          <p className="mt-3 mb-0 text-center text-sm text-zinc-600 lg:hidden">
+            Need help?{" "}
+            <a
+              href={`https://wa.me/${whatsappWaMeDigits(whatsappNumber || storePolicyWhatsApp())}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2"
+              style={{ color: "#047857" }}
+            >
+              WhatsApp {whatsappDisplay}
+            </a>
+          </p>
         </div>
 
-        <div className="checkout-summary-col min-w-0">
+        <div className="checkout-summary-col hidden min-w-0 lg:block">
           <div
             className="space-y-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm lg:sticky"
             style={{ top: 80 }}
           >
             <h2 className="text-sm font-bold text-zinc-900">Order Summary</h2>
-            <ul className="max-h-48 space-y-1.5 overflow-y-auto text-xs">
-              {items.map((x) => (
-                <li key={lineKey(x)} className="flex justify-between gap-2 text-zinc-700">
-                  <span>
-                    {x.name} ×{x.quantity}
-                    {x.variationLabel ? <span className="block text-xs text-zinc-500">{x.variationLabel}</span> : null}
-                    {x.customMeasurements && Object.keys(x.customMeasurements).length ? (
-                      <span className="mt-1 block text-xs text-blue-700">
-                        {Object.entries(x.customMeasurements)
-                          .map(([k, v]) => `${k}: ${v}`)
-                          .join(" • ")}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="price shrink-0 tabular-nums">{formatPrice(x.price * x.quantity, addr.country)}</span>
-                </li>
-              ))}
-            </ul>
-            <input
-              className="w-full rounded-md border border-zinc-200 px-2.5 py-2 text-xs uppercase"
-              placeholder="Coupon code"
-              value={couponCode}
-              onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-            />
-            {couponHint ? <p className="text-[11px] text-zinc-500">{couponHint}</p> : null}
-            {items.length > 0 && paymentMethod === "cod" && freeThreshold > 0 ? (
-              <FreeDeliveryProgress cartTotal={cartTotalAfterDiscount} threshold={freeThreshold} />
-            ) : null}
-            <div className="space-y-1 border-t border-zinc-100 pt-2 text-xs">
-              <div className="flex justify-between">
-                <span>Subtotal</span>
-                <span className="price">{formatPrice(subtotal, addr.country)}</span>
-              </div>
-              <div className="flex justify-between text-emerald-700">
-                <span>Discount</span>
-                <span className="price">−{formatPrice(discountPreview, addr.country)}</span>
-              </div>
-              {advanceDiscount > 0 ? (
-                <div className="flex justify-between text-emerald-700">
-                  <span>Advance payment ({advanceDiscountInfo.percent}% off)</span>
-                  <span className="price">−{formatPrice(advanceDiscount, addr.country)}</span>
-                </div>
-              ) : null}
-              {showProductAdvanceBox || showBookingAdvanceBox ? (
-                <>
-                  <div className="flex justify-between text-amber-800">
-                    <span>
-                      {showProductAdvanceBox
-                        ? `Advance due now (${productAdvanceDue.maxPercent}%)`
-                        : "Advance due now (booking)"}
-                    </span>
-                    <span className="price">
-                      {formatPrice(effectiveAdvanceAmount, addr.country)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-zinc-600">
-                    <span>Balance on delivery</span>
-                    <span className="price">
-                      {formatPrice(
-                        Math.max(0, total - effectiveAdvanceAmount),
-                        addr.country
-                      )}
-                    </span>
-                  </div>
-                </>
-              ) : null}
-              {advanceDiscount > 0 ? (
-                <p style={{ fontSize: 13, color: "#16A34A", margin: "0 0 8px", fontWeight: 500 }}>
-                  {advanceDiscountInfo.percent}% off for advance payment
-                </p>
-              ) : null}
-              <div className="flex justify-between border-b border-zinc-100 pb-1.5">
-                <span className="text-zinc-700">Shipping</span>
-                <span className="text-sm font-semibold tabular-nums text-zinc-900">
-                  {calculatingShipping ? (
-                    <span className="font-normal text-zinc-400">Calculating…</span>
-                  ) : shopPaidFreightOnly ? (
-                    <span className="font-medium text-zinc-700">Paid at receiving shop</span>
-                  ) : (
-                    <span className="price">{formatPrice(displayShippingCost)}</span>
-                  )}
-                </span>
-              </div>
-              {addr.state && shippingData?.estimatedDays && !calculatingShipping ? (
-                <p className="text-xs text-zinc-500">
-                  Estimated delivery: {shippingData.estimatedDays}
-                </p>
-              ) : null}
-              <div className="flex justify-between border-t border-zinc-200 pt-2 text-sm font-bold">
-                <span>Total</span>
-                <span className="price">{formatPrice(total, addr.country)}</span>
-              </div>
-            </div>
+            {summaryDetails}
             <button
               type="button"
               onClick={handleProceedToPayment}

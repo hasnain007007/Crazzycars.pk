@@ -108,18 +108,25 @@ export function CategoryHeroBanner({ category, subcategories, products, brand })
         {bannerSrc ? (
           <div className="cat-hero__visual">
             <div className="cat-hero__visual-frame">
-              <LocalMediaImg
-                src={bannerSrc}
-                master={localMediaPath(rawBanner) || rawBanner}
-                alt={imageAlt}
-                title={imageTitle}
-                width={800}
-                height={600}
-                sizes="(max-width: 768px) 100vw, 40vw"
-                fetchPriority="high"
-                loading="eager"
-                decoding="async"
-              />
+              {/* Phones hide this photo (products show sooner), so they get an empty image, not a download. */}
+              <picture>
+                <source
+                  media="(max-width: 767px)"
+                  srcSet="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
+                />
+                <LocalMediaImg
+                  src={bannerSrc}
+                  master={localMediaPath(rawBanner) || rawBanner}
+                  alt={imageAlt}
+                  title={imageTitle}
+                  width={800}
+                  height={600}
+                  sizes="(max-width: 768px) 100vw, 40vw"
+                  fetchPriority="high"
+                  loading="eager"
+                  decoding="async"
+                />
+              </picture>
             </div>
           </div>
         ) : (

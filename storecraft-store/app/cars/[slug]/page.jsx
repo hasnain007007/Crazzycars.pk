@@ -389,7 +389,7 @@ export default async function VehicleSlugPage({ params, searchParams }) {
                 {vehicle.displayName}
               </p>
               {priceLine ? (
-                <p className="vehicle-hero-price" style={{ margin: "6px 0 0", fontSize: 14, color: "#E5E7EB" }}>
+                <p className="vehicle-hero-range" style={{ margin: "6px 0 0", fontSize: 14, color: "#E5E7EB" }}>
                   {priceLine}
                 </p>
               ) : null}
@@ -558,12 +558,27 @@ export default async function VehicleSlugPage({ params, searchParams }) {
         ) : null}
         <p className="vehicle-mobile-heading__sub">{heroOfferLine}</p>
         {priceLine ? (
-          <p className="vehicle-price-line" style={{ margin: "6px 0 0", fontSize: 13, color: "#555" }}>
+          <p className="vehicle-mobile-heading__range" style={{ margin: "6px 0 0", fontSize: 13, color: "#555" }}>
             {priceLine}
           </p>
         ) : null}
       </div>
 
+      <section id="compatible-products" className="store-container py-8 md:py-10">
+        <ProductListingSection
+          layout="embedded"
+          pathname={`/cars/${vehicle.slug}`}
+          listing={listingForUi}
+          products={products}
+          total={total}
+          totalPages={totalPages}
+          title="Compatible products"
+          categoryName={`${vehicle.displayName} accessories`}
+          emptyMessage="No parts listed for this car yet. Send us your model on WhatsApp and we will check for you."
+        />
+      </section>
+
+      {/* Below the products so shoppers reach them first; same text on the page for search engines. */}
       {introText ? (
         <section
           className="store-container"
@@ -585,20 +600,6 @@ export default async function VehicleSlugPage({ params, searchParams }) {
       ) : null}
 
       <VehicleSplitterLinks items={vehicleSplitterLinks} />
-
-      <section id="compatible-products" className="store-container py-8 md:py-10">
-        <ProductListingSection
-          layout="embedded"
-          pathname={`/cars/${vehicle.slug}`}
-          listing={listingForUi}
-          products={products}
-          total={total}
-          totalPages={totalPages}
-          title="Compatible products"
-          categoryName={`${vehicle.displayName} accessories`}
-          emptyMessage="Products for this car will show once you assign them in admin (compatible vehicles / car catalog). Universal products are not listed here unless you add them to this car."
-        />
-      </section>
 
       <FaqSection
         title={`Frequently asked questions about ${vehicle.displayName}`}

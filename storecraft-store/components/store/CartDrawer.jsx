@@ -63,9 +63,9 @@ export function CartDrawer() {
   const [promoBusy, setPromoBusy] = useState(false);
   const [leadName, setLeadName] = useState("");
   const [leadPhone, setLeadPhone] = useState("");
-  const [leadError, setLeadError] = useState("");
   const codPanelId = useId();
   const hasBulky = cartHasBulkyItem(items);
+  const unitCount = items.reduce((n, it) => n + Math.max(1, Number(it.quantity) || 1), 0);
   const estimatedShipping = items.length > 0 ? shippingFloorPKR(hasBulky) : 0;
   const authCustomerId = String(authCustomer?._id || authCustomer?.id || "").trim();
 
@@ -85,7 +85,6 @@ export function CartDrawer() {
       "";
     if (name) setLeadName((prev) => prev || name);
     if (phone) setLeadPhone((prev) => prev || phone);
-    setLeadError("");
 
     // Push whatever the browser already knows (draft / account) as soon as drawer opens.
     if (!items.length) return;
@@ -177,24 +176,14 @@ export function CartDrawer() {
     };
   }, [leadName, leadPhone, items, authCustomerId, authCustomer]);
 
-  /** Soft-require WhatsApp before checkout so abandoned carts stay recoverable. */
-  function guardCheckout(e) {
+  /** Never stops the shopper: checkout asks for the number anyway. A number typed here is saved
+      first, so an unfinished order can still be followed up. */
+  function goToCheckout() {
     const phone = String(leadPhone || "").trim();
-    if (!phone) {
-      e.preventDefault();
-      setLeadError("Enter your WhatsApp number so we can help if checkout is interrupted.");
-      return false;
-    }
     const parsed = normalizeWhatsAppPhone(phone);
-    if (!parsed.ok) {
-      e.preventDefault();
-      setLeadError(parsed.error || "Enter a valid mobile with country code (e.g. 03XX… or +966 5X…).");
-      return false;
-    }
-    setLeadError("");
     // Force a sync before navigating so the session has contact for admin recovery.
     const name = String(leadName || "").trim();
-    const draft = writeCheckoutDraft({ name, phone: parsed.normalized || phone });
+    const draft = writeCheckoutDraft({ name, phone: (parsed.ok && parsed.normalized) || phone });
     const auth = authCustomerContact(authCustomer);
     syncCartToServer({
       items,
@@ -218,7 +207,6 @@ export function CartDrawer() {
       customerId: authCustomerId || auth?.customerId || undefined,
     });
     setOpen(false);
-    return true;
   }
   const promoDiscount = promo.valid ? Math.min(Number(promo.discount) || 0, Number(subtotal) || 0) : 0;
   const estimatedTotal =
@@ -305,7 +293,7 @@ export function CartDrawer() {
           <h2 className="text-lg font-semibold text-[var(--text)]">
             Your Cart{" "}
             <span className="ml-1 rounded-full bg-black px-2 py-0.5 text-xs text-white">
-              {items.length}
+              {unitCount}
             </span>
           </h2>
           <button
@@ -565,7 +553,7 @@ export function CartDrawer() {
             >
               <div className="space-y-0.5 pb-1.5 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-zinc-600">Subtotal ({items.length} items)</span>
+                  <span className="text-zinc-600">Subtotal ({unitCount} {unitCount === 1 ? "item" : "items"})</span>
                   <span className="price font-semibold text-zinc-900">{formatPrice(subtotal)}</span>
                 </div>
                 {promoDiscount > 0 ? (
@@ -592,44 +580,24 @@ export function CartDrawer() {
                   </p>
                 ) : null}
               </div>
-              <div className="mb-2 space-y-1.5">
-                <p className="m-0 text-[11px] font-medium text-zinc-600">
-                  WhatsApp number required — so we can help if you leave before paying
-                </p>
-                <input
-                  type="text"
-                  value={leadName}
-                  onChange={(e) => setLeadName(e.target.value)}
-                  placeholder="Your name (optional)"
-                  autoComplete="name"
-                  className="h-10 w-full rounded-lg border border-[var(--border)] px-3 text-sm"
-                />
+              <label className="mb-2 block">
+                <span className="mb-1 block text-xs font-medium text-zinc-600">
+                  WhatsApp number (optional), so we can help if you get stuck
+                </span>
                 <input
                   type="tel"
                   value={leadPhone}
-                  onChange={(e) => {
-                    setLeadPhone(e.target.value);
-                    if (leadError) setLeadError("");
-                  }}
-                  placeholder="WhatsApp / phone (03XX… or +966 5X…)"
+                  onChange={(e) => setLeadPhone(e.target.value)}
+                  placeholder="03XX XXXXXXX"
                   autoComplete="tel"
                   inputMode="tel"
-                  required
-                  aria-invalid={Boolean(leadError)}
-                  className={`h-10 w-full rounded-lg border px-3 text-sm ${
-                    leadError ? "border-red-500" : "border-[var(--border)]"
-                  }`}
+                  className="h-10 w-full rounded-lg border border-[var(--border)] px-3 text-sm"
                 />
-                {leadError ? (
-                  <p className="m-0 text-[11px] font-medium text-red-600" role="alert">
-                    {leadError}
-                  </p>
-                ) : null}
-              </div>
+              </label>
               {checkoutUrl ? (
                 <a
                   href={checkoutHref}
-                  onClick={guardCheckout}
+                  onClick={goToCheckout}
                   className="flex h-12 min-h-12 w-full items-center justify-center rounded-xl text-center text-base font-semibold transition hover:opacity-90"
                   style={{ background: "#111111", color: "#FFFFFF" }}
                 >
@@ -638,7 +606,7 @@ export function CartDrawer() {
               ) : (
                 <Link
                   href={checkoutHref}
-                  onClick={guardCheckout}
+                  onClick={goToCheckout}
                   className="flex h-12 min-h-12 w-full items-center justify-center rounded-xl text-center text-base font-semibold transition hover:opacity-90"
                   style={{ background: "#111111", color: "#FFFFFF" }}
                 >

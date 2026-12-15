@@ -42,7 +42,7 @@ export const generateMetadata = withSafeMetadata(async function shopMetadata({ s
 
 export default async function ShopPage({ searchParams }) {
   const listing = parseListingSearchParams(await searchParams);
-  const [{ products, total, totalPages }, carIndex] = await Promise.all([
+  const [{ products, total, totalPages, searchMatch, correctedQuery }, carIndex] = await Promise.all([
     fetchProductsServer({ listing }),
     (async () => {
       await dbConnect();
@@ -79,15 +79,20 @@ export default async function ShopPage({ searchParams }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(collectionLd) }}
       />
-      <div style={{ paddingTop: 16 }}>
-        <CarFitSelector vehicles={carIndex} action="/cars/go" />
-      </div>
+      {/* Someone who searched wants the results first; the car picker stays on the open shop page. */}
+      {listing.q ? null : (
+        <div style={{ paddingTop: 16 }}>
+          <CarFitSelector vehicles={carIndex} action="/cars/go" />
+        </div>
+      )}
       <ShopListingLayout
         pathname="/shop"
         listing={listing}
         products={products}
         total={total}
         totalPages={totalPages}
+        searchMatch={searchMatch}
+        correctedQuery={correctedQuery}
       />
     </div>
   );
