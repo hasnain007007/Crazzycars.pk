@@ -15,6 +15,7 @@ import {
   localMediaPath,
   localMediaSrcSet,
 } from "@/lib/cloudinaryImage";
+import { compareHomeMakes, orderHomeCars } from "@/lib/homeCarOrder";
 import { VehicleImageFallback } from "@/components/store/VehicleImageFallback";
 
 function yearLabel(v) {
@@ -218,7 +219,7 @@ function mapCatalogToItems(data) {
  * Compact vehicle browser — circular photos + single-line make chips + auto-scroll.
  */
 export default function ShopByVehicle({ initialCatalog = null }) {
-  const seeded = mapCatalogToItems(initialCatalog);
+  const seeded = orderHomeCars(mapCatalogToItems(initialCatalog));
   const [items, setItems] = useState(seeded);
   const [loading, setLoading] = useState(!seeded.length);
   const [activeMake, setActiveMake] = useState("");
@@ -226,7 +227,7 @@ export default function ShopByVehicle({ initialCatalog = null }) {
   const pausedRef = useRef(false);
 
   useEffect(() => {
-    const fromProps = mapCatalogToItems(initialCatalog);
+    const fromProps = orderHomeCars(mapCatalogToItems(initialCatalog));
     if (fromProps.length) {
       seedCarCatalogClient(initialCatalog);
       setItems(fromProps);
@@ -237,7 +238,7 @@ export default function ShopByVehicle({ initialCatalog = null }) {
     fetchCarCatalogClient()
       .then((data) => {
         if (cancelled) return;
-        setItems(mapCatalogToItems(data));
+        setItems(orderHomeCars(mapCatalogToItems(data)));
       })
       .catch(() => {
         if (!cancelled) setItems([]);
@@ -257,7 +258,7 @@ export default function ShopByVehicle({ initialCatalog = null }) {
       if (!map.has(make)) map.set(make, []);
       map.get(make).push(v);
     }
-    return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    return [...map.entries()].sort((a, b) => compareHomeMakes(a[0], b[0]));
   }, [items]);
 
   const visible = useMemo(() => {
