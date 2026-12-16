@@ -859,7 +859,9 @@ export function ProductDetailMedico({
       name: product.name,
       image:
         comboImage ||
-        (selectedItem?.type === "image" ? selectedItem.url : images[0]?.url || ""),
+        (galleryItems[selectedIndex]?.type === "image"
+          ? galleryItems[selectedIndex].url
+          : images[0]?.url || ""),
       unitPrice: finalUnitPrice,
       price: finalUnitPrice,
       quantity: qty,
