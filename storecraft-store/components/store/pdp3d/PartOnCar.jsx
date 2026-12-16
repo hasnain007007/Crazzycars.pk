@@ -46,7 +46,7 @@ export default function PartOnCar({ product }) {
       </div>
       <div ref={stageRef} className="ponc__stage" data-status={status}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/hero/part-${spot.id}.webp`} alt={`3D show car turned to the ${spot.place.toLowerCase()}`} width={960} height={600} loading="lazy" decoding="async" className="ponc__still" draggable={false} />
+        <img src={`/hero/civic-part-${spot.id}.webp`} alt={`Civic X in 3D, turned to the ${spot.place.toLowerCase()}`} width={960} height={600} loading="lazy" decoding="async" className="ponc__still" draggable={false} />
         <canvas ref={canvasRef} className="ponc__canvas" aria-hidden />
         {status === "idle" || status === "loading" ? (
           <button type="button" className="ponc__go" onClick={load} disabled={status === "loading"}>
@@ -83,10 +83,10 @@ export default function PartOnCar({ product }) {
         </div>
       ) : null}
       <p className="ponc__note">
-        A show car, only to point out the place. Your part is made for the car named in the title and looks like the photos.
+        We show a Civic X only to point out the place. Your part is made for the car named in the title and looks like the photos.
         <span>
           {" "}
-          3D car based on “Car Concept” by Eric Chadwick, Darmstadt Graphics Group,{" "}
+          3D car based on “Honda civic” by Aldios,{" "}
           <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener nofollow license" target="_blank">
             CC BY 4.0
           </a>

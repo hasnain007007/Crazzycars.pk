@@ -6,11 +6,13 @@ import { cardImageUrl } from "@/lib/cloudinaryImage";
 
 // Dates print in Pakistan time on server and browser alike, so hydration text matches.
 const TZ = "Asia/Karachi";
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function getDayMonth(value) {
   const d = new Date(value || Date.now());
   const day = d.toLocaleDateString("en-GB", { day: "2-digit", timeZone: TZ });
-  const month = d.toLocaleDateString("en-GB", { month: "short", timeZone: TZ });
+  // Own month names: browsers disagree ("Sep" / "Sept"), and then the page does not match the server's.
+  const month = MONTHS[Number(d.toLocaleDateString("en-GB", { month: "numeric", timeZone: TZ })) - 1];
   return { day, month };
 }
 

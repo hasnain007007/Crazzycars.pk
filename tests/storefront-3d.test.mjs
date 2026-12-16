@@ -41,11 +41,11 @@ test("products with no single place on a car get no 3D section", () => {
 });
 
 test("every place has its still picture and category links are category pages", () => {
-  for (const s of ALL_SPOTS) assert.ok(existsSync(new URL(`public/hero/part-${s.id}.webp`, store)), s.id);
+  for (const s of ALL_SPOTS) assert.ok(existsSync(new URL(`public/hero/civic-part-${s.id}.webp`, store)), s.id);
   for (const id of Object.values(CATEGORY_SPOTS)) assert.ok(ALL_SPOTS.some((s) => s.id === id), id);
   for (const p of CAR_PARTS) assert.match(p.href, /^\/categories\/[a-z0-9-]+$/);
-  for (const f of ["showcar-phone.webp", "showcar-wide.webp"]) assert.ok(statSync(new URL(`public/hero/${f}`, store)).size < 60_000, f);
-  assert.ok(statSync(new URL("public/3d/showcar.glb", store)).size < 700_000, "keep the car light");
+  for (const f of ["civic-x-phone.webp", "civic-x-wide.webp"]) assert.ok(statSync(new URL(`public/hero/${f}`, store)).size < 60_000, f);
+  assert.ok(statSync(new URL("public/3d/civic.glb", store)).size < 800_000, "keep the car light");
 });
 
 test("three.js never joins the first page load", () => {
@@ -56,7 +56,7 @@ test("three.js never joins the first page load", () => {
 
 test("the car's licence credit is on every page that shows it", () => {
   for (const f of ["components/home/BrandHero.jsx", "components/store/pdp3d/PartOnCar.jsx", "components/store/CategoryHeroBanner.jsx"]) {
-    assert.match(read(f), /Car Concept/, f);
+    assert.match(read(f), /Honda civic”[^]{0,220}Aldios/, f);
     assert.match(read(f), /creativecommons\.org\/licenses\/by\/4\.0/, f);
   }
 });

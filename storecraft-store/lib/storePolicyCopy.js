@@ -56,7 +56,7 @@ export function deliveryEtaForCity(city) {
 }
 
 export function deliveryEtaSummary() {
-  return `${lahoreEtaStatement()}. ${nonLahoreEtaStatement()}.`;
+  return `${lahoreEtaStatement()}. ${nonLahoreEtaStatement()}`;
 }
 
 /** Delivery fee only — no COD wording (safe on prepaid / body-kit pages). */

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CAR_GLOWS, CAR_PAINTS, CAR_PARTS } from "@/lib/car3d/parts";
 import { useShowcar } from "@/components/store/car3d/useShowcar";
@@ -83,10 +84,10 @@ export default function HeroStage() {
     <div className="h3d" data-status={status} data-focus={part || undefined}>
       <div ref={stageRef} className="h3d__stage" onPointerDown={() => setHint(false)}>
         <picture>
-          <source media="(min-width: 1024px)" srcSet="/hero/showcar-wide.webp" />
+          <source media="(min-width: 1024px)" srcSet="/hero/civic-x-wide.webp" />
           <img
-            src="/hero/showcar-phone.webp"
-            alt="White sports car with LED underglow in a dark studio, the CrazzyCars.pk 3D show car"
+            src="/hero/civic-x-phone.webp"
+            alt="White Civic X with LED underglow and CRAZZYCARS number plate in a dark studio"
             width={1040}
             height={720}
             fetchPriority="high"
@@ -117,6 +118,9 @@ export default function HeroStage() {
             ))
           : null}
         {ready && hint ? <p className="h3d__hint">Drag to turn the car</p> : null}
+        <Link href="/cars/honda-civic-x-2016-2021" prefetch={false} className="h3d__model">
+          Honda Civic X <span>See its parts →</span>
+        </Link>
         {current ? (
           <div className="h3d-card" role="status">
             <a href={current.href} className="h3d-card__go">

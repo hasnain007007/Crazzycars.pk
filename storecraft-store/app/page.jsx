@@ -123,14 +123,14 @@ export default async function Page() {
       <link
         rel="preload"
         as="image"
-        href="/hero/showcar-phone.webp"
+        href="/hero/civic-x-phone.webp"
         media="(max-width: 1023px)"
         fetchPriority="high"
       />
       <link
         rel="preload"
         as="image"
-        href="/hero/showcar-wide.webp"
+        href="/hero/civic-x-wide.webp"
         media="(min-width: 1024px)"
         fetchPriority="high"
       />

@@ -3,21 +3,23 @@
  * Plain three.js, no React. Loaded only in the browser and only when the page decides to
  * (components/store/car3d/useShowcar.js), so it never costs the first paint anything.
  *
- * Car model: "Car Concept" by Eric Chadwick, (c) 2024 Darmstadt Graphics Group GmbH, CC BY 4.0,
- * modified (logos and textures removed, simplified). Credit is shown next to the car.
+ * Car model: a tenth-generation Civic sedan, the car most of our customers drive or dream of.
+ * "Honda civic" by Aldios (sketchfab.com/Aldios), CC BY 4.0, modified (badges removed, simplified;
+ * see scripts/car3d/build-civic.mjs). Credit is shown next to the car.
  */
 import {
-  ACESFilmicToneMapping, AdditiveBlending, AmbientLight, BackSide, Box3, BoxGeometry, BufferGeometry, CanvasTexture, Color, DoubleSide, Euler,
-  ExtrudeGeometry, Float32BufferAttribute, Group, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
-  PerspectiveCamera, PlaneGeometry, PMREMGenerator, PointLight, Quaternion, RepeatWrapping, Scene, Shape, SpotLight, SRGBColorSpace, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, AdditiveBlending, AmbientLight, BackSide, Box3, BoxGeometry, BufferGeometry, CanvasTexture, Color, DoubleSide,
+  Float32BufferAttribute, Group, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Plane,
+  PerspectiveCamera, PlaneGeometry, PMREMGenerator, PointLight, RepeatWrapping, Scene, SpotLight, SRGBColorSpace, TorusGeometry, Vector3, WebGLRenderer,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { ALL_SPOTS, CAR_GLOWS, CAR_PAINTS, CAR_PARTS } from "./parts.js";
 
-export const CAR_URL = "/3d/showcar.glb?v=1";
+export const CAR_URL = "/3d/civic.glb?v=1";
 export const STAGE_BG = "#060608";
-const HOME = { cam: [34, 8, 8.1], at: [0, 0.52, 0.05] };
+const HOME = { cam: [36, 8, 7.7], at: [0, 0.52, 0] };
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const damp = MathUtils.damp;
 
@@ -103,20 +105,33 @@ function makeMaterials() {
   return {
     paint: new MeshPhysicalMaterial({ color: "#eef0f2", metalness: 0.5, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.04, side: DoubleSide }),
     trim: new MeshPhysicalMaterial({ color: "#0c0d10", metalness: 0.4, roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.08, side: DoubleSide }),
-    glass: new MeshPhysicalMaterial({ color: "#05070a", metalness: 0, roughness: 0.03, transparent: true, opacity: 0.62, side: DoubleSide, depthWrite: false, envMapIntensity: 1.3 }),
+    glass: new MeshPhysicalMaterial({ color: "#05070a", metalness: 0, roughness: 0.03, transparent: true, opacity: 0.66, side: DoubleSide, depthWrite: false, envMapIntensity: 1.3 }),
+    // The black border at the foot of a windscreen: same glass, kept only in front of z = 1.03 m.
+    frit: std({ color: "#08080a", roughness: 0.35, side: DoubleSide, clippingPlanes: [new Plane(new Vector3(0, 0, 1), -1.03)] }),
     black: std({ color: "#0b0b0d", roughness: 0.72, side: DoubleSide }),
-    seat: std({ color: "#7d0d12", roughness: 0.5, side: DoubleSide }),
+    mirrorcap: new MeshPhysicalMaterial({ color: "#eef0f2", metalness: 0.5, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.04, side: DoubleSide }),
+    roof: new MeshPhysicalMaterial({ color: "#eef0f2", metalness: 0.5, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.04, side: DoubleSide }),
+    handle: new MeshPhysicalMaterial({ color: "#eef0f2", metalness: 0.5, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.04, side: DoubleSide }),
+    mirror: std({ color: "#aab4c2", metalness: 1, roughness: 0.06, side: DoubleSide }),
+    lens: new MeshPhysicalMaterial({ color: "#cfdcf0", metalness: 0, roughness: 0.02, transparent: true, opacity: 0.16, side: DoubleSide, depthWrite: false }),
+    taillens: new MeshPhysicalMaterial({ color: "#7a0008", metalness: 0, roughness: 0.08, transparent: true, opacity: 0.36, side: DoubleSide, depthWrite: false }),
+    lampcup: std({ color: "#3b4048", metalness: 0.95, roughness: 0.22, side: DoubleSide }),
+    fog: std({ color: "#fff3da", emissive: "#ffe9bf", emissiveIntensity: 4, side: DoubleSide }),
+    mesh: std({ color: "#08080a", roughness: 0.8, side: DoubleSide }),
+    hide: std({ color: "#141417", roughness: 0.5, side: DoubleSide }),
+    seat: std({ color: "#5c0b10", roughness: 0.55, side: DoubleSide }),
     chrome: std({ color: "#c9ced6", metalness: 1, roughness: 0.12, side: DoubleSide }),
-    rim: std({ color: "#15171b", metalness: 0.85, roughness: 0.3, side: DoubleSide }),
+    rim: std({ color: "#8d939c", metalness: 0.95, roughness: 0.24, side: DoubleSide }),
     caliper: std({ color: "#c8141f", metalness: 0.3, roughness: 0.32, side: DoubleSide }),
     metal: std({ color: "#7b8088", metalness: 0.95, roughness: 0.38, side: DoubleSide }),
     tyre: std({ color: "#0b0b0c", roughness: 0.86, side: DoubleSide }),
     plate: std({ map: plate, roughness: 0.6, side: DoubleSide }),
-    screen: std({ color: "#020304", emissive: "#7fb4ff", emissiveIntensity: 0.7, side: DoubleSide }),
+    screen: std({ color: "#020304", emissive: "#4d7fc4", emissiveIntensity: 0.45, side: DoubleSide }),
     headlight: std({ color: "#dfe9ff", emissive: "#e4eeff", emissiveIntensity: 7, side: DoubleSide }),
-    tail: std({ color: "#3a0003", emissive: "#ff0a18", emissiveIntensity: 1.9, side: DoubleSide }),
+    tail: std({ color: "#3a0003", emissive: "#ff0000", emissiveIntensity: 2, side: DoubleSide }),
     signal: std({ color: "#3a1a00", emissive: "#ff5a00", emissiveIntensity: 0.5, side: DoubleSide }),
     carbon: new MeshPhysicalMaterial({ map: carbon, metalness: 0.35, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.06, side: DoubleSide }),
+    carbonSkin: new MeshPhysicalMaterial({ map: carbon, metalness: 0.35, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.06, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
     edge: std({ color: "#c8141f", metalness: 0.2, roughness: 0.35, side: DoubleSide }),
   };
 }
@@ -151,37 +166,116 @@ function ribbon(points, depth, thick) {
   return flat;
 }
 
-/** Carbon parts that fly in and bolt on. `from` is where each one starts. */
-function makeAddons(M) {
-  const add = {};
-  // Rear wing: aerofoil + end plates + two stands
-  const wing = new Group();
-  const foil = new Shape();
-  foil.moveTo(0.17, 0);
-  foil.quadraticCurveTo(0.06, 0.055, -0.15, 0.052);
-  foil.quadraticCurveTo(-0.02, 0.018, 0.17, 0);
-  const blade = new ExtrudeGeometry(foil, { depth: 1.66, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 2, curveSegments: 14 });
-  blade.translate(0, 0, -0.83);
-  blade.rotateY(-Math.PI / 2);
-  wing.add(new Mesh(blade, M.carbon));
-  for (const s of [-1, 1]) {
-    const end = new Mesh(new BoxGeometry(0.014, 0.17, 0.36), M.carbon);
-    end.position.set(s * 0.84, 0.0, 0);
-    const lip = new Mesh(new BoxGeometry(0.016, 0.014, 0.362), M.edge);
-    lip.position.set(s * 0.84, 0.09, 0);
-    const stand = new Shape();
-    stand.moveTo(-0.07, 0);
-    stand.lineTo(0.09, 0);
-    stand.lineTo(0.03, 0.2);
-    stand.lineTo(-0.045, 0.2);
-    const sg = new ExtrudeGeometry(stand, { depth: 0.016, bevelEnabled: false });
-    sg.rotateY(-Math.PI / 2);
-    const st = new Mesh(sg, M.trim);
-    st.position.set(s * 0.46, -0.19, -0.02);
-    wing.add(end, lip, st);
+/** A smooth sheet through rows of points ([x, y, z] each). */
+function sheet(rows) {
+  const n = rows[0].length;
+  const idx = [];
+  for (let i = 0; i < rows.length - 1; i++)
+    for (let k = 0; k < n - 1; k++) {
+      const a = i * n + k;
+      idx.push(a, a + 1, a + n, a + 1, a + n + 1, a + n);
+    }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(rows.flat(2), 3));
+  g.setAttribute("uv", new Float32BufferAttribute(rows.flatMap((r, i) => r.map((_, k) => [(i / rows.length) * 1.9, (k / n) * 0.36])).flat(), 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** RS style boot spoiler: rises out of the boot lid and follows its edge. Measured from the model. */
+function makeBootSpoiler(M) {
+  const top = [];
+  const back = [];
+  for (let i = 0; i <= 48; i++) {
+    const t = (i / 48) * 2 - 1;
+    const x = t * 0.69;
+    const deck = (z) => 1.081 - 0.0557 * x * x - 0.316 * x ** 4 + 0.26 * (z + 1.95);
+    const zr = -2.155 + 0.3 * x * x;
+    const zf = zr + 0.26 * (1 - 0.3 * t * t);
+    const h = 0.1 * (1 - t ** 6) + 0.004;
+    const tip = [x, deck(zr) + h, zr - 0.06 * (1 - t ** 4)];
+    const row = [];
+    for (let k = 0; k <= 7; k++) {
+      const q = k / 7;
+      row.push([x, deck(zf + (zr - zf) * q) + 0.002 + h * q ** 1.9, zf + (tip[2] - zf) * q]);
+    }
+    top.push(row);
+    back.push([row[7], [x, tip[1] - 0.016, tip[2] + 0.002], [x, deck(zr) - 0.03, zr + 0.012]]);
   }
-  add.spoiler = { parts: [{ obj: wing, to: [0, 1.17, -1.82], from: [0, 2.3, -3.2], turn: [-0.7, 0, 0] }] };
-  return add;
+  const g = new Group();
+  g.add(new Mesh(sheet(top), M.carbon), new Mesh(sheet(back), M.trim));
+  return g;
+}
+
+/** One side of a part as its own mesh, with a flat carbon-weave layout. */
+function carbonHalf(mesh, side, material) {
+  const src = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
+  const p = src.attributes.position;
+  const n = src.attributes.normal;
+  const v = new Vector3();
+  const pos = [];
+  const nor = [];
+  const uv = [];
+  for (let i = 0; i < p.count; i += 3) {
+    v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld);
+    if (v.x * side < 0) continue;
+    for (let k = i; k < i + 3; k++) {
+      v.fromBufferAttribute(p, k).applyMatrix4(mesh.matrixWorld);
+      pos.push(v.x, v.y, v.z);
+      uv.push((v.x + v.z) * 1.1, v.y * 1.6);
+      v.fromBufferAttribute(n, k).transformDirection(mesh.matrixWorld);
+      nor.push(v.x, v.y, v.z);
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new Float32BufferAttribute(nor, 3));
+  g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+  return new Mesh(g, material);
+}
+
+/** Seats, dashboard and steering wheel (on the right, as in Pakistan), plus the LED lines the shop sells. */
+function makeCabin(M, led) {
+  const g = new Group();
+  const box = (w, h, d, x, y, z, m, rx = 0, r = 0.05) => {
+    const b = new Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, h / 2.1, d / 2.1, w / 2.1)), m);
+    b.position.set(x, y, z);
+    b.rotation.x = rx;
+    g.add(b);
+    return b;
+  };
+  box(1.5, 0.03, 3.7, 0, 0.225, 0.05, M.black); // underside, so the car is not hollow from below
+  box(1.3, 0.03, 0.5, 0, 0.225, 1.85, M.black);
+  box(1.3, 0.03, 0.4, 0, 0.27, -1.85, M.black);
+  box(1.5, 0.04, 2.5, 0, 0.3, -0.15, M.black);
+  for (const x of [-0.37, 0.37]) {
+    box(0.5, 0.17, 0.54, x, 0.47, 0.08, M.hide);
+    box(0.28, 0.02, 0.44, x, 0.556, 0.09, M.seat, 0, 0.01);
+    box(0.5, 0.64, 0.15, x, 0.78, -0.24, M.hide, -0.22, 0.07);
+    box(0.28, 0.5, 0.02, x, 0.79, -0.165, M.seat, -0.22, 0.01);
+    box(0.25, 0.16, 0.1, x, 1.15, -0.34, M.hide, -0.16);
+  }
+  box(1.3, 0.17, 0.5, 0, 0.47, -0.85, M.hide);
+  box(1.3, 0.6, 0.16, 0, 0.76, -1.16, M.hide, -0.3);
+  for (const x of [-0.36, 0.36]) box(0.36, 0.46, 0.02, x, 0.77, -1.075, M.seat, -0.3, 0.01);
+  box(1.5, 0.3, 0.46, 0, 0.75, 0.82, M.black, 0.12, 0.1); // dashboard
+  box(1.44, 0.02, 0.5, 0, 0.865, 1.2, M.black, 0.3, 0.008); // under the bonnet's back edge, so no cabin light leaks there
+  box(1.08, 0.03, 0.5, 0, 1.0, -1.45, M.black, 0.08); // rear shelf
+  box(0.24, 0.3, 0.9, 0, 0.45, 0.3, M.hide);
+  for (const s of [-1, 1]) box(0.03, 0.6, 2.3, s * 0.8, 0.59, -0.25, M.hide, 0, 0.014); // door cards
+  box(0.27, 0.17, 0.04, 0, 0.9, 0.61, M.hide, 0.2, 0.012);
+  box(0.24, 0.135, 0.012, 0, 0.9, 0.583, M.screen, 0.2, 0.005);
+  box(0.32, 0.12, 0.06, -0.37, 0.87, 0.64, M.hide, 0.25, 0.02);
+  box(0.27, 0.08, 0.012, -0.37, 0.872, 0.606, M.screen, 0.25, 0.005);
+  box(1.4, 0.012, 0.012, 0, 0.8, 0.597, led, 0, 0.004);
+  for (const s of [-1, 1]) box(0.012, 0.012, 1.7, s * 0.78, 0.78, -0.25, led, 0, 0.004);
+  const wheel = new Mesh(new TorusGeometry(0.175, 0.017, 10, 36), M.trim);
+  wheel.position.set(-0.37, 0.86, 0.46);
+  wheel.rotation.x = 0.42;
+  g.add(wheel);
+  box(0.16, 0.07, 0.04, -0.37, 0.86, 0.47, M.trim, 0.42, 0.02);
+  return g;
 }
 
 export async function createShowcar(canvas, opts = {}) {
@@ -193,6 +287,7 @@ export async function createShowcar(canvas, opts = {}) {
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.setClearColor(STAGE_BG, 1);
+  renderer.localClippingEnabled = true;
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(27, 1, 0.1, 60);
@@ -213,46 +308,50 @@ export async function createShowcar(canvas, opts = {}) {
   gltf.scene.traverse((o) => {
     if (o.isMesh) {
       const old = o.material;
+      o.userData.role = old.name;
       o.material = M[old.name] || M.black;
       old.dispose();
-      if (o.material === M.glass) o.renderOrder = 5;
+      if (o.material.transparent) o.renderOrder = o.material === M.glass ? 5 : 6;
     }
   });
-  const node = (n) => gltf.scene.getObjectByName(n);
-  const wheels = ["wheelFL", "wheelFR", "wheelRL", "wheelRR"].map(node);
-  const doorL = node("doorL");
-  const doorShut = doorL ? doorL.quaternion.clone() : new Quaternion();
-  const swing = new Quaternion();
   scene.add(car);
-  // The model's plate has no usable texture layout, so lay our own number plate over it.
-  const plateAt = new Box3();
-  gltf.scene.traverse((o) => {
-    if (o.isMesh && o.material === M.plate) {
-      plateAt.setFromObject(o);
-      o.visible = false;
-    }
-  });
-  if (!plateAt.isEmpty()) {
-    const c = plateAt.getCenter(new Vector3());
-    const z = plateAt.getSize(new Vector3());
-    const pl = new Mesh(new PlaneGeometry(z.x, Math.hypot(z.y, z.z)), M.plate);
-    pl.position.set(c.x, c.y, c.z - 0.012);
-    pl.rotation.set(0, Math.PI, 0);
-    pl.rotateX(-Math.atan2(z.z, z.y));
+  gltf.scene.updateMatrixWorld(true);
+  const cabinStripMat = new MeshBasicMaterial({ color: "#ff1f2d", toneMapped: false });
+  car.add(makeCabin(M, cabinStripMat));
+  // Our own number plates: front on the bumper bar, back in the boot recess.
+  for (const [y, z, turn, tilt, w] of [[0.445, 2.335, 0, -0.04, 0.5], [0.738, -2.17, Math.PI, 0.3, 0.52]]) {
+    const pl = new Mesh(new PlaneGeometry(w, w / 4), M.plate);
+    pl.rotation.set(0, turn, 0);
+    pl.rotateX(-tilt);
+    pl.position.set(0, y, z);
     car.add(pl);
   }
 
-  const addons = makeAddons(M);
-  const box = new Box3().setFromObject(car);
+  const addons = { spoiler: { parts: [{ obj: makeBootSpoiler(M), to: [0, 0, 0], from: [0, 0.9, -1.2], turn: [-0.5, 0, 0] }] } };
+  const box = new Box3().setFromObject(gltf.scene);
+  const caps = [];
+  const glassParts = [];
+  gltf.scene.traverse((o) => {
+    if (o.userData.role === "mirrorcap") caps.push(o);
+    if (o.userData.role === "glass") glassParts.push(o);
+  });
+  for (const o of glassParts) {
+    const f = new Mesh(o.geometry, M.frit);
+    o.add(f);
+  }
+  if (caps.length)
+    addons.mirrors = {
+      parts: caps.flatMap((cap) => [1, -1].map((s) => ({ obj: carbonHalf(cap, s, M.carbonSkin), to: [0, 0, 0], from: [s * 0.8, 0.12, 0.25], turn: [0, 0, 0] }))),
+    };
 
   // Splitter and skirts follow the body outline measured from the model itself.
   const lowPoints = outline(gltf.scene);
   addons.splitter = {
     parts: [
-      { obj: new Mesh(ribbon(lowPoints.front, 0.12, 0.03), M.carbon), to: [0, 0.115, 0], from: [0, 0.1, 1.7], turn: [0, 0, 0] },
-      { obj: new Mesh(ribbon(lowPoints.front.map(([x, z, a, b, d]) => [x + a * 0.118 * d, z + b * 0.118 * d, a, b, d]), 0.012, 0.018), M.edge), to: [0, 0.115, 0], from: [0, 0.1, 1.9], turn: [0, 0, 0] },
-      { obj: new Mesh(ribbon(lowPoints.left, 0.1, 0.035), M.carbon), to: [0, 0.15, 0], from: [1.5, 0.15, 0], turn: [0, 0, 0] },
-      { obj: new Mesh(ribbon(lowPoints.right, 0.1, 0.035), M.carbon), to: [0, 0.15, 0], from: [-1.5, 0.15, 0], turn: [0, 0, 0] },
+      { obj: new Mesh(ribbon(lowPoints.front, 0.075, 0.026), M.carbon), to: [0, 0.188, 0], from: [0, 0.16, 1.7], turn: [0, 0, 0] },
+      { obj: new Mesh(ribbon(lowPoints.front.map(([x, z, a, b, d]) => [x + a * 0.073 * d, z + b * 0.073 * d, a, b, d]), 0.01, 0.016), M.edge), to: [0, 0.188, 0], from: [0, 0.16, 1.9], turn: [0, 0, 0] },
+      { obj: new Mesh(ribbon(lowPoints.left, 0.065, 0.04), M.carbon), to: [0, 0.185, 0], from: [1.5, 0.185, 0], turn: [0, 0, 0] },
+      { obj: new Mesh(ribbon(lowPoints.right, 0.065, 0.04), M.carbon), to: [0, 0.185, 0], from: [-1.5, 0.185, 0], turn: [0, 0, 0] },
     ],
   };
   for (const a of Object.values(addons)) {
@@ -292,26 +391,26 @@ export async function createShowcar(canvas, opts = {}) {
   const strip = new MeshBasicMaterial({ color: "#ff1f2d", toneMapped: false });
   for (const s of [-1, 1]) {
     const b = new Mesh(new BoxGeometry(0.018, 0.012, 1.7), strip);
-    b.position.set(s * 0.86, 0.135, 0.08);
+    b.position.set(s * 0.85, 0.192, -0.03);
     car.add(b);
   }
   // Two soft lights per side, well away from the sill, so the glow has no hot spot.
   const under = [[-1, 0.75], [-1, -0.65], [1, 0.75], [1, -0.65]].map(([s, z]) => {
-    const l = new PointLight("#ff1f2d", 2.1, 3.2, 1.2);
-    l.position.set(s * 1.75, 0.06, z);
+    const l = new PointLight("#ff1f2d", 0.75, 2.2, 1.6);
+    l.position.set(s * 1.45, -0.1, z);
     scene.add(l);
     return l;
   });
   const cabin = new PointLight("#ff1f2d", 0.5, 2.2, 1.4);
-  cabin.position.set(0.1, 0.72, 0.35);
+  cabin.position.set(0, 1.02, 0.2);
   car.add(cabin);
-  const cabinStripMat = new MeshBasicMaterial({ color: "#ff1f2d", toneMapped: false });
 
   // Headlight flares
-  const flareMat = new MeshBasicMaterial({ map: radial([[0, "rgba(255,255,255,1)"], [0.12, "rgba(214,230,255,.55)"], [0.45, "rgba(150,185,255,.10)"], [1, "rgba(120,160,255,0)"]]), transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false });
+  const flareMap = radial([[0, "rgba(255,255,255,1)"], [0.12, "rgba(214,230,255,.55)"], [0.45, "rgba(150,185,255,.10)"], [1, "rgba(120,160,255,0)"]]);
   const flares = [-1, 1].map((s) => {
-    const f = new Mesh(new PlaneGeometry(0.85, 0.85), flareMat);
-    f.position.set(s * 0.72, 0.655, 2.06);
+    const f = new Mesh(new PlaneGeometry(0.7, 0.7), new MeshBasicMaterial({ map: flareMap, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, depthTest: false }));
+    f.position.set(s * 0.6, 0.665, 1.98);
+    f.userData.out = new Vector3(s * 0.62, 0.05, 0.78).normalize(); // the way this lamp points
     f.renderOrder = 8;
     car.add(f);
     return f;
@@ -320,7 +419,7 @@ export async function createShowcar(canvas, opts = {}) {
   if (high) {
     mirror = car.clone();
     mirror.traverse((o) => {
-      if (o.isLight) o.visible = false;
+      if (o.isLight || o.material?.map === flareMap) o.visible = false;
     });
     mirror.scale.y = -1;
     mirror.renderOrder = -5;
@@ -340,7 +439,7 @@ export async function createShowcar(canvas, opts = {}) {
   let scroll = 0;
   let fit = 1;
   let shiftX = 0;
-  let door = 0;
+  let inside = 0; // 0..1: looking into the cabin, so the glass clears and the LEDs come up
   const paintNow = new Color(CAR_PAINTS[0].hex);
   const paintGoal = paintNow.clone();
   const glowNow = new Color(CAR_GLOWS[0].hex);
@@ -372,10 +471,8 @@ export async function createShowcar(canvas, opts = {}) {
     for (let i = 0; i < a.length; i++) {
       b[i].position.copy(a[i].position);
       b[i].quaternion.copy(a[i].quaternion);
-      if (!a[i].isLight) b[i].visible = a[i].visible;
+      if (!a[i].isLight && !flares.includes(a[i])) b[i].visible = a[i].visible;
     }
-    const md = mirror.getObjectByName("doorL");
-    if (md && doorL) md.quaternion.copy(doorL.quaternion);
   }
 
   function resize() {
@@ -421,13 +518,8 @@ export async function createShowcar(canvas, opts = {}) {
         place(a);
       }
     }
-    const doorGoal = focus === "cabin" ? 1 : 0;
-    door = damp(door, doorGoal, 3.2, dt);
-    if (doorL) {
-      // Scissor door: swings up on its front hinge and leans out a little.
-      swing.setFromEuler(new Euler(door * 0.92, 0, -door * 0.2, "XYZ"));
-      doorL.quaternion.copy(swing).multiply(doorShut);
-    }
+    inside = damp(inside, focus === "cabin" ? 1 : 0, 3.2, dt);
+    M.glass.opacity = 0.66 - inside * 0.44;
     paintNow.lerp(paintGoal, 1 - Math.exp(-5 * dt));
     glowNow.lerp(glowGoal, 1 - Math.exp(-5 * dt));
     applyColours();
@@ -435,13 +527,13 @@ export async function createShowcar(canvas, opts = {}) {
   }
 
   function applyColours() {
-    M.paint.color.copy(paintNow);
+    for (const m of [M.paint, M.roof, M.mirrorcap, M.handle]) m.color.copy(paintNow);
     glowMat.color.copy(glowNow).multiplyScalar(0.62);
     strip.color.copy(glowNow).multiplyScalar(1.6);
     cabinStripMat.color.copy(strip.color);
     for (const l of under) l.color.copy(glowNow);
     cabin.color.copy(glowNow);
-    cabin.intensity = 0.45 + door * 3.2;
+    cabin.intensity = 0.5 + inside * 1.3;
   }
 
   function draw() {
@@ -454,9 +546,11 @@ export async function createShowcar(canvas, opts = {}) {
     camera.lookAt(st.at);
     // Reflections glide over the paint: once on arrival, then very slowly.
     scene.environmentRotation.y = (1 - ease(sweep)) * -2.4 + (still ? 0 : Math.sin(time * 0.16) * 0.22);
-    const front = MathUtils.clamp(Math.cos(yaw), 0, 1);
-    flareMat.opacity = 0.7 * front;
-    for (const f of flares) f.quaternion.copy(camera.quaternion);
+    // Each lamp's glow only shows while that lamp faces the camera.
+    for (const f of flares) {
+      f.quaternion.copy(camera.quaternion);
+      f.material.opacity = 0.75 * MathUtils.smoothstep(tmp.copy(camera.position).sub(f.position).normalize().dot(f.userData.out), 0.35, 0.95);
+    }
     syncMirror();
     renderer.render(scene, camera);
     onFrame?.(api);
@@ -519,7 +613,7 @@ export async function createShowcar(canvas, opts = {}) {
         fly(p.cam, p.at);
       } else fly([HOME.cam[0], HOME.cam[1], HOME.cam[2] * (opts.homeZoom || 1)], HOME.at, 1.3);
       // Where text sits beside the car (desktop banner), close-ups stay a little further away.
-      if (p && shiftX) flight.to.dist *= 1.22;
+      if (p && shiftX) flight.to.dist *= p.wide || 1.22;
     },
     fit(ids) {
       for (const id of ids) if (addons[id]) addons[id].want = 1;
@@ -592,7 +686,7 @@ export async function createShowcar(canvas, opts = {}) {
         m.map?.dispose();
         m.dispose();
       }
-      [floorMat, glowMat, pool.material, shade.material, strip, cabinStripMat, flareMat].forEach((m) => {
+      [floorMat, glowMat, pool.material, shade.material, strip, cabinStripMat, ...flares.map((f) => f.material)].forEach((m) => {
         m.map?.dispose();
         m.dispose();
       });
@@ -621,19 +715,19 @@ function outline(model) {
   const N = 48;
   const front = new Array(N + 1).fill(-9); // max z for each x
   const side = new Array(25).fill(0); // max x for each z between the wheels
-  const xAt = (i) => -0.96 + (1.92 * i) / N;
-  const zAt = (i) => -0.86 + (1.88 * i) / 24;
+  const xAt = (i) => -0.86 + (1.72 * i) / N;
+  const zAt = (i) => -0.88 + (1.7 * i) / 24;
   model.traverse((o) => {
-    if (!o.isMesh || !/^(paint|trim|black)$/.test(matName(o))) return;
+    if (!o.isMesh || !/^(paint|black)$/.test(o.userData.role)) return;
     const p = o.geometry.attributes.position;
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
-      if (v.y < 0.34 && v.z > 1.2) {
-        const k = Math.round(((v.x + 0.96) / 1.92) * N);
+      if (v.y < 0.36 && v.z > 1.72) {
+        const k = Math.round(((v.x + 0.86) / 1.72) * N);
         if (k >= 0 && k <= N) front[k] = Math.max(front[k], v.z);
       }
-      if (v.y < 0.4 && v.z > -0.95 && v.z < 1.1) {
-        const k = Math.round(((v.z + 0.86) / 1.88) * 24);
+      if (o.userData.role === "paint" && v.y < 0.4 && v.z > -0.92 && v.z < 0.86) {
+        const k = Math.round(((v.z + 0.88) / 1.7) * 24);
         if (k >= 0 && k <= 24) side[k] = Math.max(side[k], Math.abs(v.x));
       }
     }
@@ -676,12 +770,4 @@ function outline(model) {
   const s = smooth(side, 0);
   const left = s.map((x, i) => [x - 0.02, zAt(i), 1, 0, Math.min(1, 0.3 + Math.min(i, 24 - i) * 0.25)]);
   return { front: fp, left, right: left.map(([x, z, , , d]) => [-x, z, -1, 0, d]) };
-}
-
-function matName(o) {
-  // Materials are swapped before this runs; the model's mesh names are not reliable, so tag by colour role.
-  const m = o.material;
-  if (m.clearcoat === 1) return "paint";
-  if (m.isMeshPhysicalMaterial && m.clearcoat > 0) return "trim";
-  return m.metalness ? "other" : "black";
 }

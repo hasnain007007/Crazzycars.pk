@@ -17,6 +17,7 @@ import { altBelongsToProduct, imageBelongsToProduct } from "@/lib/productCardSha
 import { customerFacingAlt } from "@/lib/customerFacingAlt";
 import { useStoreSettings } from "@/context/StoreSettingsContext";
 import { WatermarkedImage } from "./WatermarkedImage";
+import { wholeText } from "@/lib/wholeText";
 import PhotoBox from "./pdp3d/PhotoBox";
 import { ProductSpecificsPanel } from "./ProductSpecificsPanel";
 import { SharedShopFacts } from "./SharedShopFacts";
@@ -1002,7 +1003,7 @@ export function ProductDetailMedico({
   const shortDesc =
     truncatePlain(
       scrubStaleProductBoilerplate(
-        toPlain(contentOverride?.shortDescription || product?.shortDescription)
+        wholeText(toPlain(contentOverride?.shortDescription || product?.shortDescription))
       ),
       600
     ) || "Quality product with refined finish and modern design.";

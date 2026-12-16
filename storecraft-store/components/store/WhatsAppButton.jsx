@@ -13,6 +13,14 @@ export default function WhatsAppButton() {
   // On phones the bubble sat on the checkout fields; a WhatsApp link is under Place Order there.
   const hideOnPhone = usePathname() === "/checkout";
   const [config, setConfig] = useState(null);
+  // At the top of the homepage and product pages the bubble covers buttons on phones; it comes in after a short scroll.
+  const [atTop, setAtTop] = useState(true);
+  useEffect(() => {
+    const read = () => setAtTop(window.scrollY < 260);
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    return () => window.removeEventListener("scroll", read);
+  }, []);
 
   useEffect(() => {
     const apply = (wa) => {
@@ -57,7 +65,7 @@ export default function WhatsAppButton() {
       rel="noopener noreferrer"
       className={`store-whatsapp-fab fixed z-[9000] flex h-11 w-11 items-center justify-center rounded-full text-white shadow-md transition hover:scale-105 md:bottom-6 md:h-12 md:w-12 ${
         isRight ? "store-whatsapp-fab--right md:right-6" : "store-whatsapp-fab--left md:left-6"
-      }${hideOnPhone ? " max-md:hidden" : ""}`}
+      }${hideOnPhone ? " max-md:hidden" : ""}${atTop ? " store-whatsapp-fab--top" : ""}`}
       style={{
         background: config.buttonColor,
         /* Sit above mobile tab bar AND primary CTAs (Buy Now / Add to Cart) */

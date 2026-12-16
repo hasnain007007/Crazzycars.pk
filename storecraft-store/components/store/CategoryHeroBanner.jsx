@@ -42,9 +42,9 @@ export function CategoryHeroBanner({ category, subcategories, products }) {
       </div>
       {spot ? (
         <>
-          <CategoryCar spot={spot} alt={`3D show car for ${category?.name || title}`} />
+          <CategoryCar spot={spot} alt={`Civic X in 3D: ${category?.name || title}`} />
           <p className="cat-hero__credit">
-            3D car: “Car Concept”, Eric Chadwick / DGG,{" "}
+            3D car: “Honda civic”, Aldios,{" "}
             <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener nofollow license" target="_blank">
               CC BY 4.0
             </a>

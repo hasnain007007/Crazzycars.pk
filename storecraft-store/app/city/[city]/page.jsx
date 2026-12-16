@@ -181,6 +181,7 @@ export default async function CityAccessoriesPage({ params }) {
             {city.name} · {city.province}
           </p>
           <h1
+            className="text-white"
             style={{
               margin: "10px 0 0",
               fontFamily: "var(--font-heading), Rajdhani, sans-serif",

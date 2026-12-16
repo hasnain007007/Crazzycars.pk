@@ -1,3 +1,4 @@
+import { wholeText } from "@/lib/wholeText";
 import Link from "next/link";
 import { FOUNDER, FOUNDER_PATH, founderInitials } from "@/config/founder";
 import { COD_LINE, PREPAID_LINE, TRUST_LINE } from "@/lib/paymentCopy";
@@ -216,8 +217,8 @@ export default function AboutPageView({ aboutPage }) {
 
         <div className="mt-12 rounded-lg bg-[#FAFAFA] p-6">
           <h2 className="font-heading text-xl font-bold text-[#111111]">{promise.title}</h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-[#444444]">{promise.paragraph1}</p>
-          <p className="mt-3 text-[15px] leading-relaxed text-[#444444]">{promise.paragraph2}</p>
+          <p className="mt-3 text-[15px] leading-relaxed text-[#444444]">{wholeText(promise.paragraph1)}</p>
+          <p className="mt-3 text-[15px] leading-relaxed text-[#444444]">{wholeText(promise.paragraph2)}</p>
         </div>
 
         {faq.length ? (

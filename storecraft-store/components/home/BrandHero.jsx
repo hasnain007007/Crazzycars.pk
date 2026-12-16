@@ -36,9 +36,9 @@ export default function BrandHero({ prepaidPercent: prepaidPercentProp } = {}) {
       </div>
       <HeroStage />
       <p className="brand-hero__credit">
-        3D car: “Car Concept”,{" "}
-        <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" rel="noopener nofollow" target="_blank">
-          Eric Chadwick / DGG
+        3D car: “Honda civic”,{" "}
+        <a href="https://sketchfab.com/3d-models/honda-civic-ff844e296f214e709c0d0691d031c68b" rel="noopener nofollow" target="_blank">
+          Aldios
         </a>
         , <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener nofollow license" target="_blank">CC BY 4.0</a>, modified.
       </p>

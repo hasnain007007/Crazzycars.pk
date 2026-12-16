@@ -11,7 +11,7 @@ export default function CategoryCar({ spot, alt }) {
   return (
     <div ref={stageRef} className="cat-hero__car" data-status={status}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/hero/part-${spot}.webp`} alt={alt} width={960} height={600} fetchPriority="high" loading="eager" decoding="async" draggable={false} />
+      <img src={`/hero/civic-part-${spot}.webp`} alt={alt} width={960} height={600} fetchPriority="high" loading="eager" decoding="async" draggable={false} />
       <canvas ref={canvasRef} aria-hidden />
     </div>
   );

@@ -1630,8 +1630,14 @@ textarea::placeholder {
   .product-description table td,
   .article-content table th,
   .article-content table td {
-    word-break: break-word;
-    overflow-wrap: anywhere;
+    word-break: normal;
+    overflow-wrap: break-word;
+    padding: 9px 10px;
+  }
+  /* Labels like "Material" and "Condition" stay whole; the value takes the rest. */
+  .product-description table tr > :first-child,
+  .article-content table tr > :first-child {
+    min-width: 6.5em;
   }
 }
 
@@ -4799,7 +4805,7 @@ textarea::placeholder {
     min-width: 0;
     height: 44px;
     padding: 0 30px 0 10px;
-    font-size: 12px;
+    font-size: 16px;
     background-position: right 10px center;
   }
 
@@ -6469,7 +6475,7 @@ textarea::placeholder {
 
   .filter-by-car-select {
     height: 44px !important;
-    font-size: 12px !important;
+    font-size: 16px !important; /* under 16px the iPhone zooms the page on tap */
   }
 
   .filter-by-car-title {
@@ -7131,6 +7137,7 @@ textarea::placeholder {
   .brand-hero__offers { order: 4; margin: 10px 0 0; font-size: 12.5px; text-align: center; }
   .brand-hero__credit { order: 5; padding: 6px 0 8px; font-size: 10.5px; }
 }
+@media (max-width: 379px) { .h3d .h3d__paints { padding: 4px 10px 0 14px; } .h3d .h3d-swatch { width: 28px; } .h3d .h3d-swatches__label { font-size: 11px; } }
 .brand-hero__btn { transition: background 0.15s ease, border-color 0.15s ease; }
 .brand-hero__btn--primary:hover { background: #a01818; }
 .brand-hero__btn--ghost:hover { border-color: #fff; }
@@ -7154,6 +7161,14 @@ textarea::placeholder {
 .h3d-dot:hover i { box-shadow: 0 0 0 9px rgba(255, 255, 255, 0.28); }
 .h3d-dot span { position: absolute; left: 38px; top: 50%; transform: translateY(-50%); padding: 5px 10px; border-radius: 6px; background: rgba(10, 10, 13, 0.82); font-size: 12px; font-weight: 600; white-space: nowrap; opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
 .h3d-dot:hover span, .h3d-dot:focus-visible span { opacity: 1; }
+.h3d__model { position: absolute; z-index: 3; right: 16px; top: 18px; display: flex; flex-direction: column; justify-content: center; min-height: 44px; color: rgba(255, 255, 255, 0.82); font-size: 12px; line-height: 1.35; text-align: right; text-decoration: none; }
+.h3d__model span { color: #fff; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.h3d[data-focus] .h3d__model { visibility: hidden; }
+@media (min-width: 1024px) { .h3d__model { right: 32px; top: 24px; font-size: 14px; } .h3d__model span { font-size: 14px; } }
+@media (max-width: 767px) {
+  .store-whatsapp-fab { transition: opacity 0.2s ease; }
+  body:has(.brand-hero, .pbox) .store-whatsapp-fab--top { opacity: 0; pointer-events: none; }
+}
 .h3d__hint { position: absolute; z-index: 2; left: 50%; bottom: 8px; margin: 0; transform: translateX(-50%); font-size: 12px; color: rgba(255, 255, 255, 0.7); pointer-events: none; white-space: nowrap; }
 .h3d-card { position: absolute; z-index: 4; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; border-radius: 10px; overflow: hidden; background: #fff; animation: h3d-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s both; }
 @keyframes h3d-up { from { opacity: 0; transform: translate(-50%, 14px); } }
@@ -7218,7 +7233,8 @@ body:has([data-prepaid-product]) .adv-band { display: none; }
 .car-fit-selector { display: block; padding: 12px 16px; margin: 8px auto; }
 .car-fit-selector__label { display: block; font-weight: 700; font-size: 15px; color: #111; margin: 0 0 6px; }
 .car-fit-selector__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.car-fit-selector__select { flex: 1 1 260px; min-width: 0; max-width: 520px; min-height: 44px; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #111; font-size: 15px; }
+.car-fit-selector__select { flex: 1 1 260px; min-width: 0; max-width: 520px; min-height: 44px; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #111; font-size: 16px; }
+.car-fit-selector__select { appearance: none; -webkit-appearance: none; height: 44px; padding-right: 34px; text-overflow: ellipsis; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23666666' d='M1.4 0.4L6 5 10.6 0.4 12 1.8 6 7.8 0 1.8z'/%3E%3C/svg%3E") no-repeat right 12px center; }
 .car-fit-selector__btn { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: #111; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
 .car-fit-selector__clear { font-size: 14px; color: #C41E1E; text-decoration: underline; }
 .car-fit-selector__select:focus-visible,
@@ -8841,7 +8857,7 @@ html[data-lite="1"] .ccs__shadow {
 .deals-tab:hover { border-color: #fff; }
 .deals-tab[aria-pressed="true"] { background: #fff; border-color: #fff; color: #111; }
 .deals-stage .product-card { border-color: transparent !important; }
-.deals-stage .home-grid-more { border-color: rgba(255, 255, 255, 0.4); background: none; color: #fff; }
+.deals-stage .home-grid-more { border-color: rgba(255, 255, 255, 0.4); background: none; color: #fff !important; }
 
 /* ============================================
    PRODUCT PAGE 3D — turning photo box, photo room, "where it goes" car

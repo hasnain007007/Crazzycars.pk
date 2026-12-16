@@ -6,21 +6,22 @@
  * place: how the product page names the spot.
  * at:  point the camera looks at, in metres (x left, y up, z forward).
  * dot: where the tap point sits on the car.
+ * wide: how much further back the camera stays on the computer banner, where text sits beside the car.
  */
 export const CAR_PARTS = [
-  { id: "lights", label: "LED lights", place: "Front lights", shop: "Shop LED headlights", href: "/categories/led-headlights-bulbs", cam: [27, 7, 4.5], at: [0.35, 0.58, 1.5], dot: [0.72, 0.66, 1.98] },
-  { id: "splitter", label: "Splitter & skirts", place: "Bumper and side skirts", shop: "Shop splitters & side skirts", href: "/categories/splitters-side-skirts", cam: [52, 5, 5.2], at: [0.5, 0.36, 0.7], dot: [0.98, 0.2, 0.15] },
-  { id: "mirrors", label: "Mirror covers", place: "Side mirrors", shop: "Shop side mirror covers", href: "/categories/side-mirror-covers", cam: [40, 12, 3.4], at: [0.85, 0.86, 0.62], dot: [1.16, 0.93, 0.78] },
-  { id: "spoiler", label: "Spoiler", place: "Boot and rear bumper", shop: "Shop spoilers & diffusers", href: "/categories/spoilers-diffusers", cam: [146, 13, 6.0], at: [0.05, 0.72, -1.05], dot: [0.5, 1.2, -1.82] },
-  { id: "cabin", label: "Cabin glow", place: "Inside the cabin", shop: "Shop interior lights", href: "/categories/interior-lights", cam: [66, 15, 5.4], at: [0.4, 0.86, 0.25], dot: [0.66, 0.97, -0.42] },
+  { id: "lights", label: "LED lights", place: "Front lights", shop: "Shop LED headlights", href: "/categories/led-headlights-bulbs", cam: [27, 7, 4.4], at: [0.35, 0.56, 1.7], dot: [0.64, 0.68, 2.06] },
+  { id: "splitter", label: "Splitter & skirts", place: "Bumper and side skirts", shop: "Shop splitters & side skirts", href: "/categories/splitters-side-skirts", cam: [52, 5, 5.2], at: [0.5, 0.42, 0.8], dot: [0.94, 0.24, 0.1] },
+  { id: "mirrors", label: "Mirror covers", place: "Side mirrors", shop: "Shop side mirror covers", href: "/categories/side-mirror-covers", cam: [42, 10, 3.2], at: [0.85, 0.93, 0.7], wide: 1.85, dot: [1.0, 1.02, 0.72] },
+  { id: "spoiler", label: "Spoiler", place: "Boot and rear bumper", shop: "Shop spoilers & diffusers", href: "/categories/spoilers-diffusers", cam: [150, 15, 4.9], at: [0.05, 0.82, -1.5], dot: [0.4, 1.1, -2.16] },
+  { id: "cabin", label: "Cabin glow", place: "Inside the cabin", shop: "Shop interior lights", href: "/categories/interior-lights", cam: [24, 22, 3.5], at: [0.05, 0.94, 0.4], wide: 1.75, dot: [0.45, 1.2, 0.5] },
 ];
 
 /** More places on the car, only used on product pages ("Where it goes on the car"). */
 export const CAR_SPOTS = [
-  { id: "tail", label: "Tail lights", place: "Tail lights", cam: [156, 15, 4.3], at: [0.25, 0.78, -1.6], dot: [0.62, 0.86, -2.0] },
-  { id: "side", label: "Doors & windows", place: "Doors and windows", cam: [86, 8, 5.0], at: [0.6, 0.78, -0.1], dot: [0.95, 0.75, -0.3] },
-  { id: "wheels", label: "Wheels & brakes", place: "Wheels and brakes", cam: [64, 7, 3.6], at: [0.8, 0.4, 1.3], dot: [0.98, 0.36, 1.3] },
-  { id: "glow", label: "Underglow", place: "Under the car", cam: [58, 6, 7.0], at: [0.1, 0.5, 0], dot: [0.95, 0.12, 0] },
+  { id: "tail", label: "Tail lights", place: "Tail lights", cam: [154, 10, 3.9], at: [0.3, 0.78, -1.8], dot: [0.66, 0.86, -2.08] },
+  { id: "side", label: "Doors & windows", place: "Doors and windows", cam: [86, 8, 5.0], at: [0.6, 0.78, -0.1], dot: [0.92, 0.88, 0.02] },
+  { id: "wheels", label: "Wheels & brakes", place: "Wheels and brakes", cam: [64, 7, 3.6], at: [0.8, 0.4, 1.37], dot: [0.95, 0.36, 1.37] },
+  { id: "glow", label: "Underglow", place: "Under the car", cam: [58, 6, 7.0], at: [0.1, 0.5, 0], dot: [0.92, 0.18, 0] },
 ];
 export const ALL_SPOTS = [...CAR_PARTS, ...CAR_SPOTS];
 

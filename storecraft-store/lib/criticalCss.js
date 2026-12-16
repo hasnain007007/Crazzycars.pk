@@ -65,6 +65,7 @@ export const CRITICAL_CSS = [
   ".brand-hero__credit{margin:0;padding:6px 16px 10px;text-align:center;font-size:11px;line-height:1.4;color:rgba(255,255,255,0.5)}",
   ".brand-hero__credit a{color:inherit}",
   ".h3d__stage{position:relative;overflow:hidden;background:#060608}",
+  ".h3d__model{position:absolute;z-index:3;right:16px;top:18px;color:#fff;font-size:12px;text-align:right}",
   ".h3d__still,.h3d__canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none}",
   ".h3d__still{object-fit:cover;object-position:50% 50%}",
   ".h3d__canvas{opacity:0}",
