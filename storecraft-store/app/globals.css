@@ -176,18 +176,19 @@ body {
     display: none !important;
   }
 
-  .vehicle-mobile-heading {
+  /* !important: phone rules force their own side space on containers, and the photo below cancels exactly 12px. */
+  .vehicle-mobile-heading.vehicle-mobile-heading {
     display: block;
-    padding: 16px 0 4px;
+    padding: 16px 12px 4px !important;
   }
 
   /* Real photo of the car on the red stage, edge to edge. */
   .vehicle-mobile-heading__car {
     display: block;
-    width: calc(100% + 32px);
+    width: calc(100% + 24px);
     max-width: none;
     height: 190px;
-    margin: -16px -16px 14px;
+    margin: -16px -12px 14px;
     padding: 14px 16px 10px;
     object-fit: contain;
     background: linear-gradient(#cb2020 0, #b51919 64%, #8c1010 64.1%, #a41515 100%);
