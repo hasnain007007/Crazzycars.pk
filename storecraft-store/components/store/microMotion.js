@@ -164,6 +164,82 @@ function fly(image) {
 }
 
 /**
+ * A tapped product photo grows into the big photo of its page. Nothing waits for it: the page opens as
+ * always, and when its photo is there a copy travels from where the small one was. Works in every browser,
+ * and with the same product twice on a page (the browser's own page transitions do not).
+ */
+export function setupPhotoGrow() {
+  let raf = 0;
+  const onClick = (e) => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.target?.closest?.("button")) return;
+    const a = e.target?.closest?.("a[href]");
+    if (!a || a.target === "_blank" || a.origin !== window.location.origin || a.pathname === window.location.pathname) return;
+    if (!/^\/[a-z0-9-]+$/i.test(a.pathname)) return; // product pages live at /slug
+    const img = [...(a.closest(".product-card,[data-product-card]") || a).querySelectorAll("img")].find((im) => im.getBoundingClientRect().width >= 90 && im.naturalWidth);
+    const r = img?.getBoundingClientRect();
+    if (!r || !inView(r)) return;
+    const from = { x: r.left, y: r.top, w: r.width, h: r.height, src: img.currentSrc || img.src, path: a.pathname };
+    const until = performance.now() + 6000;
+    cancelAnimationFrame(raf);
+    const wait = () => {
+      const box = window.location.pathname === from.path && document.querySelector("[data-pdp-gallery]");
+      if (box) grow(from, box);
+      else if (performance.now() < until) raf = requestAnimationFrame(wait);
+    };
+    raf = requestAnimationFrame(wait);
+  };
+  document.addEventListener("click", onClick, true);
+  return () => {
+    document.removeEventListener("click", onClick, true);
+    cancelAnimationFrame(raf);
+  };
+}
+
+function grow(from, box) {
+  const to = box.getBoundingClientRect();
+  if (!inView(to)) return;
+  const pic = put("cc-fx__grow", `left:${to.left}px;top:${to.top}px;width:${to.width}px;height:${to.height}px;background-image:url("${from.src.replace(/["\\\n]/g, "")}")`);
+  const start = `translate(${from.x - to.left}px, ${from.y - to.top}px) scale(${from.w / to.width}, ${from.h / to.height})`;
+  const time = { duration: 380, easing: "cubic-bezier(0.3, 0.8, 0.25, 1)" };
+  // The page's own photo takes over only once the travelling one covers it.
+  box.animate([{ opacity: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1 }], time);
+  pic.animate([{ transform: start, borderRadius: "14px" }, { transform: "none", borderRadius: "4px" }], time).onfinish = () => {
+    const bye = () => pic.isConnected && (pic.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140 }).onfinish = () => pic.remove());
+    const img = box.querySelector("img");
+    if (!img || img.complete) bye();
+    else {
+      img.addEventListener("load", bye, { once: true });
+      window.setTimeout(bye, 1500);
+    }
+  };
+}
+
+/** One short burst of confetti in the shop's colours, from the middle of `el`. */
+export function celebrate(el) {
+  if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const r = el.getBoundingClientRect();
+  if (!inView(r)) return;
+  const colours = ["#c41e1e", "#111111", "#ff5a5a", "#9ca3af"];
+  el.animate([{ scale: "1" }, { scale: "1.35" }, { scale: "0.95" }, { scale: "1" }], { duration: 520, easing: "ease-in-out" });
+  for (let i = 0; i < 44; i++) {
+    const bit = put("cc-fx__bit", `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;background:${colours[i % 4]};${i % 3 ? "" : "border-radius:50%;width:8px;height:8px;"}`);
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.5;
+    const d = 90 + Math.random() * Math.min(240, window.innerWidth * 0.5);
+    const x = Math.cos(a) * d;
+    const y = Math.sin(a) * d;
+    const turn = (Math.random() - 0.5) * 900;
+    bit.animate(
+      [
+        { transform: "translate(0, 0) rotate(0)", opacity: 1, easing: "cubic-bezier(0.1, 0.7, 0.4, 1)" },
+        { transform: `translate(${x}px, ${y}px) rotate(${turn * 0.5}deg)`, opacity: 1, offset: 0.4, easing: "cubic-bezier(0.5, 0, 0.9, 0.6)" },
+        { transform: `translate(${x * 1.15}px, ${y + 320}px) rotate(${turn}deg)`, opacity: 0 },
+      ],
+      { duration: 1300 + Math.random() * 500, fill: "forwards" }
+    ).onfinish = () => bit.remove();
+  }
+}
+
+/**
  * CartContext says "cart-item-fly" before it opens the drawer; detail.wait tells it how long the
  * flight takes, so the drawer opens as the product lands instead of covering it.
  */

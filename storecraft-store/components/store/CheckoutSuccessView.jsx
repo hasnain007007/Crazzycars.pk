@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { celebrate } from "./microMotion";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useCheckoutMessages } from "@/context/StoreSettingsContext";
@@ -241,6 +242,16 @@ export default function CheckoutSuccessView() {
     });
   }, [order, orderId]);
 
+  /** A short celebration once the order is really there. Once per order: not on refresh, not from the track link. */
+  const tick = useRef(null);
+  useEffect(() => {
+    const key = String(order?._id || order?.orderNumber || "").trim();
+    if (!key) return undefined;
+    // After the tick has drawn itself.
+    const t = window.setTimeout(() => oncePerSession(`celebrated_${key}`, () => celebrate(tick.current)), 900);
+    return () => window.clearTimeout(t);
+  }, [order]);
+
   const gcrPayload = order?.googleCustomerReviews || null;
 
   if (showFailed) {
@@ -394,7 +405,7 @@ export default function CheckoutSuccessView() {
     <div className="osp">
       {/* 1 — Confirmation (one compact block) */}
       <header className="osp-hero">
-        <span className="osp-check" aria-hidden="true">
+        <span ref={tick} className="osp-check" aria-hidden="true">
           <svg viewBox="0 0 52 52">
             <circle className="osp-check__ring" cx="26" cy="26" r="24" />
             <path className="osp-check__tick" d="M15 27l7.5 7.5L38 19" />

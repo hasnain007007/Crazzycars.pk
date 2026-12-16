@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { setupCartFlight, setupPress } from "./microMotion";
+import { setupCartFlight, setupPhotoGrow, setupPress } from "./microMotion";
 
 /**
  * Site-wide, cheap motion layer (no library, no layout shift):
@@ -125,7 +125,7 @@ export default function MotionEffects() {
     let cleanups = [];
     const boot = () => {
       const lite = document.documentElement.getAttribute("data-lite") === "1";
-      cleanups = [setupPress(), setupCartFlight({ lite }), ...(lite ? [] : [setupReveal(), setupTilt()])];
+      cleanups = [setupPress(), setupCartFlight({ lite }), ...(lite ? [] : [setupReveal(), setupTilt(), setupPhotoGrow()])];
     };
     const idle = window.requestIdleCallback || ((fn) => window.setTimeout(fn, 200));
     const id = idle(boot, { timeout: 1500 });

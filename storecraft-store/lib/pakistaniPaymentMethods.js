@@ -116,3 +116,14 @@ export function isAdvancePaymentMethod(method) {
   if (id === "stripe" || id === "paypal") return false;
   return PAKISTANI_PAYMENT_METHOD_KEYS.includes(id);
 }
+
+/**
+ * A pay-in-full method checkout really offers, or undefined. Works with the redacted settings that
+ * normal pages get: account numbers are stripped there and `hasAccountDetails` says they exist.
+ */
+export function offeredPrepaidMethod(methods) {
+  const m = methods && typeof methods === "object" ? methods : {};
+  return PAKISTANI_PAYMENT_METHOD_KEYS.find(
+    (key) => isAdvancePaymentMethod(key) && m[key]?.enabled === true && (m[key].hasAccountDetails === true || hasPaymentAccountNumber(m[key]))
+  );
+}

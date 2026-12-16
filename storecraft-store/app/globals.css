@@ -7968,6 +7968,50 @@ body:has([data-prepaid-product]) .adv-band { display: none; }
 @keyframes cc-shake { 18% { translate: -7px 0; } 38% { translate: 6px 0; } 58% { translate: -4px 0; } 78% { translate: 2px 0; } }
 @keyframes cc-windup { 35% { translate: 0 2px; scale: 0.98; } 100% { translate: 0 -3px; } }
 
+/* Product photo: swipe, pinch / double-tap zoom, zoom under the mouse (ProductPhotoStage.jsx). */
+.pg { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.pg[data-photo] { touch-action: pan-y; } /* the page still scrolls; sideways and two fingers are ours */
+.pg[data-zoom="touch"] { touch-action: none; }
+.pg__track, .pg__now { position: relative; width: 100%; height: 100%; }
+.pg[data-photo] img { user-select: none; -webkit-user-drag: none; }
+.pg__side { position: absolute; inset: 0; background: #fff; }
+.pg__side--prev { left: -100%; right: 100%; }
+.pg__side--next { left: 100%; right: -100%; }
+.pg__zoom { position: absolute; inset: 0; z-index: 2; background: #fff; transform-origin: 0 0; animation: cc-fade 0.18s ease-in-out; pointer-events: none; }
+.pg__zoom img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.pg__count { position: absolute; right: 12px; bottom: 12px; z-index: 3; padding: 4px 10px; border-radius: 99px; background: rgba(17, 17, 17, 0.72); color: #fff; font-size: 12px; font-weight: 600; pointer-events: none; }
+.pg[data-zoom] .pg__count { opacity: 0; }
+.pg__close { position: absolute; right: 10px; top: 10px; z-index: 4; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(17, 17, 17, 0.78); color: #fff; font-size: 16px; }
+@media (hover: hover) and (pointer: fine) { .pg[data-photo] { cursor: zoom-in; } }
+
+.cc-fx__grow { background: #fff center / contain no-repeat; transform-origin: 0 0; will-change: transform; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.18); }
+.cc-fx__bit { width: 7px; height: 13px; border-radius: 1px; }
+
+/* Sections and questions slide open instead of jumping. Text stays in the page for Google. */
+.cc-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s cubic-bezier(0.45, 0, 0.2, 1); }
+.cc-fold[data-open] { grid-template-rows: 1fr; }
+.cc-fold__in { min-height: 0; min-width: 0; overflow: hidden; }
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+  main details { interpolate-size: allow-keywords; }
+  main details::details-content { block-size: 0; overflow-y: clip; transition: block-size 0.28s cubic-bezier(0.45, 0, 0.2, 1), content-visibility 0.28s allow-discrete; }
+  main details[open]::details-content { block-size: auto; }
+}
+
+.cart-save { margin-top: 4px; }
+.cart-save p { display: flex; justify-content: space-between; margin: 0 0 4px; color: #15803d; font-size: 13px; font-weight: 600; }
+.cart-save b { font-variant-numeric: tabular-nums; }
+.cart-save__bar { display: block; height: 5px; overflow: hidden; border-radius: 9px; background: #dcfce7; }
+.cart-save__bar i { display: block; height: 100%; border-radius: inherit; background: #16a34a; transform-origin: 0 50%; animation: cc-fill 0.7s cubic-bezier(0.45, 0, 0.2, 1); }
+@keyframes cc-fill { from { transform: scaleX(0); } }
+.cart-undo { display: flex; flex-shrink: 0; align-items: center; gap: 12px; padding: 4px 8px 4px 16px; background: #111; color: #fff; font-size: 13px; animation: cc-up 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.cart-undo span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cart-undo button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+@keyframes cc-up { from { opacity: 0; translate: 0 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .cc-fold, main details::details-content { transition: none; }
+  .pg__zoom, .cart-save__bar i, .cart-undo { animation: none; }
+}
+
 /* Empty-state illustrations (components/store/EmptyArt.jsx) */
 .ea {
   display: block;

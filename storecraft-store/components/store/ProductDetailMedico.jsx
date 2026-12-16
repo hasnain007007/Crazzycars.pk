@@ -52,6 +52,7 @@ import {
 } from "@/lib/clientStorageKeys";
 import { getWishlistLocal, toggleWishlistItem } from "@/lib/wishlistClient";
 import { wholeText } from "@/lib/wholeText";
+import { ProductPhotoStage } from "./ProductPhotoStage";
 
 // Below-the-fold PDP chunks — ssr:true keeps fitment/related/review shells in HTML.
 // Do not dynamic-import add-to-cart, variations, or pixel/tracking paths.
@@ -176,12 +177,28 @@ function sanitizeClientHtml(html) {
     .replace(/javascript:/gi, "");
 }
 
+/** Opening a section closes the one above it: keep the tapped title where the finger is while that happens. */
+function holdInPlace(el) {
+  const top = el.getBoundingClientRect().top;
+  const until = performance.now() + 420;
+  const step = () => {
+    const moved = el.getBoundingClientRect().top - top;
+    if (Math.abs(moved) > 0.5) window.scrollBy({ top: moved, behavior: "instant" });
+    if (performance.now() < until && el.isConnected) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 function AccordionSection({ id, title, icon, isOpen, onToggle, children, badge }) {
   return (
     <div style={{ borderBottom: "1px solid #E5E5E5" }}>
       <button
         type="button"
-        onClick={() => onToggle(id)}
+        aria-expanded={isOpen}
+        onClick={(e) => {
+          if (!isOpen) holdInPlace(e.currentTarget);
+          onToggle(id);
+        }}
         style={{
           width: "100%",
           padding: "18px 0",
@@ -244,17 +261,16 @@ function AccordionSection({ id, title, icon, isOpen, onToggle, children, badge }
       {/* Always mount panel bodies (CSS-only collapse) so crawlers see description/specs/reviews. */}
       <div
         id={id ? `panel-${id}` : undefined}
-        style={{
-          maxHeight: isOpen ? "none" : "0",
-          overflow: isOpen ? "visible" : "hidden",
-          transition: isOpen ? undefined : "max-height 0.35s ease",
-        }}
+        className="cc-fold"
+        data-open={isOpen ? "" : undefined}
         aria-hidden={!isOpen}
         // inert: closed panels keep their links/buttons out of the tab order too
         // (aria-hidden alone left focusable content hidden from screen readers).
         inert={!isOpen}
       >
-        <div style={{ paddingBottom: 24 }}>{children}</div>
+        <div className="cc-fold__in">
+          <div style={{ paddingBottom: 24 }}>{children}</div>
+        </div>
       </div>
     </div>
   );
@@ -622,6 +638,38 @@ export function ProductDetailMedico({
   }, [matchedComboImageKey, product?.slug]);
 
   const selectedItem = galleryItems[selectedIndex] ?? galleryItems[0] ?? null;
+  /** The big photo; ProductPhotoStage draws the neighbours with it too, so a swiped-in photo is already loaded. */
+  const renderPhoto = (item) => (
+    <WatermarkedImage
+      src={item.url}
+      alt={item.altText || product?.name}
+      watermark={productImageWatermark}
+      className="h-full w-full"
+      // src=-800 fallback; srcset 800/1200 for retina/desktop sharpness.
+      // Phones: "300px" deliberately caps the pick at -800 for screens up to
+      // ~2.6x (800/300). With "100vw" real phones (412px × 2.6–3) took -1200
+      // (~190 KB) and mobile LCP was 5.6 s on Slow 4G (10 Dec 2026 audit).
+      // The image still fills the width; 800px on a 412px slot stays sharp.
+      width={800}
+      crop="limit"
+      widths={[800, 1200]}
+      srcSet={item.srcSet || undefined}
+      responsive
+      sizes="(max-width: 767px) 300px, 560px"
+      allowMasterFallback
+      loading={selectedIndex === 0 && item === selectedItem ? "eager" : "lazy"}
+      fetchPriority={selectedIndex === 0 && item === selectedItem ? "high" : "low"}
+      decoding={selectedIndex === 0 ? "sync" : "async"}
+      imgStyle={{
+        width: "100%",
+        height: "100%",
+        aspectRatio: "1 / 1",
+        objectFit: "contain",
+        objectPosition: "center",
+        background: "#FFFFFF",
+      }}
+    />
+  );
 
   const simpleVariations = Array.isArray(product?.simpleVariations) ? product.simpleVariations : [];
   const variationCombinations = Array.isArray(product?.variationCombinations) ? product.variationCombinations : [];
@@ -1045,6 +1093,7 @@ export function ProductDetailMedico({
               className="product-main-viewer aspect-square w-full max-h-none overflow-hidden rounded-none border-0 border-b border-[#E5E5E5] bg-[#F8F8F8] md:rounded-lg md:border md:border-[#E5E5E5]"
               style={{ width: "100%", minHeight: "min(100vw, 420px)" }}
             >
+              <ProductPhotoStage items={galleryItems} index={selectedIndex} onSelect={setSelectedIndex} renderPhoto={renderPhoto}>
               {!selectedItem ? (
                 <div
                   className="flex h-full min-h-[220px] flex-col items-center justify-center gap-2 px-6 text-center"
@@ -1098,36 +1147,9 @@ export function ProductDetailMedico({
                   }}
                 />
               ) : (
-                <WatermarkedImage
-                  src={selectedItem.url}
-                  alt={selectedItem.altText || product.name}
-                  watermark={productImageWatermark}
-                  className="h-full w-full"
-                  // src=-800 fallback; srcset 800/1200 for retina/desktop sharpness.
-                  // Phones: "300px" deliberately caps the pick at -800 for screens up to
-                  // ~2.6x (800/300). With "100vw" real phones (412px × 2.6–3) took -1200
-                  // (~190 KB) and mobile LCP was 5.6 s on Slow 4G (10 Dec 2026 audit).
-                  // The image still fills the width; 800px on a 412px slot stays sharp.
-                  width={800}
-                  crop="limit"
-                  widths={[800, 1200]}
-                  srcSet={selectedItem.srcSet || undefined}
-                  responsive
-                  sizes="(max-width: 767px) 300px, 560px"
-                  allowMasterFallback
-                  loading={selectedIndex === 0 ? "eager" : "lazy"}
-                  fetchPriority={selectedIndex === 0 ? "high" : "low"}
-                  decoding={selectedIndex === 0 ? "sync" : "async"}
-                  imgStyle={{
-                    width: "100%",
-                    height: "100%",
-                    aspectRatio: "1 / 1",
-                    objectFit: "contain",
-                    objectPosition: "center",
-                    background: "#FFFFFF",
-                  }}
-                />
+                renderPhoto(selectedItem)
               )}
+              </ProductPhotoStage>
             </div>
             <div className="product-thumbs-rail px-4 md:px-0">
               {galleryItems.map((item, index) => (

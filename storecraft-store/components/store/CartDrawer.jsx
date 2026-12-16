@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useCart } from "@/context/CartContext";
-import { useCheckoutMessages } from "@/context/StoreSettingsContext";
+import { useCheckoutMessages, usePakistaniPaymentMethods, useStorePayment } from "@/context/StoreSettingsContext";
 import { formatPrice } from "@/lib/currency";
 import { productPath } from "@/lib/productPath";
 import {
@@ -24,6 +24,10 @@ import { readPendingCoupon, validateCoupon, writePendingCoupon } from "@/lib/pen
 import { EmptyArt } from "@/components/store/EmptyArt";
 import { thumbImgProps } from "@/lib/thumbImg";
 import { CartReminderPrompt } from "@/components/store/CartReminderPrompt";
+import { CartSaveBar } from "@/components/store/CartSaveBar";
+import { computeAdvancePaymentDiscount } from "@/lib/freeDelivery";
+import { isBodyKitProduct } from "@/lib/codEligibility";
+import { offeredPrepaidMethod } from "@/lib/pakistaniPaymentMethods";
 
 function lineKey(x) {
   const m = x?.customMeasurements && typeof x.customMeasurements === "object" ? x.customMeasurements : {};
@@ -51,7 +55,12 @@ const qtyBtnStyle = {
 };
 
 export function CartDrawer() {
-  const { items, open, setOpen, subtotal, removeItem, updateQuantity, checkoutUrl } = useCart();
+  const { items, open, setOpen, subtotal, removeItem, updateQuantity, replaceItems, checkoutUrl } = useCart();
+  const storePayment = useStorePayment();
+  const paymentMethods = usePakistaniPaymentMethods();
+  /** The lines just removed and where they were, for "Undo". */
+  const [undo, setUndo] = useState(null);
+  const undoTimer = useRef(0);
   const { customer: authCustomer } = useCustomer();
   const checkoutMessages = useCheckoutMessages();
   const emptyMsg = checkoutMessages.cartEmptyMessage || "Your cart is empty";
@@ -212,6 +221,52 @@ export function CartDrawer() {
   const estimatedTotal =
     Math.round((Number(subtotal) - promoDiscount + Number(estimatedShipping || 0)) * 100) / 100;
 
+  // Exactly the checkout rule: nothing with a body kit in the cart, when the discount is off in Settings,
+  // or when checkout has no pay-in-full method switched on.
+  const prepaidSaving = computeAdvancePaymentDiscount({
+    amountAfterCoupon: Math.max(0, Number(subtotal) - promoDiscount),
+    paymentMethod: offeredPrepaidMethod(paymentMethods),
+    storePayment,
+    hasBodyKit: items.some((item) => item?.isBodyKit || isBodyKitProduct(item)),
+  }).discount;
+
+  /** The line slides out and the others close the gap; then it really goes, and can come back for a few seconds. */
+  function removeWithUndo(itemId, li) {
+    if (li?.dataset.leaving) return;
+    const gone = items.map((item, at) => ({ item, at })).filter(({ item, at }) => String(item._id || item.id || at) === String(itemId));
+    const remove = () => {
+      removeItem(itemId);
+      window.clearTimeout(undoTimer.current);
+      if (!gone.length || gone.some(({ item }) => item.source === "shopify")) return;
+      setUndo({ gone, id: Date.now() });
+      undoTimer.current = window.setTimeout(() => setUndo(null), 6000);
+    };
+    if (!li || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      remove();
+      return;
+    }
+    li.dataset.leaving = "1";
+    li.style.overflow = "hidden";
+    const h = `${li.offsetHeight}px`;
+    li.animate(
+      [
+        { translate: "0 0", opacity: 1, height: h },
+        { translate: "45% 0", opacity: 0, height: h, offset: 0.55 },
+        { translate: "45% 0", opacity: 0, height: "0px", paddingBottom: "0px", marginTop: "0px" },
+      ],
+      { duration: 300, easing: "ease-in-out", fill: "forwards" }
+    ).onfinish = remove;
+  }
+
+  function undoRemove() {
+    if (!undo) return;
+    window.clearTimeout(undoTimer.current);
+    const next = [...items];
+    for (const { item, at } of undo.gone) if (!next.some((x) => lineKey(x) === lineKey(item))) next.splice(Math.min(at, next.length), 0, item);
+    replaceItems(next);
+    setUndo(null);
+  }
+
   async function applyPromo(code = promoCode) {
     const c = String(code || "").trim().toUpperCase();
     if (!c) {
@@ -262,6 +317,7 @@ export function CartDrawer() {
     if (!open) {
       setCodOpen(false);
       setPromoOpen(false);
+      setUndo(null);
     }
   }, [open]);
 
@@ -357,7 +413,7 @@ export function CartDrawer() {
                         </Link>
                         <button
                           type="button"
-                          onClick={() => removeItem(itemId)}
+                          onClick={(e) => removeWithUndo(itemId, e.currentTarget.closest("li"))}
                           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-red-500 hover:bg-red-50"
                           title="Remove item"
                           aria-label={`Remove ${item.name || "item"}`}
@@ -401,8 +457,8 @@ export function CartDrawer() {
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
-                            onClick={() => {
-                              if (qty <= 1) removeItem(itemId);
+                            onClick={(e) => {
+                              if (qty <= 1) removeWithUndo(itemId, e.currentTarget.closest("li"));
                               else updateQuantity(itemId, qty - 1);
                             }}
                             style={qtyBtnStyle}
@@ -436,6 +492,17 @@ export function CartDrawer() {
             </ul>
           )}
         </div>
+
+        {undo ? (
+          <div key={undo.id} className="cart-undo" role="status">
+            <span>
+              Removed <b>{undo.gone[0].item.name}</b>
+            </span>
+            <button type="button" onClick={undoRemove}>
+              Undo
+            </button>
+          </div>
+        ) : null}
 
         {/* Compact chrome ≤ ~35% viewport: COD + promo + summary + sticky CTAs */}
         {items.length > 0 ? (
@@ -574,6 +641,7 @@ export function CartDrawer() {
                   <span className="text-base font-semibold">Total</span>
                   <span className="price text-lg font-bold">{formatPrice(estimatedTotal)}</span>
                 </div>
+                {prepaidSaving >= 1 ? <CartSaveBar amount={Math.round(prepaidSaving)} /> : null}
                 {estimatedShipping > 0 ? (
                   <p className="m-0 text-[11px] leading-snug text-zinc-500">
                     Final delivery confirmed at checkout.

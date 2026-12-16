@@ -94,7 +94,7 @@ test("network-adaptive: prefetch only on fast links, lite mode on slow/low-end, 
   assert.match(s, /addEventListener\("online"/);
 
   assert.match(read("components/home/HomeHero.jsx"), /if \(reduceMotion \|\| lite\) return undefined;/);
-  assert.match(read("components/store/MotionEffects.jsx"), /setupCartFlight\(\{ lite \}\), \.\.\.\(lite \? \[\] : \[setupReveal\(\), setupTilt\(\)\]\)/);
+  assert.match(read("components/store/MotionEffects.jsx"), /setupCartFlight\(\{ lite \}\), \.\.\.\(lite \? \[\] : \[setupReveal\(\), setupTilt\(\), setupPhotoGrow\(\)\]\)/);
 });
 
 test("journey card: Pakistani touches stay true to geography", () => {
