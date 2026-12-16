@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import mongoose from "mongoose";
 import { dbConnect } from "@/lib/db";
 import Order from "@/lib/models/Order.model";
-import Product from "@/lib/models/Product.model";
+import Review from "@/lib/models/Review.model";
+import { orderReviewProducts } from "@/lib/orderReviewProducts";
+import { publicReviewerName } from "@/lib/reviewRequests";
 import { verifyReviewRequestToken } from "@/lib/reviewRequestToken";
 import { OrderReviewForm } from "@/components/store/OrderReviewForm";
 import { withSafeMetadata } from "@/lib/safeMetadata";
@@ -22,6 +24,9 @@ export default async function OrderReviewPage({ params, searchParams }) {
   const { orderId } = await params;
   const sp = await searchParams;
   const token = String(sp?.t || "").trim();
+  // Star tapped in the email. Only a starting point; the customer can change it.
+  const tapped = Number.parseInt(String(sp?.r || ""), 10);
+  const defaultRating = tapped >= 1 && tapped <= 5 ? tapped : 0;
   const id = String(orderId || "").trim();
 
   if (!mongoose.Types.ObjectId.isValid(id) || !token) {
@@ -45,7 +50,7 @@ export default async function OrderReviewPage({ params, searchParams }) {
 
   await dbConnect();
   const order = await Order.findById(id)
-    .select("orderNumber orderStatus items customer shippingAddress")
+    .select("orderNumber orderStatus items customer shippingAddress reviewRequest.openedAt")
     .lean();
   if (!order) notFound();
 
@@ -67,39 +72,12 @@ export default async function OrderReviewPage({ params, searchParams }) {
     );
   }
 
-  // Order lines store the product as `productId` (older orders: `product`). Fill slug/image from
-  // the catalogue, and for manual orders without a link, match the product by its exact name.
-  const lines = (order.items || []).map((it) => ({
-    productId: String(it.productId || it.product || "").trim(),
-    slug: String(it.slug || it.productSlug || "").trim(),
-    name: String(it.name || it.title || "Product").trim(),
-    image: String(it.image || "").trim(),
-  }));
-  const ids = lines.map((l) => l.productId).filter((v) => mongoose.Types.ObjectId.isValid(v));
-  const unlinkedNames = lines.filter((l) => !l.productId && !l.slug && l.name).map((l) => l.name);
-  const catalogue = ids.length || unlinkedNames.length
-    ? await Product.find({
-        $or: [
-          ...(ids.length ? [{ _id: { $in: ids } }] : []),
-          ...(unlinkedNames.length ? [{ name: { $in: unlinkedNames } }] : []),
-        ],
-      })
-        .select("_id name slug")
-        .lean()
-    : [];
-  const byId = new Map(catalogue.map((p) => [String(p._id), p]));
-  const byName = new Map(catalogue.map((p) => [String(p.name || "").trim().toLowerCase(), p]));
-  const seen = new Set();
-  const products = [];
-  for (const l of lines) {
-    const hit = byId.get(l.productId) || (!l.productId && !l.slug ? byName.get(l.name.toLowerCase()) : null);
-    const productId = hit ? String(hit._id) : l.productId;
-    const slug = l.slug || String(hit?.slug || "").trim();
-    if (!productId && !slug) continue;
-    const key = productId || slug;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    products.push({ productId, slug, name: l.name || String(hit?.name || "Product"), image: l.image });
+  const all = await orderReviewProducts(order);
+  const done = await Review.find({ orderId: id, status: { $in: ["pending", "approved"] } }).select("product").lean();
+  const doneIds = new Set(done.map((r) => String(r.product)));
+  const products = all.filter((p) => !doneIds.has(p.productId));
+  if (!order.reviewRequest?.openedAt) {
+    await Order.updateOne({ _id: id }, { $set: { "reviewRequest.openedAt": new Date() } }, { timestamps: false }).catch(() => {});
   }
 
   const customerName =
@@ -109,21 +87,22 @@ export default async function OrderReviewPage({ params, searchParams }) {
   const city = String(order.shippingAddress?.city || "").trim();
 
   return (
-    <div className="store-container" style={{ padding: "40px 16px 64px", maxWidth: 640 }}>
+    <div className="store-container" style={{ padding: "24px 16px 64px", maxWidth: 640 }}>
       <p style={{ margin: 0, fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", color: "#C41E1E" }}>
         ORDER #{order.orderNumber || id.slice(-6)}
       </p>
       <h1 style={{ margin: "8px 0 0", fontSize: 26, fontWeight: 700 }}>How was your order?</h1>
-      <p style={{ margin: "10px 0 0", color: "#555", lineHeight: 1.55 }}>
-        Pick a product, leave stars and a short note. Reviews appear after our team approves them —
-        only real delivered orders are shown on product pages.
+      <p style={{ margin: "10px 0 0", color: "#444", lineHeight: 1.55 }}>
+        Tap the stars. Good or bad, please be honest: it helps other car owners choose the right part.
       </p>
       <OrderReviewForm
         orderId={id}
         token={token}
         products={products}
-        defaultName={customerName}
+        alreadyReviewed={doneIds.size > 0 && products.length === 0}
+        defaultName={publicReviewerName(customerName)}
         defaultLocation={city}
+        defaultRating={defaultRating}
       />
     </div>
   );

@@ -212,7 +212,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
               </div>
 
               {review.title ? <p className="mb-2 text-sm font-bold text-zinc-900">{review.title}</p> : null}
-              <p className="text-sm leading-relaxed text-zinc-700">{review.body}</p>
+              {review.body ? <p className="text-sm leading-relaxed text-zinc-700">{review.body}</p> : null}
 
               {review.adminReply?.text ? (
                 <div className="mt-4 rounded-r-lg border-l-[3px] border-[#D72323] bg-[rgba(201,168,76,0.05)] px-3.5 py-3">

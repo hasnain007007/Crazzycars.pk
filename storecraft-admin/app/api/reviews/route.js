@@ -28,17 +28,21 @@ export async function GET(request) {
 
     const query = {};
     if (status !== "all") query.status = status;
+    // Written by real customers from a delivered order. Only these show on the website.
+    const fromOrders = { orderId: { $nin: [null, ""] }, isSeed: { $ne: true } };
+    if (searchParams.get("from") === "orders") Object.assign(query, fromOrders);
     if (productParam && mongoose.Types.ObjectId.isValid(productParam)) {
       query.product = productParam;
     }
 
-    const [reviews, total, totalAll, pendingC, approvedC, rejectedC] = await Promise.all([
+    const [reviews, total, totalAll, pendingC, approvedC, rejectedC, fromOrdersC] = await Promise.all([
       Review.find(query).populate("product", "name slug media").sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
       Review.countDocuments(query),
       Review.countDocuments({}),
       Review.countDocuments({ status: "pending" }),
       Review.countDocuments({ status: "approved" }),
       Review.countDocuments({ status: "rejected" }),
+      Review.countDocuments(fromOrders),
     ]);
 
     const pages = Math.ceil(total / limit) || 1;
@@ -50,7 +54,7 @@ export async function GET(request) {
       page,
       pages,
       totalPages: pages,
-      stats: { total: totalAll, pending: pendingC, approved: approvedC, rejected: rejectedC },
+      stats: { total: totalAll, pending: pendingC, approved: approvedC, rejected: rejectedC, fromOrders: fromOrdersC },
     });
   } catch (e) {
     return NextResponse.json({ success: false, error: e.message || "Failed to load reviews" }, { status: 500 });

@@ -72,7 +72,7 @@ test("reviews: WhatsApp request adds the Google link; on-site thank-you offers G
   assert.match(msg, /honest/);
   assert.doesNotMatch(msg, /discount|coupon|free|reward|5[- ]star|if you (loved|liked)/i);
   const form = read("storecraft-store/components/store/OrderReviewForm.jsx");
-  const done = form.slice(form.indexOf("if (done) {"), form.indexOf("return (\n    <form"));
+  const done = form.slice(form.indexOf("if (!product) {"), form.indexOf("return (\n    <form"));
   // Unconditional (not tied to the rating) — no review gating.
   assert.match(done, /<GoogleReviewCard variant="delivered" compact/);
   assert.doesNotMatch(done, /rating\s*[><=]/);

@@ -351,8 +351,22 @@ const orderSchema = new mongoose.Schema(
     invoiceNumber: { type: String, default: "", trim: true, index: true },
     /** Storefront channel stamped at checkout ("site" | "mobile"). No enum: admin never writes it. */
     orderSource: { type: String, default: "", trim: true },
-    /** When admin sent the post-delivery review request on WhatsApp ("Ask for reviews" queue). */
+    /** When we last asked for a review after delivery (automatic email or staff on WhatsApp). */
     reviewRequestedAt: { type: Date, default: null },
+    /** Details of that request; see lib/reviewRequests.js. Absent until the first one. */
+    reviewRequest: {
+      emailAt: { type: Date },
+      reminderAt: { type: Date },
+      whatsappAt: { type: Date },
+      /** Customer opened the review page. */
+      openedAt: { type: Date },
+      reviewedAt: { type: Date },
+      /** Customer pressed "don't ask me again". */
+      optedOutAt: { type: Date },
+      lastTriedAt: { type: Date },
+      failCount: { type: Number },
+      lastError: { type: String, trim: true },
+    },
   },
   { timestamps: true }
 );

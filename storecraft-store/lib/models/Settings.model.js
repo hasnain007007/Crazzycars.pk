@@ -142,6 +142,13 @@ const settingsSchema = new mongoose.Schema(
       emailAbandonedCart: { type: Boolean, default: true },
       notificationEmail: { type: String, default: "" },
     },
+    /** Asking for a review after delivery (see lib/reviewRequests.js). */
+    reviewRequests: {
+      enabled: { type: Boolean, default: true },
+      daysAfterDelivery: { type: Number, default: 3 },
+      reminderEnabled: { type: Boolean, default: true },
+      reminderAfterDays: { type: Number, default: 6 },
+    },
     abandonedCart: {
       enabled: { type: Boolean, default: true },
       abandonAfterMinutes: { type: Number, default: 60 },

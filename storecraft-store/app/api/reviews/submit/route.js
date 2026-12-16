@@ -10,6 +10,9 @@ import { dbConnect } from "@/lib/db";
 import Review from "@/lib/models/Review.model";
 import Product from "@/lib/models/Product.model";
 import Order from "@/lib/models/Order.model";
+import Settings, { SETTINGS_SINGLETON_KEY } from "@/lib/models/Settings.model";
+import { parseStaffNotificationEmails, sendEmail } from "@/lib/email";
+import { EMAIL_BRAND, wrapEmailLayout } from "@/lib/emailLayout";
 import { requestIp } from "@/lib/requestIp";
 import { verifyReviewRequestToken } from "@/lib/reviewRequestToken";
 
@@ -44,6 +47,26 @@ async function recalcProductRating(productId) {
   }
 }
 
+/** Settings > Notifications > "Email on new review". */
+async function notifyStaffOfReview(review) {
+  const doc = await Settings.findOne({ singletonKey: SETTINGS_SINGLETON_KEY }).select("notifications").lean();
+  if (doc?.notifications?.emailOnNewReview !== true) return;
+  const to = parseStaffNotificationEmails(doc.notifications.notificationEmail, process.env.ADMIN_EMAIL);
+  if (!to.length) return;
+  const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  await sendEmail({
+    to,
+    subject: `New review to approve: ${review.rating} out of 5`,
+    html: wrapEmailLayout(
+      `<h1 style="margin:0 0 10px;font-size:20px;color:#111;">New review: ${review.rating} out of 5</h1>
+<p style="margin:0 0 6px;color:#374151;"><strong>${esc(review.productName)}</strong></p>
+<p style="margin:0 0 14px;color:#374151;">${esc(review.reviewer?.name)}${review.reviewer?.verified ? " (delivered order)" : ""}${review.body ? `: ${esc(review.body)}` : ""}</p>
+<p style="margin:0;"><a href="${EMAIL_BRAND.adminUrl}/reviews" style="color:#C41E1E;font-weight:700;">Approve or reject it in admin</a></p>`,
+      { eyebrow: "Reviews" }
+    ),
+  });
+}
+
 export async function POST(req) {
   try {
     await dbConnect();
@@ -75,7 +98,10 @@ export async function POST(req) {
         error: "Please select a rating",
       });
     }
-    if (!reviewBody?.trim() || reviewBody.trim().length < 10) {
+    const text = String(reviewBody || "").trim();
+    // From a delivered order (signed link) the stars alone are enough; the link is checked below.
+    const fromOrder = Boolean(String(orderId || "").trim() && String(token || "").trim());
+    if (text.length < 10 && !(fromOrder && !text)) {
       return NextResponse.json({
         success: false,
         error: "Please write at least 10 characters",
@@ -195,13 +221,20 @@ export async function POST(req) {
       },
       rating: ratingNum,
       title: title?.trim() || "",
-      body: reviewBody.trim(),
+      body: text.slice(0, 4000),
       status: "pending",
       source: "customer",
       ...(verifiedOrderId ? { orderId: verifiedOrderId } : {}),
       isSeed: false,
     });
     recalcProductRating(created.product).catch(() => {});
+    if (verifiedOrderId) {
+      const now = new Date();
+      await Order.updateOne({ _id: verifiedOrderId }, { $set: { "reviewRequest.reviewedAt": now } }, { timestamps: false }).catch(() => {});
+      // Reviewed without being asked (tracking page link): nothing left to ask.
+      await Order.updateOne({ _id: verifiedOrderId, reviewRequestedAt: null }, { $set: { reviewRequestedAt: now } }, { timestamps: false }).catch(() => {});
+    }
+    await notifyStaffOfReview(created).catch((e) => console.error("[review] staff email:", e?.message || e));
 
     return NextResponse.json({
       success: true,

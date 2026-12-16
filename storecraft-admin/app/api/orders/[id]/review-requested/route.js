@@ -17,7 +17,13 @@ export async function POST(request, { params }) {
     return NextResponse.json({ success: false, error: "Invalid order id." }, { status: 400 });
   }
   await dbConnect();
-  const res = await Order.updateOne({ _id: id }, { $set: { reviewRequestedAt: new Date() } });
+  const now = new Date();
+  // timestamps off: asking for a review is not a change to the order itself.
+  const res = await Order.updateOne(
+    { _id: id },
+    { $set: { reviewRequestedAt: now, "reviewRequest.whatsappAt": now } },
+    { timestamps: false }
+  );
   if (!res.matchedCount) {
     return NextResponse.json({ success: false, error: "Order not found." }, { status: 404 });
   }

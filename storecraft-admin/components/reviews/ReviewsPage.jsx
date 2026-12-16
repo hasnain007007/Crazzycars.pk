@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { AdminPage, PageHeader, Segmented } from "@/components/ui/AdminPage";
 import { CsvImportExportBar } from "@/components/ui/CsvImportExportBar";
+import { ReviewRequestsCard } from "@/components/reviews/ReviewRequestsCard";
 
 function StarDisplay({ rating, size = 16 }) {
   const r = Number(rating) || 0;
@@ -140,6 +142,7 @@ export function ReviewsPage() {
     pending: 0,
     approved: 0,
     rejected: 0,
+    fromOrders: 0,
   });
 
   const fetchOpts = { credentials: "include" };
@@ -148,8 +151,9 @@ export function ReviewsPage() {
     setLoading(true);
     try {
       const params = new URLSearchParams({
-        status: statusFilter,
+        status: statusFilter === "orders" ? "all" : statusFilter,
         limit: "50",
+        ...(statusFilter === "orders" ? { from: "orders" } : {}),
       });
       const res = await fetch(`/api/reviews?${params}`, fetchOpts);
       const data = await res.json();
@@ -162,6 +166,7 @@ export function ReviewsPage() {
             pending: data.stats.pending ?? 0,
             approved: data.stats.approved ?? 0,
             rejected: data.stats.rejected ?? 0,
+            fromOrders: data.stats.fromOrders ?? 0,
           });
         }
       } else {
@@ -282,7 +287,7 @@ export function ReviewsPage() {
         return;
       }
       fetchReviews();
-      toast.success(status === "approved" ? "Review approved and visible on store!" : "Review rejected");
+      toast.success(status !== "approved" ? "Review rejected" : data.review?.orderId ? "Approved. It now shows on the product page." : "Approved");
     } catch {
       toast.error("Failed to update status");
     }
@@ -444,168 +449,52 @@ export function ReviewsPage() {
     reviews.length > 0 && reviews.every((r) => selectedIds.includes(reviewKey(r)));
 
   return (
-    <div style={{ padding: 24, maxWidth: 1100, margin: "0 auto" }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          marginBottom: 28,
-        }}
-      >
-        <div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: "#111827", margin: "0 0 4px" }}>Customer Reviews</h1>
-          <p style={{ fontSize: 13, color: "#6b7280", margin: 0 }}>Manage and display customer reviews across your store</p>
-        </div>
-        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
-          <button
-            type="button"
-            onClick={handleRecalculateAllRatings}
-            style={{
-              padding: "8px 16px",
-              background: "var(--a-solid)",
-              color: "#fff",
-              border: "none",
-              borderRadius: 6,
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Recalculate All Ratings
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEditingReview(null);
-              setForm(EMPTY_FORM);
-              setShowForm(true);
-            }}
-            style={{
-              background: "var(--a-solid)",
-              color: "#fff",
-              border: "none",
-              borderRadius: 8,
-              padding: "10px 20px",
-              fontSize: 14,
-              fontWeight: 600,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            + Add Review
-          </button>
-        </div>
-      </div>
-
-      <div
-        style={{
-          marginBottom: 20,
-          padding: "14px 16px",
-          borderRadius: 10,
-          border: "1px solid #bfdbfe",
-          background: "#eff6ff",
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 12,
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
-      >
-        <div style={{ minWidth: 200, flex: "1 1 240px" }}>
-          <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#1e3a8a" }}>CSV Import / Export</p>
-          <p style={{ margin: "4px 0 0", fontSize: 12, color: "#475569", lineHeight: 1.4 }}>
-            Download a template, export reviews, or import a CSV. Match each row to a product with{" "}
-            <strong>productSlug</strong>, <strong>productId</strong>, or <strong>articleNo</strong>.
-          </p>
-        </div>
-        <CsvImportExportBar endpoint="/api/reviews/csv" label="Reviews" onImported={fetchReviews} />
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 28 }}>
-        {[
-          { label: "Total Reviews", value: stats.total, color: "#009688", bg: "#e6f7f5" },
-          { label: "Pending Review", value: stats.pending, color: "#d97706", bg: "#fffbeb" },
-          { label: "Approved", value: stats.approved, color: "#16a34a", bg: "#f0fdf4" },
-          { label: "Rejected", value: stats.rejected, color: "#dc2626", bg: "#fef2f2" },
-        ].map((stat, i) => (
-          <div
-            key={i}
-            style={{
-              background: "#fff",
-              border: "1px solid #f3f4f6",
-              borderRadius: 12,
-              padding: "16px 20px",
-              display: "flex",
-              alignItems: "center",
-              gap: 14,
-            }}
-          >
-            <div
-              style={{
-                width: 44,
-                height: 44,
-                background: stat.bg,
-                borderRadius: 10,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: 22,
-                fontWeight: 800,
-                color: stat.color,
+    <AdminPage wide>
+      <PageHeader
+        title="Reviews"
+        subtitle="Ask customers after delivery, approve what they write, and it shows on the product page."
+        actions={
+          <>
+            <CsvImportExportBar endpoint="/api/reviews/csv" label="Reviews" onImported={fetchReviews} />
+            <button type="button" className="adm-btn" onClick={handleRecalculateAllRatings} title="Work out every product's star rating again">
+              Update star ratings
+            </button>
+            <button
+              type="button"
+              className="adm-btn adm-btn-primary"
+              onClick={() => {
+                setEditingReview(null);
+                setForm(EMPTY_FORM);
+                setShowForm(true);
               }}
             >
-              {stat.value}
-            </div>
-            <div>
-              <p style={{ fontSize: 12, color: "#9ca3af", margin: 0, fontWeight: 500 }}>{stat.label}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+              Add review
+            </button>
+          </>
+        }
+      />
 
-      {stats.pending > 0 && statusFilter !== "rejected" ? (
-        <div
-          style={{
-            background: "#fffbeb",
-            border: "1px solid #fde68a",
-            borderRadius: 12,
-            padding: "14px 20px",
-            marginBottom: 20,
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            flexWrap: "wrap",
-          }}
-        >
-          <span style={{ fontSize: 20 }}>⏳</span>
-          <div style={{ flex: "1 1 200px" }}>
-            <p style={{ fontSize: 14, fontWeight: 600, color: "#92400e", margin: 0 }}>
-              {stats.pending} review{stats.pending !== 1 ? "s" : ""} waiting for approval
+      {stats.pending > 0 && statusFilter !== "pending" ? (
+        <section className="adm-card">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <p className="adm-card-title" style={{ margin: 0 }}>
+              {stats.pending} review{stats.pending !== 1 ? "s" : ""} waiting for your approval
             </p>
-            <p style={{ fontSize: 12, color: "#b45309", margin: "2px 0 0" }}>Review and approve or reject customer submissions</p>
+            <button
+              type="button"
+              className="adm-btn adm-btn-primary"
+              onClick={() => {
+                setStatusFilter("pending");
+                document.getElementById("review-list")?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              Read and approve
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setStatusFilter("pending")}
-            style={{
-              marginLeft: "auto",
-              padding: "7px 16px",
-              background: "#f59e0b",
-              color: "#fff",
-              border: "none",
-              borderRadius: 6,
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Review Now
-          </button>
-        </div>
+        </section>
       ) : null}
+
+      <ReviewRequestsCard />
 
       {showForm ? (
         <div style={{ background: "#fff", border: "2px solid #009688", borderRadius: 16, padding: 28, marginBottom: 28 }}>
@@ -852,35 +741,22 @@ export function ReviewsPage() {
         </div>
       ) : null}
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, gap: 12, flexWrap: "wrap" }}>
-        <div style={{ display: "flex", gap: 4, background: "#f3f4f6", borderRadius: 8, padding: 4 }}>
-          {[
-            { key: "all", label: "All" },
-            { key: "pending", label: "Pending" },
-            { key: "approved", label: "Approved" },
-            { key: "rejected", label: "Rejected" },
-          ].map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setStatusFilter(tab.key)}
-              style={{
-                padding: "7px 16px",
-                border: "none",
-                borderRadius: 6,
-                cursor: "pointer",
-                fontSize: 13,
-                fontWeight: 600,
-                background: statusFilter === tab.key ? "#fff" : "transparent",
-                color: statusFilter === tab.key ? "#111827" : "#6b7280",
-                boxShadow: statusFilter === tab.key ? "0 1px 4px rgba(0,0,0,0.1)" : "none",
-                transition: "all 0.15s",
-              }}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+      <div id="review-list" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", scrollMarginTop: 72 }}>
+        <Segmented
+          label="Reviews"
+          value={statusFilter}
+          onChange={(v) => {
+            setSelectedIds([]);
+            setStatusFilter(v);
+          }}
+          options={[
+            { value: "all", label: "All", count: stats.total },
+            { value: "pending", label: "To approve", count: stats.pending },
+            { value: "orders", label: "From real orders", count: stats.fromOrders },
+            { value: "approved", label: "Approved", count: stats.approved },
+            { value: "rejected", label: "Rejected", count: stats.rejected },
+          ]}
+        />
 
         {selectedIds.length > 0 ? (
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -912,6 +788,10 @@ export function ReviewsPage() {
           </div>
         ) : null}
       </div>
+
+      <p style={{ fontSize: 13, color: "var(--a-sub)", margin: 0 }}>
+        The website only shows approved reviews from real delivered orders. Reviews added by hand or from a file stay in admin.
+      </p>
 
       {reviews.length > 0 ? (
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, padding: "8px 16px", background: "#f9fafb", borderRadius: 8 }}>
@@ -963,9 +843,8 @@ export function ReviewsPage() {
             border: "2px dashed #e5e7eb",
           }}
         >
-          <div style={{ fontSize: 56, marginBottom: 16 }}>⭐</div>
-          <h3 style={{ fontSize: 18, color: "#374151", margin: "0 0 8px" }}>No reviews yet</h3>
-          <p style={{ fontSize: 14, margin: "0 0 20px" }}>Add your first review to get started</p>
+          <h3 style={{ fontSize: 16, color: "#374151", margin: "0 0 8px" }}>No reviews here</h3>
+          <p style={{ fontSize: 14, color: "#6b7280", margin: "0 0 20px" }}>New reviews from customers show up here for approval.</p>
           <button
             type="button"
             onClick={() => {
@@ -984,7 +863,7 @@ export function ReviewsPage() {
               cursor: "pointer",
             }}
           >
-            + Add First Review
+            Add review
           </button>
         </div>
       ) : (
@@ -1302,6 +1181,6 @@ export function ReviewsPage() {
           })}
         </div>
       )}
-    </div>
+    </AdminPage>
   );
 }

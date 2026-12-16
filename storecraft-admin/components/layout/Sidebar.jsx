@@ -311,6 +311,8 @@ export function Sidebar({ mobileOpen, onClose }) {
   const [cartFollowUps, setCartFollowUps] = useState(0);
   /** Orders waiting on us: customer to confirm + ready to send (sidebar badge, like Shopify). */
   const [ordersToAct, setOrdersToAct] = useState({ total: 0, toConfirm: 0, toShip: 0 });
+  /** Customer reviews waiting for approval (sidebar badge). */
+  const [reviewsPending, setReviewsPending] = useState(0);
   const [storeSettings, setStoreSettings] = useState(null);
   const [settingsLoading, setSettingsLoading] = useState(true);
 
@@ -386,13 +388,24 @@ export function Sidebar({ mobileOpen, onClose }) {
         /* ignore */
       }
     }
+    async function pollReviews() {
+      try {
+        const res = await fetch("/api/reviews/badge", { credentials: "include" });
+        const json = await res.json();
+        if (!cancelled && json.success) setReviewsPending(Number(json.pending) || 0);
+      } catch {
+        /* ignore */
+      }
+    }
     poll();
     pollCarts();
     pollOrders();
+    pollReviews();
     const t = setInterval(() => {
       poll();
       pollCarts();
       pollOrders();
+      pollReviews();
     }, 5 * 60 * 1000);
     return () => {
       cancelled = true;
@@ -478,6 +491,14 @@ export function Sidebar({ mobileOpen, onClose }) {
                           title={`${ordersToAct.toConfirm} to confirm, ${ordersToAct.toShip} ready to send`}
                         >
                           {ordersToAct.total > 99 ? "99+" : ordersToAct.total}
+                        </span>
+                      ) : null}
+                      {item.href === "/reviews" && reviewsPending > 0 ? (
+                        <span
+                          className="ml-auto inline-flex min-w-[20px] shrink-0 items-center justify-center rounded-md bg-black/[0.07] px-1.5 text-[11px] font-semibold leading-5 text-[#303030] tabular-nums dark:bg-white/10 dark:text-slate-200"
+                          title={`${reviewsPending} review${reviewsPending === 1 ? "" : "s"} waiting for approval`}
+                        >
+                          {reviewsPending > 99 ? "99+" : reviewsPending}
                         </span>
                       ) : null}
                       {item.href === "/abandoned-carts" && cartFollowUps > 0 ? (

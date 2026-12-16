@@ -15,7 +15,8 @@ export default function ReviewsCarousel() {
       .then((r) => r.json())
       .then((data) => {
         const list = data?.reviews || data?.data || [];
-        setReviews(Array.isArray(list) ? list : []);
+        // Quotes need words; stars-only reviews still count on the product page.
+        setReviews((Array.isArray(list) ? list : []).filter((r) => String(r?.body || r?.comment || r?.text || "").trim()));
       })
       .catch(() => {})
       .finally(() => setLoading(false));

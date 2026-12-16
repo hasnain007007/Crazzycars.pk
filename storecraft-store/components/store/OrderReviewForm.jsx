@@ -1,34 +1,72 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import GoogleReviewCard from "@/components/store/GoogleReviewCard";
 
+const RATING_WORDS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
+
+const field = {
+  width: "100%",
+  boxSizing: "border-box",
+  padding: "11px 12px",
+  borderRadius: 8,
+  border: "1px solid #cfcfcf",
+  background: "#fff",
+  color: "#111",
+  fontSize: 16,
+};
+
+const notice = (green) => ({
+  marginTop: 24,
+  padding: 18,
+  borderRadius: 10,
+  border: `1px solid ${green ? "#86efac" : "#e5e7eb"}`,
+  background: green ? "#f0fdf4" : "#f9fafb",
+  color: green ? "#166534" : "#374151",
+  lineHeight: 1.6,
+});
+
+/** One product at a time: stars are enough, words are welcome. */
 export function OrderReviewForm({
   orderId,
   token,
   products = [],
+  alreadyReviewed = false,
   defaultName = "",
   defaultLocation = "",
+  defaultRating = 0,
 }) {
-  const [productKey, setProductKey] = useState(() => {
-    const first = products[0];
-    return first ? `${first.productId || ""}|${first.slug || ""}` : "";
-  });
+  const [index, setIndex] = useState(0);
+  const [saved, setSaved] = useState(0);
   const [name, setName] = useState(defaultName);
-  const [location, setLocation] = useState(defaultLocation);
-  const [rating, setRating] = useState(5);
-  const [title, setTitle] = useState("");
+  const [rating, setRating] = useState(defaultRating);
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+
+  const product = products[index];
+  const topRef = useRef(null);
+  // After sending, the next product (or the thank you) must be on screen, not above it.
+  useEffect(() => {
+    if (index > 0) topRef.current?.scrollIntoView({ block: "center" });
+  }, [index]);
+
+  function next() {
+    setIndex((i) => i + 1);
+    setRating(0);
+    setBody("");
+    setError("");
+  }
 
   async function onSubmit(e) {
     e.preventDefault();
     setError("");
-    const selected = products.find((p) => `${p.productId || ""}|${p.slug || ""}` === productKey);
-    if (!selected) {
-      setError("Please choose a product.");
+    if (!rating) {
+      setError("Please tap a star first.");
+      return;
+    }
+    if (body.trim() && body.trim().length < 10) {
+      setError("Please write a few more words, or leave the box empty.");
       return;
     }
     setSubmitting(true);
@@ -39,142 +77,132 @@ export function OrderReviewForm({
         body: JSON.stringify({
           orderId,
           token,
-          productId: selected.productId || undefined,
-          productSlug: selected.slug || undefined,
+          productId: product.productId || undefined,
+          productSlug: product.slug || undefined,
           name,
-          location,
+          location: defaultLocation,
           rating,
-          title,
           body,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
-        setError(data.error || "Could not submit review.");
+        setError(data.error || "Could not send your review. Please try again.");
         return;
       }
-      setDone(true);
+      setSaved((n) => n + 1);
+      next();
     } catch {
-      setError("Network error — please try again.");
+      setError("No connection. Please try again.");
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (done) {
+  if (!products.length && !alreadyReviewed) {
+    // Never show an empty form: explain and offer Google instead.
     return (
-      <div
-        style={{
-          marginTop: 28,
-          padding: 20,
-          borderRadius: 10,
-          border: "1px solid #86efac",
-          background: "#f0fdf4",
-          color: "#166534",
-        }}
-      >
-        <strong>Thank you!</strong> Your review is pending approval and will appear on the product
-        page once moderated.
-        {/* Shown to EVERY reviewer, whatever rating they gave — no review gating (Google policy). */}
-        <GoogleReviewCard variant="delivered" compact className="grc--after-review" />
-      </div>
-    );
-  }
-
-  if (!products.length) {
-    // Never show an empty product dropdown ("No Options") — explain and offer Google instead.
-    return (
-      <div style={{ marginTop: 28, padding: 18, borderRadius: 10, border: "1px solid #e5e7eb", background: "#f9fafb" }}>
-        <p style={{ margin: 0, color: "#374151", lineHeight: 1.6 }}>
+      <div style={notice(false)}>
+        <p style={{ margin: 0 }}>
           We couldn’t load the products for this order. Please message us on WhatsApp and we’ll send a fresh
-          review link — or share your experience on Google below.
+          review link, or share your experience on Google below.
         </p>
         <GoogleReviewCard variant="delivered" compact className="grc--after-review" />
       </div>
     );
   }
 
+  if (!product) {
+    return (
+      <div ref={topRef} style={{ ...notice(true), scrollMarginTop: 160 }} role="status">
+        <strong>{saved || alreadyReviewed ? "Thank you!" : "No problem."}</strong>{" "}
+        {saved
+          ? `We check every review before it shows on the product page.`
+          : alreadyReviewed
+            ? "You have already reviewed this order."
+            : "You can come back to this link any time in the next 30 days."}
+        {/* Shown to EVERY reviewer, whatever rating they gave — no review gating (Google policy). */}
+        <GoogleReviewCard variant="delivered" compact className="grc--after-review" />
+      </div>
+    );
+  }
+
   return (
-    <form onSubmit={onSubmit} style={{ marginTop: 28, display: "grid", gap: 14 }}>
-      <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 600 }}>
-        Product
-        <select
-          value={productKey}
-          onChange={(e) => setProductKey(e.target.value)}
-          required
-          style={{ padding: "10px 12px", borderRadius: 8, border: "1px solid #ddd" }}
-        >
-          {products.map((p) => (
-            <option key={`${p.productId}|${p.slug}`} value={`${p.productId || ""}|${p.slug || ""}`}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </label>
+    <form onSubmit={onSubmit} style={{ marginTop: 18, display: "grid", gap: 14 }}>
+      {products.length > 1 ? (
+        <p ref={topRef} style={{ margin: 0, fontSize: 13, color: "#555" }}>
+          Product {index + 1} of {products.length}
+          {saved ? " · Thank you, that one is sent" : ""}
+        </p>
+      ) : null}
 
-      <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 600 }}>
-        Your name
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-          style={{ padding: "10px 12px", borderRadius: 8, border: "1px solid #ddd" }}
-        />
-      </label>
+      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+        {product.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={product.image}
+            alt=""
+            width={64}
+            height={64}
+            style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 8, border: "1px solid #e5e5e5", flexShrink: 0 }}
+          />
+        ) : null}
+        <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "#111", lineHeight: 1.4 }}>{product.name}</p>
+      </div>
 
-      <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 600 }}>
-        City (optional)
-        <input
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          style={{ padding: "10px 12px", borderRadius: 8, border: "1px solid #ddd" }}
-        />
-      </label>
-
-      <fieldset style={{ border: "none", margin: 0, padding: 0 }}>
-        <legend style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Rating</legend>
-        <div style={{ display: "flex", gap: 8 }}>
+      <div role="radiogroup" aria-label="Your rating">
+        <div style={{ display: "flex", gap: 4 }}>
           {[1, 2, 3, 4, 5].map((n) => (
             <button
               key={n}
               type="button"
-              onClick={() => setRating(n)}
-              aria-label={`${n} stars`}
+              role="radio"
+              aria-checked={rating === n}
+              aria-label={`${n} out of 5, ${RATING_WORDS[n]}`}
+              onClick={() => {
+                setRating(n);
+                setError("");
+              }}
               style={{
-                fontSize: 22,
+                width: 48,
+                height: 48,
+                fontSize: 38,
                 lineHeight: 1,
+                padding: 0,
                 border: "none",
                 background: "transparent",
                 cursor: "pointer",
-                color: n <= rating ? "#C41E1E" : "#d1d5db",
+                color: n <= rating ? "#C41E1E" : "#c9c9c9",
               }}
             >
               ★
             </button>
           ))}
         </div>
-      </fieldset>
+        <p style={{ margin: "4px 0 0", fontSize: 14, color: "#444", minHeight: 20 }}>
+          {rating ? RATING_WORDS[rating] : "Tap a star"}
+        </p>
+      </div>
 
-      <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 600 }}>
-        Title (optional)
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          style={{ padding: "10px 12px", borderRadius: 8, border: "1px solid #ddd" }}
-        />
-      </label>
-
-      <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 600 }}>
-        Your review
+      <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 600, color: "#111" }}>
+        <span>
+          Anything to add? <span style={{ fontWeight: 400, color: "#555" }}>(optional)</span>
+        </span>
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          required
-          minLength={10}
-          rows={4}
-          placeholder="Fitment, quality, delivery — whatever helps the next buyer."
-          style={{ padding: "10px 12px", borderRadius: 8, border: "1px solid #ddd", resize: "vertical" }}
+          rows={2}
+          maxLength={4000}
+          placeholder="Did it fit? How is the quality?"
+          style={{ ...field, resize: "vertical" }}
         />
+      </label>
+
+      <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 600, color: "#111" }}>
+        <span>
+          Your name <span style={{ fontWeight: 400, color: "#555" }}>(shown with the review)</span>
+        </span>
+        <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} autoComplete="name" style={field} />
       </label>
 
       {error ? (
@@ -187,17 +215,29 @@ export function OrderReviewForm({
         type="submit"
         disabled={submitting}
         style={{
-          padding: "12px 18px",
+          padding: "14px 18px",
           borderRadius: 8,
           border: "none",
           background: "#C41E1E",
           color: "#fff",
+          fontSize: 16,
           fontWeight: 700,
           cursor: submitting ? "wait" : "pointer",
+          opacity: submitting ? 0.7 : 1,
         }}
       >
-        {submitting ? "Submitting…" : "Submit review"}
+        {submitting ? "Sending…" : "Send review"}
       </button>
+      {products.length > 1 ? (
+        <button
+          type="button"
+          onClick={next}
+          disabled={submitting}
+          style={{ padding: 10, border: "none", background: "none", color: "#444", fontSize: 14, textDecoration: "underline", cursor: "pointer" }}
+        >
+          Skip this one
+        </button>
+      ) : null}
     </form>
   );
 }

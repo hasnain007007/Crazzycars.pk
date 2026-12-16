@@ -95,19 +95,7 @@ export function whatsappDue(cart, cfg, now = Date.now()) {
   return idleHours >= cfg.whatsappAfterHours;
 }
 
-const FAKE_DOMAINS = /(^|\.)(example\.(com|org|net)|test|invalid|localhost|mailinator\.com)$/i;
-
-/** A real-looking address we can actually email (rejects typos like "@gmail" or "@gmail.c"). */
-export function isSendableEmail(email) {
-  const e = String(email || "").trim().toLowerCase();
-  if (!e || e.startsWith("guest+") || e.length > 160) return false;
-  const m = /^[a-z0-9._%+-]+@([a-z0-9-]+(?:\.[a-z0-9-]+)*\.([a-z]{2,24}))$/.exec(e);
-  if (!m) return false;
-  const domain = m[1];
-  if (FAKE_DOMAINS.test(domain)) return false;
-  if (/^(gmail|yahoo|hotmail|outlook)\.(c|co|cm|om|con)$/.test(domain)) return false;
-  return true;
-}
+export { isSendableEmail } from "@/lib/sendableEmail";
 
 /** Stop trying an address after this many failed sends. */
 export const MAX_EMAIL_FAILURES = 3;

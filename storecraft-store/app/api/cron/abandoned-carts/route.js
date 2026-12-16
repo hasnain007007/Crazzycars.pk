@@ -4,6 +4,7 @@
  *   2. browser-notification reminders (Web Push)     — lib/cartReminders.js decides timing
  *   3. automatic WhatsApp (only if switched on in admin AND the Meta API is set up)
  *   4. email reminders (existing; now stops on bad addresses instead of retrying forever)
+ *   5. review requests for delivered orders            — lib/reviewRequestRunner.js
  * Nothing goes out for ordered carts, and no notification / WhatsApp at night (Karachi).
  * Auth: Authorization: Bearer $CRON_SECRET
  */
@@ -31,6 +32,7 @@ import { buildCartPushPayload, sendWebPush, vapidKeys } from "@/lib/webPush";
 import { buildCartReminderPayload, sendWhatsAppTemplate, whatsappCloudConfig } from "@/lib/whatsappCloud";
 import { normalizeWhatsAppPhone } from "@/lib/pkPhone";
 import { absoluteMediaUrl } from "@/lib/mobile/absoluteMediaUrl";
+import { runReviewRequests } from "@/lib/reviewRequestRunner";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -212,6 +214,16 @@ async function sendEmailReminders(cfg) {
   return out;
 }
 
+/** Separate job that shares this schedule: it must never stop the cart reminders. */
+async function reviewRequests() {
+  try {
+    return await runReviewRequests();
+  } catch (error) {
+    console.error("[review-requests]", error?.message || error);
+    return { error: "failed" };
+  }
+}
+
 export async function GET(request) {
   try {
     if (!authorized(request)) {
@@ -221,7 +233,7 @@ export async function GET(request) {
     await dbConnect();
     const cfg = await resolveAbandonedCartSettings(Settings, SETTINGS_SINGLETON_KEY);
     if (cfg.enabled === false) {
-      return NextResponse.json({ success: true, skipped: true, reason: "disabled" });
+      return NextResponse.json({ success: true, skipped: true, reason: "disabled", reviews: await reviewRequests() });
     }
     const rc = reminderSettings(cfg);
     const now = Date.now();
@@ -245,6 +257,7 @@ export async function GET(request) {
     const push = await sendPushReminders(rc, now);
     const whatsapp = await sendWhatsAppReminders(rc, now);
     const email = await sendEmailReminders(cfg);
+    const reviews = await reviewRequests();
 
     return NextResponse.json({
       success: true,
@@ -253,6 +266,7 @@ export async function GET(request) {
       push,
       whatsapp,
       ...email,
+      reviews,
     });
   } catch (error) {
     return NextResponse.json({ success: false, error: error.message || "Cron failed." }, { status: 500 });
