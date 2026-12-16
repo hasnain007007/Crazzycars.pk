@@ -2,13 +2,13 @@
 # VPS / Coolify test image for storecraft-store (Next.js standalone)
 # BuildKit cache mounts keep npm + Next.js caches between deploys (much faster rebuilds).
 
-FROM node:20-bookworm-slim AS deps
+FROM node:22-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \
     npm ci
 
-FROM node:20-bookworm-slim AS builder
+FROM node:22-bookworm-slim AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -56,7 +56,7 @@ if(!found || total < 120000){\
   process.exit(1);\
 }"
 
-FROM node:20-bookworm-slim AS runner
+FROM node:22-bookworm-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
