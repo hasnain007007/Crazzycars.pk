@@ -372,6 +372,9 @@ const nextConfig = {
             },
           ]
         : []),
+      // 3D show car (its address carries ?v=, so it can stay in the browser for long) and its still pictures.
+      { source: "/3d/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=604800" }] },
+      { source: "/hero/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
       {
         source: "/sitemap.xml",
         headers: [

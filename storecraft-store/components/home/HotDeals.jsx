@@ -83,26 +83,12 @@ export default function HotDeals({ settings, initialProducts = null }) {
   const subtitle = section.subtitle || "Limited time offers — grab them before they're gone!";
 
   return (
-    <section
-      className="homepage-section py-6 md:py-20"
-      style={{
-        background: "#FFF8F0",
-        borderLeft: "4px solid #C41E1E",
-      }}
-    >
+    <section className="homepage-section deals-stage py-7 md:py-20">
       <div className="store-container">
-        <h2 className="font-heading text-[20px] font-bold md:text-[32px]" style={{ color: "#111111" }}>
+        <h2 className="deals-stage__title font-heading text-[24px] font-bold md:text-[40px]">
           {title}
         </h2>
-        <div style={{ width: 48, height: 3, background: "#C41E1E", marginTop: 8 }} />
-        <p className="mt-1.5 text-xs md:mt-2 md:text-sm" style={{ color: "#6B7280" }}>
-          {subtitle}
-        </p>
-        {!loading && hasDeals ? (
-          <p className="mt-1 text-xs font-medium" style={{ color: "#6B7280" }}>
-            Showing {products.length} Hot Deal product{products.length === 1 ? "" : "s"}
-          </p>
-        ) : null}
+        <p className="deals-stage__sub mt-1 text-sm md:text-base">{subtitle}</p>
 
         <div className="scrollbar-hidden mt-3 flex gap-1.5 overflow-x-auto pb-1 md:mt-6 md:gap-2 md:pb-2">
           {tabs.map((t) => {
@@ -112,13 +98,8 @@ export default function HotDeals({ settings, initialProducts = null }) {
                 key={`${t.filter}-${t.label}`}
                 type="button"
                 onClick={() => setActive(t.filter)}
-                className="shrink-0 border px-3 py-1.5 text-xs font-semibold transition duration-200 md:px-4 md:py-2 md:text-sm"
-                style={{
-                  borderRadius: 99,
-                  background: isActive ? "#C41E1E" : "#FFFFFF",
-                  color: isActive ? "#FFFFFF" : "#374151",
-                  borderColor: isActive ? "#C41E1E" : "#E5E7EB",
-                }}
+                aria-pressed={isActive}
+                className="deals-tab"
               >
                 {t.label}
               </button>

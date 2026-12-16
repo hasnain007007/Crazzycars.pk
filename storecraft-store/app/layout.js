@@ -52,7 +52,8 @@ const rajdhani = Rajdhani({
   variable: "--font-rajdhani",
   display: "optional",
   weight: ["600", "700"],
-  preload: false,
+  // Headings are the brand look: fetch this early so a first visit does not fall back to Arial.
+  preload: true,
   adjustFontFallback: true,
 });
 

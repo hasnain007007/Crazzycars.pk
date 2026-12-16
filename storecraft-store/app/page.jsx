@@ -123,15 +123,15 @@ export default async function Page() {
       <link
         rel="preload"
         as="image"
-        href="/hero/civic-night-760.webp"
-        media="(max-width: 767px)"
+        href="/hero/showcar-phone.webp"
+        media="(max-width: 1023px)"
         fetchPriority="high"
       />
       <link
         rel="preload"
         as="image"
-        href="/hero/civic-night-1205.webp"
-        media="(min-width: 768px)"
+        href="/hero/showcar-wide.webp"
+        media="(min-width: 1024px)"
         fetchPriority="high"
       />
       <script

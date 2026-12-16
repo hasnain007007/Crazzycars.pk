@@ -7,15 +7,16 @@ import { useEffect } from "react";
  *  - Scroll reveal: product cards and section headings that start BELOW the fold fade/rise
  *    in once. Anything already on screen is never hidden (no LCP/CLS cost, no flash), and
  *    content stays in the HTML for Google.
- *  - 3D tilt: on desktop mouse only, product cards tilt toward the cursor with a soft glare.
+ *  - 3D tilt: on desktop mouse only, cards tilt toward the cursor and the photo lifts off the card
+ *    (globals.css "DEPTH"). Rows that turn as you swipe are pure CSS, also in that section.
  *  - Cart pop: the cart icon bounces when something is added (existing cart-item-added event).
  * All of it is skipped under prefers-reduced-motion. On slow data / low-end phones
  * (html[data-lite], set by lib/navLoaderScript) reveal + tilt are skipped too: the CPU and
  * battery go to loading the page, not decoration. The cart pop stays (it is feedback).
- * Car-stage / empty-art animations live in CSS (CarStageScene, EmptyArt) — not here.
+ * Empty-art animations live in CSS (EmptyArt); the live 3D car is lib/car3d — not here.
  */
 const REVEAL = ".product-card,[data-product-card],main h2,[data-reveal],.ccs-page__chip";
-const TILT = ".product-card,[data-product-card]";
+const TILT = ".product-card,[data-product-card],.cat-showcase__promo";
 
 function setupReveal() {
   if (typeof IntersectionObserver === "undefined") return () => {};
@@ -82,8 +83,8 @@ function setupTilt() {
     const r = card.getBoundingClientRect();
     const x = (last.clientX - r.left) / r.width;
     const y = (last.clientY - r.top) / r.height;
-    card.style.setProperty("--cc-rx", `${((0.5 - y) * 7).toFixed(2)}deg`);
-    card.style.setProperty("--cc-ry", `${((x - 0.5) * 9).toFixed(2)}deg`);
+    card.style.setProperty("--cc-rx", `${((0.5 - y) * 12).toFixed(2)}deg`);
+    card.style.setProperty("--cc-ry", `${((x - 0.5) * 15).toFixed(2)}deg`);
     card.style.setProperty("--cc-gx", `${(x * 100).toFixed(1)}%`);
     card.style.setProperty("--cc-gy", `${(y * 100).toFixed(1)}%`);
   };
