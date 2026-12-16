@@ -52,6 +52,7 @@ const STATIC_PAGE_PATHS = [
   "/shop",
   "/categories",
   "/cars",
+  "/try-on",
   "/sale",
   "/blogs",
   "/faq",
@@ -188,6 +189,7 @@ function staticPageLastmod(path, { products, categories, vehicles, blogPosts, cm
       lastmod = maxCategory;
       break;
     case "/cars":
+    case "/try-on":
       lastmod = maxVehicle;
       break;
     case "/blogs":

@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { MyCarFitTag } from "@/components/store/MyCar";
+import BuyArrow from "./BuyArrow";
 import toast from "react-hot-toast";
 import { useCart } from "@/context/CartContext";
 import { resolveProductContentId, trackViewContent } from "@/lib/metaPixel";
@@ -307,6 +308,7 @@ export function ProductDetailMedico({
   const slug = params?.slug ? String(params.slug) : "";
 
   const [product, setProduct] = useState(initialProduct);
+  const [going, setGoing] = useState(false);
   const [loading, setLoading] = useState(!initialProduct);
   const [related, setRelated] = useState(
     Array.isArray(relatedProducts) && relatedProducts.length ? relatedProducts : []
@@ -821,7 +823,7 @@ export function ProductDetailMedico({
     setMatchedCombo(combo || null);
   }, []);
 
-  function addToCart({ openCart = true } = {}) {
+  function addToCart({ openCart = true, fly = true } = {}) {
     if (!product) return false;
     if (!canAddToCart) {
       if (hasProductVariations && !allVariationsSelected) {
@@ -903,6 +905,7 @@ export function ProductDetailMedico({
         Math.max(0, Number(product.advancePercentRequired) || 0)
       ),
       openCart,
+      fly,
     });
     ga4AddToCart(product, { quantity: qty, price: finalUnitPrice });
     return true;
@@ -912,10 +915,14 @@ export function ProductDetailMedico({
   }
 
   function handleBuyNow() {
-    if (!canAddToCart) return;
-    const added = addToCart({ openCart: false });
+    if (!canAddToCart || going) return;
+    // No flight into the cart here: the shopper is already on the way to checkout.
+    const added = addToCart({ openCart: false, fly: false });
     if (!added) return;
+    setGoing(true);
     router.push("/checkout");
+    // Slow internet: let them press again.
+    window.setTimeout(() => setGoing(false), 8000);
   }
 
   if (loading) {
@@ -1589,6 +1596,7 @@ export function ProductDetailMedico({
               onClick={handleBuyNow}
               disabled={btnDisabled}
               className="pdp-buy-btn"
+              data-busy={going || undefined}
               style={{
                 width: "100%",
                 height: 52,
@@ -1612,7 +1620,8 @@ export function ProductDetailMedico({
                 if (canAddToCart) e.currentTarget.style.background = "#C41E1E";
               }}
             >
-              Buy now
+              {going ? "Opening checkout" : "Buy now"}
+              <BuyArrow />
             </button>
 
             </div>
@@ -1633,7 +1642,7 @@ export function ProductDetailMedico({
 
             <div className="pdp-car-tools flex flex-col gap-2 sm:flex-row sm:items-stretch">
               <OnCarPreviewButton previews={product?.onCarPreviews} productName={product?.name || ""} />
-              <TryOnButton product={product} />
+              <TryOnButton product={product} carSlug={(carLinks || []).find((c) => c?.slug)?.slug || ""} />
             </div>
 
             {/* Upsells after the buy buttons so buyers reach Add to cart without scrolling past them. */}

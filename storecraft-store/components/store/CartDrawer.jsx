@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BuyArrow from "./BuyArrow";
 import { useEffect, useId, useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { useCheckoutMessages } from "@/context/StoreSettingsContext";
@@ -598,19 +599,21 @@ export function CartDrawer() {
                 <a
                   href={checkoutHref}
                   onClick={goToCheckout}
-                  className="flex h-12 min-h-12 w-full items-center justify-center rounded-xl text-center text-base font-semibold transition hover:opacity-90"
+                  className="cc-go flex h-12 min-h-12 w-full items-center justify-center rounded-xl text-center text-base font-semibold transition hover:opacity-90"
                   style={{ background: "#111111", color: "#FFFFFF" }}
                 >
                   Checkout
+                  <BuyArrow />
                 </a>
               ) : (
                 <Link
                   href={checkoutHref}
                   onClick={goToCheckout}
-                  className="flex h-12 min-h-12 w-full items-center justify-center rounded-xl text-center text-base font-semibold transition hover:opacity-90"
+                  className="cc-go flex h-12 min-h-12 w-full items-center justify-center rounded-xl text-center text-base font-semibold transition hover:opacity-90"
                   style={{ background: "#111111", color: "#FFFFFF" }}
                 >
                   Checkout
+                  <BuyArrow />
                 </Link>
               )}
               <button

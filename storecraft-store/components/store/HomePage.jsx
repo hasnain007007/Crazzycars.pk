@@ -4,6 +4,7 @@ import StatsBar from "@/components/home/StatsBar";
 import HomeFounderSection from "@/components/home/HomeFounderSection";
 import GoogleReviewsNote from "@/components/home/GoogleReviewsNote";
 import { DEFAULT_HOMEPAGE_SETTINGS } from "@/lib/defaultHomepageSettings";
+import TryOnBand from "@/components/home/TryOnBand";
 
 /**
  * Homepage shell is a Server Component so StatsBar / BrandHero /
@@ -103,6 +104,7 @@ export function HomePage({
         </div>
       ) : null}
       <ShopByVehicle initialCatalog={initialCarCatalog} />
+      <TryOnBand />
       {sectionEnabled("categories") && homepageSettings.sections?.showCategories !== false ? (
         <CategoryGrid
           title={homepageSettings.categories?.title || homepageSettings.sectionTitles?.categories}

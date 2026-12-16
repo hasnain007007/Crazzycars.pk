@@ -8926,3 +8926,58 @@ html[data-lite="1"] .ccs__shadow {
   .fitcar .fitcar__copy .fitcar__name { font-size: 22px !important; }
 }
 @media (prefers-reduced-motion: reduce) { .pbox__turn, .proom[open] { transition: none; animation: none; } }
+
+/* "Try it on the car" links (product page, car page) */
+.fitcar__try { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 12px; padding: 0 18px; border-radius: 10px; background: #fff; color: #A01818; font-size: 15px; font-weight: 700; text-decoration: none; }
+.fitcar__try + .fitcar__all { margin-left: 16px; }
+.vehicle-try { display: inline-flex; align-items: center; justify-content: center; padding: 10px 18px; border-radius: 8px; background: #111111; color: #fff !important; font-size: 13px; font-weight: 700; text-decoration: none; }
+.vehicle-try--phone { min-height: 48px; margin-top: 14px; padding: 0 20px; border-radius: 10px; font-size: 15px; }
+@media (max-width: 479px) {
+  .fitcar .fitcar__try { padding: 0 12px; font-size: 14px !important; white-space: nowrap; }
+  .fitcar__try + .fitcar__all { display: flex; margin-left: 0; }
+}
+
+/* Homepage: the same car without and with parts */
+.tryband { display: grid; align-items: center; gap: 4px 24px; margin: 28px 0; padding: 22px 18px 14px; border-radius: 16px; overflow: hidden; background: linear-gradient(#f6f7f8 0, #e2e5e9 68%, #d2d6db 68.3%, #e6e8eb 100%); color: #111111; }
+.tryband h2 { margin: 0; font-family: var(--font-heading), Rajdhani, sans-serif; font-size: 30px; font-weight: 700; line-height: 1.05; text-wrap: balance; }
+.tryband__copy p { margin: 8px 0 0; max-width: 46ch; font-size: 15px; line-height: 1.5; color: #374151; }
+.tryband__go { display: inline-flex; align-items: center; min-height: 48px; margin-top: 14px; padding: 0 22px; border-radius: 10px; background: #C41E1E; color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; }
+.tryband__go:hover { background: #A81717; }
+.tryband__car { position: relative; min-width: 0; padding-bottom: 14px; }
+.tryband__car img { display: block; width: 100%; height: auto; }
+.tryband__car .tryband__with { position: absolute; left: 0; top: 0; animation: tryband-wipe 9s ease-in-out infinite; }
+.tryband__line { position: absolute; top: 0; bottom: 14px; left: 0; width: 100%; pointer-events: none; animation: tryband-line 9s ease-in-out infinite; }
+.tryband__line::before { content: ""; position: absolute; left: 0; top: 4%; bottom: 0; width: 3px; border-radius: 2px; background: #C41E1E; box-shadow: 0 0 0 1px #fff; }
+.tryband__credit { position: absolute; right: 2px; bottom: 0; font-size: 10.5px; color: #4B5563; text-decoration: none; }
+.tryband__credit:hover { text-decoration: underline; }
+@keyframes tryband-wipe { 0%, 12% { clip-path: inset(0 100% 0 0); } 38%, 78% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 100% 0 0); } }
+@keyframes tryband-line { 0%, 12% { transform: translateX(0); opacity: 0; } 14% { opacity: 1; } 36% { opacity: 1; } 38%, 78% { transform: translateX(100%); opacity: 0; } 80%, 98% { opacity: 1; } 100% { transform: translateX(0); opacity: 0; } }
+@media (min-width: 900px) {
+  .tryband { grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr); padding: 22px 34px 12px 40px; }
+  .tryband h2 { font-size: 42px; }
+  .tryband__copy p { font-size: 16.5px; }
+}
+
+/* BUTTONS: press, ripple, "Added" and the flight into the cart (components/store/buttonMotion.js) */
+.cc-fx { position: fixed; inset: 0; z-index: 90050; overflow: hidden; pointer-events: none; }
+.cc-fx__clip { position: absolute; overflow: hidden; }
+.cc-fx__clip > span { position: absolute; border-radius: 50%; }
+.cc-fx__svg { position: absolute; inset: 0; overflow: visible; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28)); }
+.cc-fx__pic { position: absolute; left: 0; top: 0; width: 100px; height: 100px; border: 4px solid #fff; border-radius: 22px; background: #fff center / cover no-repeat; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34); will-change: transform; transform-origin: center; }
+.cc-fx__bag { position: absolute; right: 20px; top: 20px; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #111111; color: #fff; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); }
+.cc-fx__ring { position: absolute; width: 46px; height: 46px; border: 4px solid #C41E1E; border-radius: 50%; }
+.cc-fx__added { position: absolute; display: flex; align-items: center; justify-content: center; gap: 8px; background: #15803D; color: #fff; font-size: 15px; animation: cc-added 0.22s ease-out; }
+.cc-fx__added path { stroke-dasharray: 1; animation: cc-tick 0.34s 0.1s ease-out both; }
+@keyframes cc-added { from { opacity: 0; transform: scale(0.92); } }
+@keyframes cc-tick { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+.cc-arrow { display: inline-block; vertical-align: -3px; margin-left: 8px; animation: cc-arrow-nudge 3.6s ease-in-out 1.2s infinite; }
+button:hover > .cc-arrow, a:hover > .cc-arrow { animation: cc-arrow-go 0.7s ease-in-out infinite; }
+[data-busy] > .cc-arrow { animation: cc-arrow-run 0.8s linear infinite; }
+@keyframes cc-arrow-nudge { 0%, 78%, 100% { transform: none; } 88% { transform: translateX(6px); } }
+@keyframes cc-arrow-go { 50% { transform: translateX(6px); } }
+@keyframes cc-arrow-run { 0% { transform: translateX(-8px); opacity: 0; } 35%, 65% { opacity: 1; } 100% { transform: translateX(14px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .cc-arrow, .tryband__with, .tryband__line { animation: none !important; }
+  .tryband__line { display: none; }
+}

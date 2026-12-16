@@ -375,6 +375,7 @@ const nextConfig = {
           ]
         : []),
       // Real car photos. New photo = new file name, so browsers may keep them long.
+      { source: "/try-on/:file(.+\\.webp)", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=604800" }] },
       { source: "/real-cars/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=604800" }] },
       {
         source: "/sitemap.xml",

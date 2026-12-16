@@ -1,4 +1,5 @@
 import { realCarCutout } from "@/lib/realCars";
+import { placesFor } from "@/lib/tryOn/shapes";
 import Link from "next/link";
 import { RememberMyCar } from "@/components/store/MyCar";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -319,6 +320,8 @@ export default async function VehicleSlugPage({ params, searchParams }) {
   const nickname = String(vehicle.nickname || "").trim();
   const heroImage = mediaImageUrl(vehicle.image);
   const cutout = realCarCutout(vehicle.slug) || realCarCutout(vehicle.catalogModelSlug);
+  // Put splitters, skirts and mirror covers on the photo of this car (/try-on).
+  const canTryOn = placesFor(vehicle.slug).length > 0;
 
   return (
     <div style={{ background: "#FFFFFF", minHeight: "100vh" }}>
@@ -482,6 +485,11 @@ export default async function VehicleSlugPage({ params, searchParams }) {
                 >
                   Shop compatible parts
                 </Link>
+                {canTryOn ? (
+                  <Link href={`/try-on?car=${vehicle.slug}`} prefetch={false} className="vehicle-try">
+                    See parts on this car
+                  </Link>
+                ) : null}
                 <Link
                   href="/categories"
                   style={{
@@ -547,6 +555,11 @@ export default async function VehicleSlugPage({ params, searchParams }) {
           </p>
         ) : null}
         <p className="vehicle-mobile-heading__sub">{heroOfferLine}</p>
+        {canTryOn ? (
+          <Link href={`/try-on?car=${vehicle.slug}`} prefetch={false} className="vehicle-try vehicle-try--phone">
+            See parts on this car
+          </Link>
+        ) : null}
         {priceLine ? (
           <p className="vehicle-mobile-heading__range" style={{ margin: "6px 0 0", fontSize: 13, color: "#555" }}>
             {priceLine}

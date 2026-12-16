@@ -94,7 +94,8 @@ test("network-adaptive: prefetch only on fast links, lite mode on slow/low-end, 
   assert.match(s, /addEventListener\("online"/);
 
   assert.match(read("components/home/HomeHero.jsx"), /if \(reduceMotion \|\| lite\) return undefined;/);
-  assert.match(read("components/store/MotionEffects.jsx"), /lite \? \[setupCartPop\(\)\]/);
+  // Slow phones keep the button feedback only: no reveal, no tilt.
+  assert.match(read("components/store/MotionEffects.jsx"), /lite \? \[setupPress\(\), setupCartFlight\(\)\] :/);
 });
 
 test("journey card: Pakistani touches stay true to geography", () => {

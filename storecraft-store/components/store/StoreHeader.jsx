@@ -490,6 +490,8 @@ export function StoreHeader({ initialCategoryTree = null }) {
 
   useEffect(() => {
     const onAdded = (e) => {
+      // The product is flying into the cart icon: this note would cover it.
+      if (e.detail?.flying) return;
       setCartToast({ message: "Added to cart", id: Date.now() });
     };
     window.addEventListener("cart-item-added", onAdded);
