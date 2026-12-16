@@ -101,9 +101,10 @@ const MODEL_ALIASES = {
 function aliasSet(make, token) {
   const mk = norm(make).split(" ")[0];
   const map = MODEL_ALIASES[mk] || {};
+  // Compare without hyphens: the BR-V hub emptied itself because "br-v" never equalled "br v".
   const t = norm(token);
-  const group = map[t];
-  return new Set(group || [t]);
+  const key = Object.keys(map).find((k) => norm(k) === t);
+  return new Set((key ? map[key] : [t]).map(norm));
 }
 
 export function canonicalModelToken(make, model) {
@@ -113,9 +114,7 @@ export function canonicalModelToken(make, model) {
   // Prefer the longest exclusive token that matches the model string.
   const tokens = exclusiveTokensForMake(make).slice().sort((a, b) => b.length - a.length);
   for (const t of tokens) {
-    if (m === t || m.startsWith(`${t} `) || m.endsWith(` ${t}`) || m.includes(` ${t} `)) {
-      return t;
-    }
+    if (tokenHits(m, t)) return t;
   }
   return m.split(" ")[0] || m;
 }
@@ -147,13 +146,13 @@ export function detectTitleModelConflict(product, vehicle) {
     for (const a of aliasSet(make, part)) vehicleAliases.add(a);
   }
 
-  const vehicleHit = hitTokens.some((t) => vehicleAliases.has(t));
-  if (vehicleHit && hitTokens.every((t) => vehicleAliases.has(t))) {
+  const vehicleHit = hitTokens.some((t) => vehicleAliases.has(norm(t)));
+  if (vehicleHit && hitTokens.every((t) => vehicleAliases.has(norm(t)))) {
     return { conflict: false };
   }
 
   // Conflict when a sibling model is named and the vehicle model is NOT named.
-  const foreign = hitTokens.filter((t) => !vehicleAliases.has(t));
+  const foreign = hitTokens.filter((t) => !vehicleAliases.has(norm(t)));
   if (!foreign.length) return { conflict: false };
 
   if (vehicleHit) {

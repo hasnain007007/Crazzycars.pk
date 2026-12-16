@@ -117,7 +117,7 @@ function fallbackShared() {
 
 function formatPkr(n) {
   const num = Number(n);
-  if (!Number.isFinite(num)) return null;
+  if (!Number.isFinite(num) || num <= 0) return null; // no price known: say nothing, never "Rs. 0"
   return `Rs. ${Math.round(num).toLocaleString("en-PK")}`;
 }
 
@@ -1664,6 +1664,8 @@ const PRODUCT_FAQ_BY_SKU = {
 };
 
 function liveProductPrice(product) {
+  // The product page passes the serialized product: its `price` is already what the customer pays now.
+  if (!product?.pricing) return Number(product?.price) > 0 ? Number(product.price) : null;
   const sale = Number(product?.pricing?.salePrice);
   const regular = Number(product?.pricing?.regularPrice);
   if (Number.isFinite(sale) && sale > 0 && (!Number.isFinite(regular) || sale < regular)) {
