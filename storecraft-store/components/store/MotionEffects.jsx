@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { setupCartFlight, setupPhotoGrow, setupPress } from "./microMotion";
+import { setupSwipeClose } from "./swipeClose";
 
 /**
  * Site-wide, cheap motion layer (no library, no layout shift):
@@ -125,7 +126,7 @@ export default function MotionEffects() {
     let cleanups = [];
     const boot = () => {
       const lite = document.documentElement.getAttribute("data-lite") === "1";
-      cleanups = [setupPress(), setupCartFlight({ lite }), ...(lite ? [] : [setupReveal(), setupTilt(), setupPhotoGrow()])];
+      cleanups = [setupPress(), setupSwipeClose(), setupCartFlight({ lite }), ...(lite ? [] : [setupReveal(), setupTilt(), setupPhotoGrow()])];
     };
     const idle = window.requestIdleCallback || ((fn) => window.setTimeout(fn, 200));
     const id = idle(boot, { timeout: 1500 });

@@ -1,5 +1,7 @@
 "use client";
 
+import { rememberSearch } from "@/lib/recentItems";
+import { RecentSearches } from "@/components/store/RecentSearches";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -506,6 +508,7 @@ export function StoreHeader({ initialCategoryTree = null }) {
   function search(e) {
     e.preventDefault();
     const term = q.trim();
+    rememberSearch(term);
     setMobileSearchOpen(false);
     if (term) router.push(`/shop?q=${encodeURIComponent(term)}`);
     else router.push("/shop");
@@ -513,6 +516,7 @@ export function StoreHeader({ initialCategoryTree = null }) {
 
   function submitSearchTerm(term) {
     const t = String(term || q).trim();
+    rememberSearch(t);
     setMobileSearchOpen(false);
     if (t) router.push(`/shop?q=${encodeURIComponent(t)}`);
     else router.push("/shop");
@@ -741,6 +745,7 @@ export function StoreHeader({ initialCategoryTree = null }) {
                     Cancel
                   </button>
                 </form>
+                {q.trim() ? null : <RecentSearches onPick={submitSearchTerm} />}
               </div>
             </div>,
             document.body

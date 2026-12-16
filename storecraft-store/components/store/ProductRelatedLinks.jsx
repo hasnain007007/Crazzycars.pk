@@ -9,8 +9,10 @@ import { displayProductName } from "@/lib/displayProductName";
 function LinkList({ title, href, hrefLabel, items }) {
   if (!items?.length) return null;
   return (
-    <section className="pdp-related-links" aria-label={title}>
-      <h2 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 10px", color: "#111" }}>{title}</h2>
+    <details className="pdp-related-links">
+      <summary>
+        <h2>{title}</h2>
+      </summary>
       <ul
         style={{
           display: "grid",
@@ -36,7 +38,7 @@ function LinkList({ title, href, hrefLabel, items }) {
           </Link>
         </p>
       ) : null}
-    </section>
+    </details>
   );
 }
 
@@ -57,7 +59,7 @@ export function ProductRelatedLinks({
     return null;
   }
   return (
-    <div className="store-container" style={{ padding: "8px 16px 32px", display: "grid", gap: 28 }}>
+    <div className="store-container" style={{ padding: "0 16px 24px" }}>
       <LinkList title="Complete the set" items={completeTheSet} />
       <LinkList title="Same style for other cars" items={sameStyleProducts} />
       <LinkList

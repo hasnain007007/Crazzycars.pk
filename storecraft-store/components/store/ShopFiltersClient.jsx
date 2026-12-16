@@ -213,7 +213,7 @@ export function ShopFiltersClient({ pathname = "/shop", urlState = {}, highest =
         <div className="fixed inset-0 z-[9400] lg:hidden" role="presentation">
           <button
             type="button"
-            className="absolute inset-0 bg-black/45"
+            className="filter-sheet__shade absolute inset-0 bg-black/45"
             aria-label="Close filters"
             onClick={() => setOpen(false)}
           />
@@ -221,15 +221,16 @@ export function ShopFiltersClient({ pathname = "/shop", urlState = {}, highest =
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-white px-4 pt-3 shadow-xl"
+            className="filter-sheet__panel absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-white px-4 pt-3 shadow-xl"
             style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}
           >
-            <div className="mb-2 flex items-center justify-between gap-3">
+            <div className="filter-sheet__head mb-2 flex items-center justify-between gap-3">
               <h3 id={titleId} className="text-base font-bold text-[#111111]">
                 Filters
               </h3>
               <button
                 type="button"
+                data-sheet-close
                 className="min-h-[44px] min-w-[44px] text-sm font-semibold text-[#555555]"
                 onClick={() => setOpen(false)}
               >

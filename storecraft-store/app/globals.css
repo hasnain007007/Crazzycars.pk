@@ -9241,3 +9241,55 @@ html[data-lite="1"] .ccs__shadow {
 @media (max-height: 640px) {
   .cart-drawer__fine { display: none; }
 }
+
+/* SHORT PRODUCT PAGE: fit, order and delivery facts near the price; everything else folded (text stays in the HTML). */
+.pdp-fit { margin: 8px 0; font-size: 14px; line-height: 1.5; color: #374151; }
+.pdp-fit strong { color: #047857; }
+.pdp-fit strong::before { content: "✓ "; }
+.pdp-wa { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 10px 0 0; border: 1.5px solid #128c4a; border-radius: 8px; background: #fff; color: #0b6b37; font-size: 15px; font-weight: 700; transition: background 0.2s ease; }
+.pdp-wa:hover { background: #f0faf4; }
+.pdp-facts { list-style: none; margin: 12px 0 4px; padding: 0; display: grid; gap: 5px; font-size: 14px; line-height: 1.45; color: #374151; }
+.pdp-facts li { display: flex; gap: 8px; }
+.pdp-facts li::before { content: "✓"; color: #047857; font-weight: 700; }
+.pdp-related-links { border-bottom: 1px solid #e5e5e5; }
+.pdp-related-links summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; cursor: pointer; list-style: none; }
+.pdp-related-links summary::-webkit-details-marker { display: none; }
+.pdp-related-links summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 5px; border: solid #111; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.25s ease; }
+.pdp-related-links[open] summary::after { transform: rotate(225deg); }
+.pdp-related-links summary h2 { margin: 0; font-size: 16px; font-weight: 700; color: #111; }
+.pdp-related-links > ul { padding-bottom: 14px !important; }
+
+.rv__row { display: flex; gap: 10px; margin: 0; padding: 0 0 6px; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.rv__row::-webkit-scrollbar { display: none; }
+.rv__row li { flex: 0 0 132px; scroll-snap-align: start; }
+.rv__row img, .rv__blank { display: block; width: 132px; height: 132px; object-fit: contain; background: #fff; border: 1px solid #ececec; border-radius: 10px; }
+.rv__name { display: -webkit-box; margin-top: 6px; overflow: hidden; font-size: 13px; line-height: 1.35; color: #111; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+.recent-searches { padding-top: 12px; }
+.recent-searches__head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; color: #6b7280; }
+.recent-searches__head button { min-width: 44px; color: #c41e1e; font-weight: 600; }
+.recent-searches__list { display: flex; flex-wrap: wrap; gap: 8px; }
+.recent-searches__list button { min-height: 40px; padding: 0 14px; border: 1px solid #d1d5db; border-radius: 99px; background: #fff; color: #111; font-size: 14px; }
+
+/* Panels that can be swiped away (swipeClose.js): the page still scrolls up and down inside them. */
+/* The inner scroll areas need it too: touch-action stops at the nearest scroller. */
+.cart-panel, .cart-panel *, .store-mobile-nav__panel, .store-mobile-nav__panel * { touch-action: pan-y pinch-zoom; }
+.filter-sheet__panel { overscroll-behavior: contain; }
+.filter-sheet__head, .filter-sheet__head * { touch-action: none; }
+.filter-sheet__head { position: relative; padding-top: 8px; }
+.filter-sheet__head::before { content: ""; position: absolute; left: 50%; top: -2px; width: 40px; height: 4px; border-radius: 4px; background: #d1d5db; transform: translateX(-50%); }
+@media (prefers-reduced-motion: no-preference) {
+  .filter-sheet__panel { animation: cc-sheet 0.28s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  .filter-sheet__shade, .store-mobile-nav__backdrop { animation: cc-fade 0.2s ease-in-out; }
+  .store-mobile-nav__panel { animation: cc-menu 0.26s cubic-bezier(0.2, 0.8, 0.3, 1); }
+}
+@keyframes cc-sheet { from { translate: 0 100%; } }
+@keyframes cc-menu { from { translate: -100% 0; } }
+
+@media (max-width: 767px) {
+  /* Six related products in one swipeable row instead of three tall rows. */
+  .pdp-rail section { margin-top: 28px; }
+  .pdp-rail .product-grid { display: flex !important; gap: 10px !important; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .pdp-rail .product-grid::-webkit-scrollbar { display: none; }
+  .pdp-rail .product-grid > * { flex: 0 0 44%; scroll-snap-align: start; }
+}

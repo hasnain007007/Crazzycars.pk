@@ -17,6 +17,10 @@ import { altBelongsToProduct, imageBelongsToProduct } from "@/lib/productCardSha
 import { customerFacingAlt } from "@/lib/customerFacingAlt";
 import { useStoreSettings } from "@/context/StoreSettingsContext";
 import { WatermarkedImage } from "./WatermarkedImage";
+import { buildProductSpecifics } from "@/lib/seo/buildProductSpecifics";
+import { customerFitmentLabel } from "@/lib/fitmentLabels";
+import { vehicleCompatibilityFromProduct } from "@/lib/vehicleCompatibility";
+import { whatsappOrderUrl } from "@/lib/whatsappOrder";
 import { ProductSpecificsPanel } from "./ProductSpecificsPanel";
 import { SharedShopFacts } from "./SharedShopFacts";
 import { normalizeProductImageWatermark } from "@/lib/productImageWatermark";
@@ -71,6 +75,7 @@ const VehicleCompatibilitySection = dynamic(
     })),
   { ssr: true }
 );
+const RecentlyViewed = dynamic(() => import("./RecentlyViewed"), { ssr: false });
 const RelatedProductsRail = dynamic(() => import("./RelatedProductsRail"), { ssr: true });
 const OnCarPreviewButton = dynamic(
   () =>
@@ -187,6 +192,25 @@ function holdInPlace(el) {
     if (performance.now() < until && el.isConnected) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
+}
+
+/** True when the short text only repeats the product name. */
+function sameWords(a, b) {
+  const plain = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return plain(a) === plain(b);
+}
+
+/** One line near the price: the first thing a buyer asks is "does it fit my car?" */
+function FitLine({ product, carLinks }) {
+  const cars = buildProductSpecifics(product, carLinks).fitment;
+  if (!cars.length) return null;
+  const label = customerFitmentLabel(vehicleCompatibilityFromProduct(product).fitmentType);
+  return (
+    <p className="pdp-fit">
+      <strong>{label}</strong> {cars.slice(0, 2).join(" · ")}
+      {cars.length > 2 ? " and more" : ""}
+    </p>
+  );
 }
 
 function AccordionSection({ id, title, icon, isOpen, onToggle, children, badge }) {
@@ -323,7 +347,7 @@ export function ProductDetailMedico({
   const [selectedOptions, setSelectedOptions] = useState({});
   const [matchedCombo, setMatchedCombo] = useState(null);
   const [selectedAddOns, setSelectedAddOns] = useState([]);
-  const [openSection, setOpenSection] = useState("description");
+  const [openSection, setOpenSection] = useState(null); // all closed: a short page, details one tap away
   const [reviewCount, setReviewCount] = useState(0);
   const [reviewAverage, setReviewAverage] = useState(null);
   const [productBadges, setProductBadges] = useState(null);
@@ -1318,16 +1342,9 @@ export function ProductDetailMedico({
                 </span>
               ) : null}
             </div>
-            <p
-              style={{
-                fontSize: 14,
-                color: "#555555",
-                lineHeight: 1.7,
-                margin: "12px 0 16px",
-              }}
-            >
-              {shortDesc}
-            </p>
+            {sameWords(shortDesc, displayName || product?.name) ? null : (
+              <p style={{ fontSize: 14, color: "#555555", lineHeight: 1.6, margin: "10px 0 12px" }}>{shortDesc}</p>
+            )}
             {contentOverride?.introHtml ? (
               <div
                 className="product-seo-intro prose prose-neutral max-w-none"
@@ -1386,6 +1403,7 @@ export function ProductDetailMedico({
                 {stockText}
               </span>
             </p>
+            <FitLine product={product} carLinks={carLinks || []} />
             <MyCarFitTag productSlug={product?.slug} />
             {Number(soldRecently) >= 3 ? (
               <p style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 600, color: "#9a3412" }}>
@@ -1621,18 +1639,25 @@ export function ProductDetailMedico({
 
             </div>
 
-            {/* Compact trust strip — period-terminated short items so C19 does not glue them. */}
-            <ul className="pdp-trust-strip" aria-label="Payment, delivery and returns">
+            <a
+              className="pdp-wa"
+              href={whatsappOrderUrl({ name: displayName || product?.name, slug: product?.slug, price: displayPrice, qty, options: selectedOptions })}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                <path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.200-1.200l-.3-.2-3 .8.8-2.900-.2-.3A8.200 8.200 0 1 1 12 20.200Zm4.500-6.100c-.2-.1-1.500-.7-1.700-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.700 6.700 0 0 1-3.300-2.900c-.3-.4.2-.4.7-1.300v-.5L9.500 7.800c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3A2.900 2.900 0 0 0 6.800 10c0 1.300 1 2.600 1.100 2.800s1.900 2.900 4.600 4c1.700.8 2.400.8 3.200.7.500-.1 1.500-.6 1.700-1.200s.2-1.100.2-1.200-.3-.2-.6-.4Z" />
+              </svg>
+              {canAddToCart ? "Order on WhatsApp" : "Ask on WhatsApp"}
+            </a>
+
+            {/* Three facts people ask before ordering. The full text is in "Delivery & returns" below. */}
+            <ul className="pdp-facts" aria-label="Payment, delivery and returns">
+              <li>{deliveryFeeText}. {lahoreEtaLine}.</li>
               <li>
-                {productAllowsCod(product) ? "COD with booking advance." : "Prepaid checkout only."}
+                {productAllowsCod(product) ? "Cash on Delivery with a booking advance." : "Prepaid order only."}
               </li>
-              <li>Nationwide courier delivery.</li>
-              <li>{returnsWindowDays()}-day defect returns.</li>
-              <li>
-                <a href="https://wa.me/923284010007" target="_blank" rel="noopener noreferrer">
-                  WhatsApp help.
-                </a>
-              </li>
+              <li>{returnsWindowDays()}-day return if faulty or wrong item.</li>
             </ul>
 
             <div className="pdp-car-tools flex flex-col gap-2 sm:flex-row sm:items-stretch">
@@ -1642,10 +1667,76 @@ export function ProductDetailMedico({
             {/* Upsells after the buy buttons so buyers reach Add to cart without scrolling past them. */}
             <RecommendedProductsQuickAdd products={product?.recommendedProducts || []} />
 
+            <div className="product-accordions mt-6 border-t border-[#E5E5E5] pt-2 lg:mt-6">
+              <AccordionSection
+                id="description"
+                title="Description"
+                icon="Details"
+                isOpen={openSection === "description"}
+                onToggle={(sid) => setOpenSection(openSection === sid ? null : sid)}
+              >
+                {descriptionHtml ? (
+                  <div
+                    className="product-description prose prose-neutral max-w-none"
+                    dangerouslySetInnerHTML={{ __html: descriptionHtml }}
+                  />
+                ) : descriptionPlain ? (
+                  <p style={{ fontSize: 14, color: "#555555", lineHeight: 1.7, margin: 0 }}>{descriptionPlain}</p>
+                ) : (
+                  <p style={{ fontSize: 14, color: "#555555", lineHeight: 1.7, margin: 0 }}>No description available.</p>
+                )}
+                <SharedShopFacts product={product} />
+              </AccordionSection>
+
+              <AccordionSection
+                id="fitment"
+                title="Which cars it fits"
+                icon="Fitment"
+                isOpen={openSection === "fitment"}
+                onToggle={(sid) => setOpenSection(openSection === sid ? null : sid)}
+              >
+                <VehicleCompatibilitySection product={product} carLinks={carLinks || []} />
+                <ProductSpecificsPanel product={product} carLinks={carLinks || []} />
+              </AccordionSection>
+
+              {product.specifications?.length > 0 ? (
+                <AccordionSection
+                  id="specifications"
+                  title="Features & Specifications"
+                  icon="Specs"
+                  isOpen={openSection === "specifications"}
+                  onToggle={(sid) => setOpenSection(openSection === sid ? null : sid)}
+                >
+                  <div style={{ padding: "4px 0" }}>
+                    {product.specifications.map((spec, i) => (
+                      <div
+                        key={i}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          padding: "10px 0",
+                          borderBottom: i < product.specifications.length - 1 ? "1px solid #F5F5F5" : "none",
+                        }}
+                      >
+                        <span style={{ fontSize: 13, color: "#111111", fontWeight: 600, width: "40%", minWidth: 120, flexShrink: 0, textAlign: "left" }}>{spec.label}</span>
+                        <span style={{ fontSize: 13, color: "#111111", fontWeight: 600, flex: 1, textAlign: "left" }}>{spec.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </AccordionSection>
+              ) : null}
+
+              <AccordionSection
+                id="delivery"
+                title="Delivery & Returns"
+                icon="Delivery"
+                isOpen={openSection === "delivery"}
+                onToggle={(sid) => setOpenSection(openSection === sid ? null : sid)}
+              >
             {/* One compact delivery note — keep sentences short/unique (C19). */}
             <div
               style={{
-                marginTop: 16,
+                marginBottom: 12,
                 padding: "12px 14px",
                 background: "#F9FAFB",
                 border: "1px solid #E5E7EB",
@@ -1673,6 +1764,17 @@ export function ProductDetailMedico({
               </p>
             </div>
 
+                <p style={{ margin: 0, fontSize: 13, color: "#555555", lineHeight: 1.7 }}>
+                  {returnsPolicyCanonical()}{" "}
+                  <Link href="/shipping-policy" className="font-semibold underline underline-offset-2">
+                    Shipping policy
+                  </Link>
+                  {" · "}
+                  <Link href="/returns-policy" className="font-semibold underline underline-offset-2">
+                    returns policy
+                  </Link>
+                  . WhatsApp 03284010007 for order help.
+                </p>
             {/* Discrete “Fast Nationwide Delivery” band removed from PDP (T5/C19) —
                 same facts already appear once in the compact Delivery note + /shipping-policy. */}
 
@@ -1812,80 +1914,6 @@ export function ProductDetailMedico({
               </div>
             )}
 
-            <div className="mt-6">
-              <ProductSpecificsPanel product={product} carLinks={carLinks || []} />
-            </div>
-
-            <div className="mt-4">
-              <VehicleCompatibilitySection product={product} carLinks={carLinks || []} />
-            </div>
-
-            <div className="product-accordions mt-6 border-t border-[#E5E5E5] pt-2 lg:mt-6">
-              <AccordionSection
-                id="description"
-                title="Description"
-                icon="Details"
-                isOpen={openSection === "description"}
-                onToggle={(sid) => setOpenSection(openSection === sid ? null : sid)}
-              >
-                {descriptionHtml ? (
-                  <div
-                    className="product-description prose prose-neutral max-w-none"
-                    dangerouslySetInnerHTML={{ __html: descriptionHtml }}
-                  />
-                ) : descriptionPlain ? (
-                  <p style={{ fontSize: 14, color: "#555555", lineHeight: 1.7, margin: 0 }}>{descriptionPlain}</p>
-                ) : (
-                  <p style={{ fontSize: 14, color: "#555555", lineHeight: 1.7, margin: 0 }}>No description available.</p>
-                )}
-                <SharedShopFacts product={product} />
-              </AccordionSection>
-
-              {product.specifications?.length > 0 ? (
-                <AccordionSection
-                  id="specifications"
-                  title="Features & Specifications"
-                  icon="Specs"
-                  isOpen={openSection === "specifications"}
-                  onToggle={(sid) => setOpenSection(openSection === sid ? null : sid)}
-                >
-                  <div style={{ padding: "4px 0" }}>
-                    {product.specifications.map((spec, i) => (
-                      <div
-                        key={i}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          padding: "10px 0",
-                          borderBottom: i < product.specifications.length - 1 ? "1px solid #F5F5F5" : "none",
-                        }}
-                      >
-                        <span style={{ fontSize: 13, color: "#111111", fontWeight: 600, width: "40%", minWidth: 120, flexShrink: 0, textAlign: "left" }}>{spec.label}</span>
-                        <span style={{ fontSize: 13, color: "#111111", fontWeight: 600, flex: 1, textAlign: "left" }}>{spec.value}</span>
-                      </div>
-                    ))}
-                  </div>
-                </AccordionSection>
-              ) : null}
-
-              <AccordionSection
-                id="delivery"
-                title="Delivery & Returns"
-                icon="Delivery"
-                isOpen={openSection === "delivery"}
-                onToggle={(sid) => setOpenSection(openSection === sid ? null : sid)}
-              >
-                <p style={{ margin: 0, fontSize: 13, color: "#555555", lineHeight: 1.7 }}>
-                  {returnsPolicyCanonical()}{" "}
-                  <Link href="/shipping-policy" className="font-semibold underline underline-offset-2">
-                    Shipping policy
-                  </Link>
-                  {" · "}
-                  <Link href="/returns-policy" className="font-semibold underline underline-offset-2">
-                    returns policy
-                  </Link>
-                  . WhatsApp 03284010007 for order help.
-                </p>
               </AccordionSection>
 
               <AccordionSection
@@ -1993,7 +2021,10 @@ export function ProductDetailMedico({
         </div>
       </div>
 
-      <RelatedProductsRail products={related} />
+      <div className="pdp-rail">
+        <RelatedProductsRail products={related} />
+      </div>
+      <RecentlyViewed slug={product?.slug} name={displayName || product?.name} image={images[0]?.url || ""} />
 
     </div>
 

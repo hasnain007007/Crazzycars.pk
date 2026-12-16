@@ -253,7 +253,14 @@ export function setupCartFlight({ lite = false } = {}) {
     }
   };
   // While a product is in the air the icon pops when it lands.
-  const onAdded = () => performance.now() >= until && popCart();
+  const onAdded = () => {
+    try {
+      navigator.vibrate?.(12); // a tiny buzz on Android; iPhones ignore it
+    } catch {
+      /* not allowed here */
+    }
+    if (performance.now() >= until) popCart();
+  };
   window.addEventListener("cart-item-fly", onFly);
   window.addEventListener("cart-item-added", onAdded);
   return () => {
