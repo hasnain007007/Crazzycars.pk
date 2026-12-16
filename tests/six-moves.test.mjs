@@ -42,3 +42,9 @@ test("a removed product can come back, and confetti shows once per order", () =>
   assert.match(cart, /replaceItems\(next\)/);
   assert.match(read("components/store/CheckoutSuccessView.jsx"), /oncePerSession\(`celebrated_\$\{key\}`/);
 });
+
+test("listing cards open without a full page reload, so the photo can grow from shop, category and car pages", () => {
+  const card = readFileSync(new URL("../storecraft-store/components/store/ServerProductCard.jsx", import.meta.url), "utf8");
+  assert.equal(card.split("<Link prefetch={false} href={href}").length - 1, 2);
+  assert.doesNotMatch(card, /<a href=\{href\}/);
+});

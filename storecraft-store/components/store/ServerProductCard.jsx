@@ -10,6 +10,7 @@ import {
   productCardAlt,
 } from "@/lib/productCardShape";
 import Image from "next/image";
+import Link from "next/link";
 
 function CardImage({ src, master, alt, priority, sizes, className }) {
   if (!src && !master) {
@@ -63,7 +64,8 @@ function PriceBlock({ sale, regular, onSale, nowClass, wasClass }) {
 
 /**
  * Crawler-first product card (React Server Component).
- * One wrapping <a href="/{slug}"> — no nested links.
+ * One wrapping link to /{slug} (a real <a> in the HTML) — no nested links. next/link, not a bare <a>:
+ * a bare one reloaded the whole page, slower and without the growing photo. No prefetch: 40 cards a page.
  */
 export function ServerProductCard({ product, categoryName, priority = false, variant = "grid" }) {
   const card = normalizeProductForCard(product);
@@ -96,7 +98,7 @@ export function ServerProductCard({ product, categoryName, priority = false, var
 
     return (
       <article>
-        <a href={href} className={`pl-row${detailed ? " pl-row--detail" : ""}`}>
+        <Link prefetch={false} href={href} className={`pl-row${detailed ? " pl-row--detail" : ""}`}>
           <div className="pl-row-media">
             <span className="pl-row-thumb relative block overflow-hidden">
               <CardImage
@@ -129,14 +131,14 @@ export function ServerProductCard({ product, categoryName, priority = false, var
               wasClass="pl-row-price-was"
             />
           </div>
-        </a>
+        </Link>
       </article>
     );
   }
 
   return (
     <article className="product-card group relative flex h-full flex-col overflow-hidden rounded-xl border border-[#F3F4F6] bg-white">
-      <a href={href} className="flex h-full flex-col">
+      <Link prefetch={false} href={href} className="flex h-full flex-col">
         <div className="cc-card-media relative block aspect-square overflow-hidden bg-[#F9FAFB]">
           <CardImage
             src={imageUrl}
@@ -164,7 +166,7 @@ export function ServerProductCard({ product, categoryName, priority = false, var
             wasClass="text-[12px] line-through text-[#6B7280]"
           />
         </div>
-      </a>
+      </Link>
     </article>
   );
 }
