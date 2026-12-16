@@ -73,6 +73,7 @@ export function HomePage({
   homepageSettings: homepageSettingsProp = null,
   brandStory: brandStoryProp = null,
   prepaidPercent = null,
+  heroProducts = {},
 }) {
   const homepageSettings = mergeHomepageSettings(homepageSettingsProp);
   const brandStory = brandStoryProp || null;
@@ -88,7 +89,7 @@ export function HomePage({
     <div className="home-flow" style={{ background: "var(--color-background)" }}>
       {sectionEnabled("hero") ? (
         <div className="home-flow__hero">
-          <BrandHero prepaidPercent={prepaidPercent} />
+          <BrandHero prepaidPercent={prepaidPercent} heroProducts={heroProducts} activeProductCount={activeProductCount} />
         </div>
       ) : null}
       <StatsBar

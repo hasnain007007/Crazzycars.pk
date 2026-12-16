@@ -1,55 +1,22 @@
 /**
- * Homepage banner slides: the CrazzyCars.pk brand. Each slide is one message about the shop,
- * a real car photo (repainted silver, lib/realCars.js) and the page that goes with it.
- * No product is shown "fitted" on a car: the cars are only the stage.
- * `{prepaid}` in a line is replaced with the live prepaid discount (components/home/BrandHero.jsx).
+ * Homepage banner: the CrazzyCars.pk brand on a dark night stage, with our best sellers
+ * (real photos of the products, cut out) taking turns under a spotlight. Products are shown
+ * as products only, never "fitted" on a car. Prices are read live (lib/serverHeroSlides.js).
+ *
+ * New picture? Give it a new file name (v2, v3…): /hero-showcase is cached for 30 days.
+ * `w` / `h`: size of the -800 file; `sw`: width of the -480 file (for srcset).
+ * `glow`: colour of the spotlight behind the product (its own light colour).
  */
-export const HERO_SLIDES = [
-  {
-    id: "brand",
-    tab: "CrazzyCars.pk",
-    word: ["Crazzy", "Cars.pk"],
-    tone: "red",
-    entry: "drive",
-    line: "Car accessories for the cars Pakistan drives. From our shop in Gujranwala to your door, anywhere in Pakistan.",
-    cta: { label: "Shop all accessories", href: "/shop" },
-    more: { label: "See today's deals", href: "/sale" },
-    car: { slug: "honda-civic-x-2016-2021", name: "Honda Civic X" },
-  },
-  {
-    id: "slogan",
-    tab: "Our promise",
-    word: ["Gaari Wohi,", "Andaz Naya."],
-    tone: "night",
-    entry: "drive",
-    line: "Same car, new look. Splitters, lights, carbon and interior parts that change how your car looks and feels.",
-    cta: { label: "Browse categories", href: "/categories" },
-    more: { label: "Our story", href: "/about" },
-    car: { slug: "toyota-corolla-e170-2014-2026", name: "Toyota Corolla" },
-  },
-  {
-    id: "your-car",
-    tab: "Your car",
-    word: ["Shop by", "your car"],
-    tone: "silver",
-    entry: "drive",
-    line: "Pick your car and see only the parts listed for it: Civic, Corolla, City, Alto, Cultus, Swift and many more.",
-    cta: { label: "Find my car", href: "/cars" },
-    more: { label: "Not sure? Ask on WhatsApp", href: "/contact" },
-    car: { slug: "honda-city-2021-present", name: "Honda City" },
-  },
-  {
-    id: "cod",
-    tab: "Cash on Delivery",
-    word: ["Cash on", "Delivery"],
-    tone: "night",
-    entry: "drive",
-    line: "Pay when your parcel arrives, after a small booking amount. Or pay in full and save {prepaid}%.",
-    cta: { label: "How COD works", href: "/cash-on-delivery" },
-    more: { label: "Booking amounts", href: "/advance-payment" },
-    car: { slug: "suzuki-alto-2020-present", name: "Suzuki Alto" },
-  },
+export const HERO_PRODUCTS = [
+  { id: "gesture-light", slug: "funny-window-hand-gesture-led-light", name: "Hand Gesture LED Light", w: 533, h: 534, sw: 479, glow: "#ff7a1a" },
+  { id: "angel-wings", slug: "universal-angel-wings-led-car-light", name: "Angel Wings LED Light", w: 738, h: 696, sw: 480, glow: "#8fd3ff" },
+  { id: "rgb-lights", slug: "toyota-corolla-rgb-dynamic-back-bumper-light", name: "Corolla RGB Bumper Lights", w: 800, h: 305, sw: 480, glow: "#ff2d95" },
+  { id: "crystal-knob", slug: "universal-crystal-led-gear-knob-touch-activated-premium-car-shifter", name: "Crystal LED Gear Knob", w: 330, h: 800, sw: 198, glow: "#6fa8ff" },
+  { id: "caliper-covers", slug: "car-brembo-style-brake-caliper-covers-universal-fit", name: "Brembo Style Caliper Covers", w: 800, h: 299, sw: 480, glow: "#ff3b3b" },
+  { id: "carbon-badge", slug: "toyota-corolla-2009-2026-carbon-steering-monogram-abs", name: "Corolla Carbon Steering Badge", w: 671, h: 457, sw: 480, glow: "#d9dde3" },
 ];
 
-/** The car is the biggest picture in the banner: most of a phone, about half a computer screen. */
-export const HERO_CAR_SIZES = "(max-width: 820px) 92vw, 820px";
+export const heroProductSrc = (p, size) => `/hero-showcase/${p.id}-v1-${size}.webp`;
+export const heroProductSrcSet = (p) => `${heroProductSrc(p, 480)} ${p.sw}w, ${heroProductSrc(p, 800)} ${p.w}w`;
+/** How wide the product is drawn: most of a phone, about a third of a computer screen. */
+export const HERO_PRODUCT_SIZES = "(max-width: 820px) 70vw, 460px";

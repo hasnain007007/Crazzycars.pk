@@ -1,5 +1,5 @@
-import { HERO_CAR_SIZES, HERO_SLIDES } from "@/lib/heroSlides";
-import { realCarCutout } from "@/lib/realCars";
+import { HERO_PRODUCTS, HERO_PRODUCT_SIZES, heroProductSrcSet } from "@/lib/heroSlides";
+import { fetchHeroProducts } from "@/lib/serverHeroSlides";
 import { HomePage } from "@/components/store/HomePage";
 import { getPublicStoreSettings } from "@/lib/serverSettings";
 import { fetchHotDealsServer } from "@/lib/serverHotDeals";
@@ -37,12 +37,6 @@ export const metadata = buildPageMetadata({
   absoluteTitle: true,
 });
 
-/** The first banner car is the biggest picture above the fold: fetch it first. Same srcset as BrandStage. */
-function heroCarSrcSet(slide) {
-  const cut = realCarCutout(slide.car.slug, slide.car.rear);
-  return cut?.small ? `${cut.small} 360w, ${cut.src} 960w` : `${cut?.src} 960w`;
-}
-
 export default async function Page() {
   const shopify = isShopifyEnabled();
   // Same per-request cached settings read as the layout.
@@ -56,6 +50,8 @@ export default async function Page() {
   let carCatalog = null;
   let activeProductCount = null;
   let homepageCategories = [];
+  // Banner prices: started now, read after the rest (it never throws).
+  const heroProductsP = fetchHeroProducts();
 
   // Never let a single Mongo/Shopify failure 500 the document — degrade to empty SSR props
   // (client components can still fall back to their own fetches if needed).
@@ -95,6 +91,8 @@ export default async function Page() {
   }
 
 
+  const heroProducts = await heroProductsP;
+
   const hubItems = [
     { name: "Shop all car accessories", url: "/shop" },
     { name: "Shop by car", url: "/cars" },
@@ -128,7 +126,7 @@ export default async function Page() {
   return (
     <>
       {/* Home-only LCP preloads — must not appear on PDP/category (layout used to leak these). */}
-      <link rel="preload" as="image" imageSrcSet={heroCarSrcSet(HERO_SLIDES[0])} imageSizes={HERO_CAR_SIZES} fetchPriority="high" />
+      <link rel="preload" as="image" imageSrcSet={heroProductSrcSet(HERO_PRODUCTS[0])} imageSizes={HERO_PRODUCT_SIZES} fetchPriority="high" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(websiteLd) }}
@@ -147,6 +145,7 @@ export default async function Page() {
         homepageSettings={homepageSettings}
         brandStory={brandStory}
         prepaidPercent={prepaidPercent}
+        heroProducts={heroProducts}
       />
     </>
   );

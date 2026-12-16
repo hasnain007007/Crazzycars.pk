@@ -91,5 +91,5 @@ test("product names tell where the part goes", () => {
 });
 
 test("the banner's space is reserved before the full styles arrive", () => {
-  assert.match(CRITICAL_CSS, /\.pst\{[^}]*height:clamp\(/);
+  assert.match(CRITICAL_CSS, /\.bsx\{[^}]*height:clamp\(/);
 });

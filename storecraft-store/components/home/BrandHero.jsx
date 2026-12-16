@@ -1,37 +1,37 @@
-import Link from "next/link";
-import BrandStage from "@/components/home/BrandStage";
+import BrandShowcase from "@/components/home/BrandShowcase";
 import { COD_ADVANCE_AMOUNT, PREPAID_DISCOUNT_PERCENT } from "@/config/checkout-money";
 import { formatPkrAmount } from "@/lib/storePolicyCopy";
-import { HERO_SLIDES } from "@/lib/heroSlides";
-import { realCarCutout } from "@/lib/realCars";
+import { HERO_PRODUCTS } from "@/lib/heroSlides";
+import { productPath } from "@/lib/productPath";
 
 /**
- * Homepage banner: the CrazzyCars.pk brand, a few slides on real (silver) cars (BrandStage).
- * Prepaid % comes from live Settings.storePayment (passed from the server page).
- * Styles: `.brand-hero` / `.pst` in globals.css, first-paint part in lib/criticalCss.js.
+ * Homepage banner: the CrazzyCars.pk brand on a dark night stage, best sellers under a spotlight
+ * (BrandShowcase). `heroProducts` is slug → { price, regular } from lib/serverHeroSlides.js;
+ * a product that is not on sale on the website is left out. Prepaid % comes from live settings.
+ * Styles: `.brand-hero` / `.bsx` in globals.css, first-paint part in lib/criticalCss.js.
  */
-export default function BrandHero({ prepaidPercent: prepaidPercentProp } = {}) {
+export default function BrandHero({ prepaidPercent: prepaidPercentProp, heroProducts = {}, activeProductCount = null } = {}) {
   const prepaidPercent =
     Number(prepaidPercentProp) > 0 ? Number(prepaidPercentProp) : PREPAID_DISCOUNT_PERCENT;
-  const slides = HERO_SLIDES.map((s) => {
-    const cut = realCarCutout(s.car.slug, s.car.rear);
+  const shown = HERO_PRODUCTS.filter((p) => heroProducts?.[p.slug]);
+  // No prices (database down)? Still show the products, just without prices.
+  const products = (shown.length >= 3 ? shown : HERO_PRODUCTS).map((p) => {
+    const live = heroProducts?.[p.slug];
     return {
-      ...s,
-      line: s.line.replace("{prepaid}", String(prepaidPercent)),
-      car: { ...s.car, src: cut?.src || "", small: cut?.small || "", h: cut?.height || 540 },
+      ...p,
+      href: productPath(p.slug),
+      price: live ? formatPkrAmount(live.price) : "",
+      was: live && live.regular > live.price ? formatPkrAmount(live.regular) : "",
     };
   });
+  const count = Number(activeProductCount) >= 100 ? `${Math.floor(Number(activeProductCount) / 100) * 100}+` : "";
   return (
     <section className="brand-hero" aria-label="CrazzyCars.pk">
-      <BrandStage
-        slides={slides}
-        head={<h1 className="brand-hero__h1">Car Accessories in Pakistan – CrazzyCars.pk Gujranwala</h1>}
-        foot={
-          <p className="brand-hero__offers">
-            <strong>{prepaidPercent}% off</strong> when you pay in full ·{" "}
-            <Link href="/advance-payment">COD booking from {formatPkrAmount(COD_ADVANCE_AMOUNT)}</Link>
-          </p>
-        }
+      <BrandShowcase
+        products={products}
+        count={count}
+        prepaidPercent={prepaidPercent}
+        booking={formatPkrAmount(COD_ADVANCE_AMOUNT)}
       />
     </section>
   );

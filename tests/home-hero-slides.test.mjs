@@ -1,42 +1,54 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { HERO_SLIDES } from "../storecraft-store/lib/heroSlides.js";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { HERO_PRODUCTS, heroProductSrc, heroProductSrcSet } from "../storecraft-store/lib/heroSlides.js";
 import { CRITICAL_CSS } from "../storecraft-store/lib/criticalCss.js";
-import { realCarCutout } from "../storecraft-store/lib/realCars.js";
 
 const store = new URL("../storecraft-store/", import.meta.url);
+const pub = (p) => new URL(`public${p}`, store);
 const read = (p) => readFileSync(new URL(p, store), "utf8");
 
-test("every banner slide is a brand message on a real car, with a page to open", () => {
-  assert.ok(HERO_SLIDES.length >= 3 && HERO_SLIDES.length <= 6);
+// Size of a .webp file, read from its header.
+function webpSize(url) {
+  const b = readFileSync(url);
+  const kind = b.toString("latin1", 12, 16);
+  if (kind === "VP8X") return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+  if (kind === "VP8L") {
+    const n = b.readUInt32LE(21);
+    return [(n & 0x3fff) + 1, ((n >>> 14) & 0x3fff) + 1];
+  }
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+}
+
+test("every banner product has light pictures with the sizes the page is told", () => {
+  assert.ok(HERO_PRODUCTS.length >= 3 && HERO_PRODUCTS.length <= 8);
   const ids = new Set();
-  for (const s of HERO_SLIDES) {
-    assert.ok(!ids.has(s.id), `${s.id} twice`);
-    ids.add(s.id);
-    assert.ok(Array.isArray(s.word) && s.word.length === 2 && s.word.every((w) => w.length <= 12), s.id);
-    assert.match(s.tone, /^(red|night|silver)$/);
-    assert.ok(s.line.length > 20 && s.line.length < 130, s.id);
-    assert.match(s.cta.href, /^\/[a-z-]*$/, s.id);
-    assert.ok(s.cta.label && (!s.more || (s.more.label && /^\/[a-z-]*$/.test(s.more.href))), s.id);
-    const cut = realCarCutout(s.car.slug, s.car.rear);
-    assert.ok(cut && existsSync(new URL(`public${cut.src}`, store)), `${s.id}: no picture of ${s.car.slug}`);
-    assert.ok(s.car.name, s.id);
+  for (const p of HERO_PRODUCTS) {
+    assert.ok(!ids.has(p.id), `${p.id} twice`);
+    ids.add(p.id);
+    assert.match(p.slug, /^[a-z0-9-]+$/);
+    assert.ok(p.name && p.name.length <= 32, p.id);
+    assert.match(p.glow, /^#[0-9a-f]{6}$/i);
+    assert.deepEqual(webpSize(pub(heroProductSrc(p, 800))), [p.w, p.h], p.id);
+    assert.equal(webpSize(pub(heroProductSrc(p, 480)))[0], p.sw, p.id);
+    assert.ok(statSync(pub(heroProductSrc(p, 480))).size < 45_000, `${p.id} is too heavy for phones`);
+    assert.match(heroProductSrcSet(p), new RegExp(`${p.sw}w, .*${p.w}w$`));
   }
 });
 
-test("the banner shows no product fitted on a car, and no typed-in numbers that can go stale", () => {
-  const src = read("lib/heroSlides.js");
-  assert.doesNotMatch(src, /Rs\.?\s*\d|\b\d+%/);
-  assert.doesNotMatch(read("components/home/BrandStage.jsx"), /pst__pin|pst__art|heroPart/);
-  assert.ok(!existsSync(new URL("public/hero-parts", store)));
-  // the prepaid discount in the COD slide is the live one
-  assert.match(src, /\{prepaid\}/);
-  assert.match(read("components/home/BrandHero.jsx"), /replace\("\{prepaid\}", String\(prepaidPercent\)\)/);
+test("products are shown as products, with live prices, never fitted on a car", () => {
+  assert.doesNotMatch(read("lib/heroSlides.js"), /Rs\.?\s*\d/);
+  assert.match(read("app/page.jsx"), /fetchHeroProducts\(\)/);
+  assert.match(read("lib/serverHeroSlides.js"), /WEBSITE_PRODUCT_FILTER/);
+  const ui = read("components/home/BrandShowcase.jsx");
+  assert.doesNotMatch(ui, /pin|fitted|Fits here/i);
+  // class names with "price" in them are forced to black by a site-wide rule
+  assert.doesNotMatch(ui, /className="[^"]*price/);
+  assert.ok(!existsSync(pub("/hero-parts")));
 });
 
-test("the banner's first slide is ready before the full styles arrive", () => {
-  assert.match(CRITICAL_CSS, /\.pst__slide\[data-state="active"\]\{[^}]*visibility:visible/);
-  assert.match(CRITICAL_CSS, /\.pst\{[^}]*height:clamp\(/);
-  assert.match(read("app/page.jsx"), /rel="preload" as="image" imageSrcSet=\{heroCarSrcSet\(HERO_SLIDES\[0\]\)\}/);
+test("the banner keeps the SEO heading and its space is reserved before the full styles arrive", () => {
+  assert.match(read("components/home/BrandShowcase.jsx"), /<h1 className="bsx__lockup">[\s\S]*Car Accessories in Pakistan/);
+  assert.match(CRITICAL_CSS, /\.bsx\{[^}]*height:clamp\(/);
+  assert.match(read("app/page.jsx"), /rel="preload" as="image" imageSrcSet=\{heroProductSrcSet\(HERO_PRODUCTS\[0\]\)\}/);
 });
