@@ -10,10 +10,12 @@ import { activeProductStatusFilter } from "@/lib/productVehicleQuery";
 import { loadProductsForVehicle, loadVehicleBySlug } from "@/lib/vehiclePageData";
 import { serializeStoreProductSummary } from "@/lib/storeSerialize";
 import { tryOnPartFor } from "@/lib/tryOn/parts";
+import { TRY_ON_PUBLIC } from "@/lib/tryOn/public.mjs";
 
 const SLUG_RE = /^[a-z0-9-]{1,160}$/;
 
 export async function GET(request) {
+  if (!TRY_ON_PUBLIC) return NextResponse.json({ products: [] }, { status: 404 });
   const slug = String(new URL(request.url).searchParams.get("car") || "").trim().toLowerCase();
   if (!SLUG_RE.test(slug)) return NextResponse.json({ products: [] }, { status: 400 });
   try {

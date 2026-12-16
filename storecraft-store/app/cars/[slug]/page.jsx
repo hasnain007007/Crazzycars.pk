@@ -1,4 +1,5 @@
 import { realCarCutout } from "@/lib/realCars";
+import { TRY_ON_PUBLIC } from "@/lib/tryOn/public.mjs";
 import { placesFor } from "@/lib/tryOn/shapes";
 import Link from "next/link";
 import { RememberMyCar } from "@/components/store/MyCar";
@@ -321,7 +322,7 @@ export default async function VehicleSlugPage({ params, searchParams }) {
   const heroImage = mediaImageUrl(vehicle.image);
   const cutout = realCarCutout(vehicle.slug) || realCarCutout(vehicle.catalogModelSlug);
   // Put splitters, skirts and mirror covers on the photo of this car (/try-on).
-  const canTryOn = placesFor(vehicle.slug).length > 0;
+  const canTryOn = TRY_ON_PUBLIC && placesFor(vehicle.slug).length > 0;
 
   return (
     <div style={{ background: "#FFFFFF", minHeight: "100vh" }}>

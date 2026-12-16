@@ -6,6 +6,7 @@ import test from "node:test";
 import { CAR_FIT, CAR_REAR_FIT } from "../storecraft-store/lib/tryOn/cars.js";
 import { TRY_ON_PARTS, TRY_ON_PLACES, partPicture, tryOnPartFor } from "../storecraft-store/lib/tryOn/parts.js";
 import { dotsOf, flipShape, hits, moveDot, moveShape, otherSide, placesFor, resizeShape, shapesOnCar, shapesOnOwnPhoto } from "../storecraft-store/lib/tryOn/shapes.js";
+import { TRY_ON_PUBLIC } from "../storecraft-store/lib/tryOn/public.mjs";
 import { REAL_CAR_CUT_HEIGHT, REAL_CAR_REAR_HEIGHT } from "../storecraft-store/lib/realCars.js";
 
 const store = path.join(import.meta.dirname, "../storecraft-store");
@@ -100,4 +101,21 @@ test("the cart opens even when nothing flies, and Buy now skips the flight", () 
   assert.match(cart, /if \(flight\.wait\) window\.setTimeout\(\(\) => setOpen\(true\), flight\.wait\);\s*else setOpen\(true\);/);
   assert.match(read("components/store/ProductDetailMedico.jsx"), /addToCart\(\{ openCart: false, fly: false \}\)/);
   assert.match(read("components/store/MotionEffects.jsx"), /prefers-reduced-motion: reduce\)"\)\.matches\) return undefined/);
+});
+
+test("the try-on page is closed, so nothing sends customers there", () => {
+  assert.equal(TRY_ON_PUBLIC, false);
+  assert.match(read("next.config.mjs"), /TRY_ON_PUBLIC \? \[\] : \[\{ source: "\/try-on", destination: "\/cars", permanent: false \}\]/);
+  // Every file that links to the page asks the switch first.
+  const linking = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(path.join(store, dir), { withFileTypes: true })) {
+      const f = `${dir}/${e.name}`;
+      if (e.isDirectory()) walk(f);
+      else if (/\.(jsx?|mjs)$/.test(e.name) && !f.includes("/try-on/") && /["'`]\/try-on(?!\/)/.test(read(f))) linking.push(f);
+    }
+  };
+  ["app", "components", "lib"].forEach(walk);
+  assert.ok(linking.length >= 5);
+  for (const f of linking) assert.match(read(f), /TRY_ON_PUBLIC/, f);
 });

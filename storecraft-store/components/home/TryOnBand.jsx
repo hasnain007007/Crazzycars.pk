@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { realCarCutout } from "@/lib/realCars";
+import { TRY_ON_PUBLIC } from "@/lib/tryOn/public.mjs";
 
 const CAR = "honda-civic-x-2016-2021";
 /** Same photo with our splitter, skirts, mirror covers and louvers on it, made with /try-on. */
@@ -7,6 +8,7 @@ const WITH_PARTS = "/try-on/band-civic-x.webp";
 
 /** Homepage: the same real car without and with parts, and the way to do it on your own car. */
 export default function TryOnBand() {
+  if (!TRY_ON_PUBLIC) return null;
   const car = realCarCutout(CAR);
   return (
     <section className="store-container" aria-labelledby="tryband-h">

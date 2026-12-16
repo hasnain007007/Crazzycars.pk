@@ -14,6 +14,7 @@ import {
 } from "@/lib/productVisibility";
 import { CITY_LANDING_SLUGS, cityPath } from "@/lib/cityLandingPages";
 import { isRedirectSourcePath } from "@/lib/deletedUrlRedirects.mjs";
+import { TRY_ON_PUBLIC } from "@/lib/tryOn/public.mjs";
 import {
   productHasExternalCanonical,
   productHasRealImage,
@@ -52,7 +53,7 @@ const STATIC_PAGE_PATHS = [
   "/shop",
   "/categories",
   "/cars",
-  "/try-on",
+  ...(TRY_ON_PUBLIC ? ["/try-on"] : []),
   "/sale",
   "/blogs",
   "/faq",

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { tryOnPartFor } from "@/lib/tryOn/parts";
+import { TRY_ON_PUBLIC } from "@/lib/tryOn/public.mjs";
 
 // The viewer (and its pictures) loads only after the shopper taps the button,
 // so product pages pay nothing for it on first load.
@@ -37,7 +38,7 @@ export function OnCarPreviewButton({ previews, productName }) {
 
 /** "Try it on your car": opens /try-on with this part already on the car it is made for. */
 export function TryOnButton({ product, carSlug = "" }) {
-  if (!tryOnPartFor(product) || !product?.slug) return null;
+  if (!TRY_ON_PUBLIC || !tryOnPartFor(product) || !product?.slug) return null;
   const q = new URLSearchParams({ ...(carSlug ? { car: carSlug } : {}), part: product.slug });
   return (
     <Link

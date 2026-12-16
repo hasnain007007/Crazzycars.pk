@@ -2,6 +2,7 @@ import Link from "next/link";
 import { carPlaceFor } from "@/lib/carPlace";
 import { realCarCutout } from "@/lib/realCars";
 import { tryOnPartFor } from "@/lib/tryOn/parts";
+import { TRY_ON_PUBLIC } from "@/lib/tryOn/public.mjs";
 import { shapesOnCar } from "@/lib/tryOn/shapes";
 
 /**
@@ -9,7 +10,7 @@ import { shapesOnCar } from "@/lib/tryOn/shapes";
  * Only for parts tied to a car we have a real photo of; universal parts show nothing.
  */
 export default function FitsCar({ product, carLinks }) {
-  const part = tryOnPartFor(product);
+  const part = TRY_ON_PUBLIC ? tryOnPartFor(product) : "";
   const car = (Array.isArray(carLinks) ? carLinks : []).find((c) => realCarCutout(c?.slug));
   if (!car) return null;
   const photo = realCarCutout(car.slug);
