@@ -1,9 +1,9 @@
 import { categoryBannerUrl, localMediaPath } from "@/lib/cloudinaryImage";
 import { CATEGORY_H1_OVERRIDES } from "@/lib/seo/gscAudit2026-10.mjs";
 import { resolveCategoryH1 } from "@/lib/categoryHeading";
-import { CATEGORY_SPOTS } from "@/lib/car3d/parts";
+import { CATEGORY_CARS, realCarCutout } from "@/lib/realCars";
+import Link from "next/link";
 import LocalMediaImg from "@/components/store/LocalMediaImg";
-import CategoryCar from "@/components/store/car3d/CategoryCar";
 
 function productImageUrls(products) {
   const urls = [];
@@ -20,36 +20,36 @@ function productImageUrls(products) {
 }
 
 /**
- * Category banner: the dark studio from the homepage. Categories for a part of the car show the 3D show car
- * turned to that part; the others stand their own photo on the studio floor.
+ * Category banner. Parts for the outside of the car show a real car; the others show their own photo.
  * Server-safe (no hooks) so the page H1 can SSR outside any useSearchParams island.
  */
 export function CategoryHeroBanner({ category, subcategories, products }) {
   const slug = String(category?.slug || "").trim();
   const title = resolveCategoryH1(category, CATEGORY_H1_OVERRIDES[slug]);
-  const spot = CATEGORY_SPOTS[slug] || "";
+  const pick = CATEGORY_CARS[slug];
+  const car = pick ? realCarCutout(pick.slug, pick.rear) : null;
 
   const bannerSlots = (Array.isArray(category?.bannerImages) ? category.bannerImages : []).map((b) => b?.url).filter(Boolean);
   const sideImages = (subcategories || []).map((s) => s?.image?.url).filter(Boolean);
   const rawBanner = category?.image?.url || bannerSlots[0] || sideImages[0] || productImageUrls(products)[0] || "";
-  const bannerSrc = !spot && rawBanner ? categoryBannerUrl(rawBanner) : "";
+  const bannerSrc = !car && rawBanner ? categoryBannerUrl(rawBanner) : "";
 
   return (
-    <div className="cat-hero" data-car={spot || undefined}>
+    <div className="cat-hero" data-car={car ? "" : undefined}>
       <div className="cat-hero__copy">
         <h1 className="cat-hero__title">{title}</h1>
         <p className="cat-hero__sub">Delivered across Pakistan. Not sure it fits your car? Ask us on WhatsApp before you order.</p>
       </div>
-      {spot ? (
+      {car ? (
         <>
-          <CategoryCar spot={spot} alt={`Civic X in 3D: ${category?.name || title}`} />
-          <p className="cat-hero__credit">
-            3D car: “Honda civic”, Aldios,{" "}
-            <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener nofollow license" target="_blank">
-              CC BY 4.0
-            </a>
-            , modified.
-          </p>
+          <div className="cat-hero__car">
+            {/* The title beside it already names the page, so the car is decoration. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={car.src} width={car.width} height={car.height} alt="" fetchPriority="high" loading="eager" decoding="async" />
+          </div>
+          <Link href="/photo-credits" prefetch={false} className="cat-hero__credit">
+            Photo credits
+          </Link>
         </>
       ) : bannerSrc ? (
         <div className="cat-hero__plate">

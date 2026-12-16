@@ -14,6 +14,8 @@ const nextConfig = {
   async redirects() {
     // One hop only: alias → old category → merged category becomes alias → merged category.
     return collapseRedirectChains([
+      // Old computer-made car pictures → the real photos (Google Images still knows the old addresses).
+      { source: "/vehicle-photos/:file", destination: "/real-cars/:file", permanent: true },
       // Deleted catalogue / car URLs → live parents (SEO audit 16 Oct 2026).
       ...DELETED_URL_REDIRECTS,
       // Explicit /cars slug variants → live hubs (T10a, 2026-11-10).
@@ -372,9 +374,8 @@ const nextConfig = {
             },
           ]
         : []),
-      // 3D show car (its address carries ?v=, so it can stay in the browser for long) and its still pictures.
-      { source: "/3d/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=604800" }] },
-      { source: "/hero/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+      // Real car photos. New photo = new file name, so browsers may keep them long.
+      { source: "/real-cars/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=604800" }] },
       {
         source: "/sitemap.xml",
         headers: [

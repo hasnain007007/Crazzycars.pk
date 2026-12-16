@@ -71,7 +71,7 @@ const VehicleCompatibilitySection = dynamic(
     })),
   { ssr: true }
 );
-const PartOnCar = dynamic(() => import("./pdp3d/PartOnCar"), { ssr: true });
+const FitsCar = dynamic(() => import("./FitsCar"), { ssr: true });
 const RelatedProductsRail = dynamic(() => import("./RelatedProductsRail"), { ssr: true });
 const OnCarPreviewButton = dynamic(
   () =>
@@ -1809,7 +1809,7 @@ export function ProductDetailMedico({
               </div>
             )}
 
-            <PartOnCar product={product} />
+            <FitsCar product={product} carLinks={carLinks || []} />
 
             <div className="mt-6">
               <ProductSpecificsPanel product={product} carLinks={carLinks || []} />

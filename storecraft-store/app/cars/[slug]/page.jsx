@@ -1,3 +1,4 @@
+import { realCarCutout } from "@/lib/realCars";
 import Link from "next/link";
 import { RememberMyCar } from "@/components/store/MyCar";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -317,6 +318,7 @@ export default async function VehicleSlugPage({ params, searchParams }) {
   const heroOfferLine = hasBodyKitProduct ? "Accessories & Body Kits" : "Accessories";
   const nickname = String(vehicle.nickname || "").trim();
   const heroImage = mediaImageUrl(vehicle.image);
+  const cutout = realCarCutout(vehicle.slug) || realCarCutout(vehicle.catalogModelSlug);
 
   return (
     <div style={{ background: "#FFFFFF", minHeight: "100vh" }}>
@@ -339,8 +341,7 @@ export default async function VehicleSlugPage({ params, searchParams }) {
       <section
         className="vehicle-page-hero"
         style={{
-          background: "linear-gradient(135deg, #141414 0%, #1f1f1f 55%, #2a1515 100%)",
-          borderBottom: "1px solid #2a2a2a",
+          background: "linear-gradient(#cb2020, #9d1414)",
         }}
       >
         <div
@@ -369,7 +370,7 @@ export default async function VehicleSlugPage({ params, searchParams }) {
                   fontWeight: 700,
                   letterSpacing: "0.14em",
                   textTransform: "uppercase",
-                  color: "#F87171",
+                  color: "#FFFFFF",
                 }}
               >
                 {vehicle.make} · {yearLabel}
@@ -389,7 +390,7 @@ export default async function VehicleSlugPage({ params, searchParams }) {
                 {vehicle.displayName}
               </p>
               {priceLine ? (
-                <p className="vehicle-hero-range" style={{ margin: "6px 0 0", fontSize: 14, color: "#E5E7EB" }}>
+                <p className="vehicle-hero-range" style={{ margin: "6px 0 0", fontSize: 14, color: "#FFFFFF" }}>
                   {priceLine}
                 </p>
               ) : null}
@@ -402,7 +403,7 @@ export default async function VehicleSlugPage({ params, searchParams }) {
                     margin: "6px 0 0",
                     fontSize: 14,
                     fontWeight: 600,
-                    color: "#F87171",
+                    color: "#FFFFFF",
                   }}
                 >
                   {nickname}
@@ -414,7 +415,7 @@ export default async function VehicleSlugPage({ params, searchParams }) {
                     margin: "6px 0 0",
                     fontSize: 13,
                     lineHeight: 1.5,
-                    color: "#9CA3AF",
+                    color: "rgba(255,255,255,0.88)",
                   }}
                 >
                   {akaLine}
@@ -425,7 +426,7 @@ export default async function VehicleSlugPage({ params, searchParams }) {
                   margin: "6px 0 0",
                   fontSize: 15,
                   fontWeight: 600,
-                  color: "#E5E7EB",
+                  color: "#FFFFFF",
                 }}
               >
                 {heroOfferLine}
@@ -438,7 +439,7 @@ export default async function VehicleSlugPage({ params, searchParams }) {
                     maxWidth: 560,
                     fontSize: 14,
                     lineHeight: 1.65,
-                    color: "#D1D5DB",
+                    color: "rgba(255,255,255,0.92)",
                   }}
                   dangerouslySetInnerHTML={{
                     // Audit HTML wins alone — never prepend Mongo description (avoids DB+code dupes).
@@ -452,7 +453,7 @@ export default async function VehicleSlugPage({ params, searchParams }) {
                     maxWidth: 480,
                     fontSize: 14,
                     lineHeight: 1.65,
-                    color: "#D1D5DB",
+                    color: "rgba(255,255,255,0.92)",
                     whiteSpace: "pre-line",
                   }}
                 >
@@ -460,7 +461,7 @@ export default async function VehicleSlugPage({ params, searchParams }) {
                 </p>
               )}
               {popularAccessories.length ? (
-                <p style={{ margin: "10px 0 0", fontSize: 13, color: "#9CA3AF" }}>
+                <p style={{ margin: "10px 0 0", fontSize: 13, color: "rgba(255,255,255,0.88)" }}>
                   Popular: {popularAccessories.slice(0, 8).join(" · ")}
                 </p>
               ) : null}
@@ -471,8 +472,8 @@ export default async function VehicleSlugPage({ params, searchParams }) {
                     display: "inline-flex",
                     alignItems: "center",
                     borderRadius: 8,
-                    background: "#C41E1E",
-                    color: "#FFFFFF",
+                    background: "#FFFFFF",
+                    color: "#9B1111",
                     fontSize: 13,
                     fontWeight: 700,
                     padding: "10px 18px",
@@ -487,8 +488,8 @@ export default async function VehicleSlugPage({ params, searchParams }) {
                     display: "inline-flex",
                     alignItems: "center",
                     borderRadius: 8,
-                    border: "1px solid rgba(255,255,255,0.45)",
-                    background: "rgba(255,255,255,0.06)",
+                    border: "1px solid rgba(255,255,255,0.7)",
+                    background: "transparent",
                     color: "#FFFFFF",
                     fontSize: 13,
                     fontWeight: 600,
@@ -501,52 +502,41 @@ export default async function VehicleSlugPage({ params, searchParams }) {
               </div>
             </div>
 
-            <div
-              style={{
-                position: "relative",
-                width: "100%",
-                maxWidth: 440,
-                marginLeft: "auto",
-                marginRight: "auto",
-                aspectRatio: "16 / 10",
-                overflow: "hidden",
-                borderRadius: 14,
-                border: "1px solid rgba(255,255,255,0.12)",
-                background: "#0f0f0f",
-                boxShadow: "0 16px 40px rgba(0,0,0,0.35)",
-              }}
-            >
-              {heroImage ? (
-                // eslint-disable-next-line @next/next/no-img-element
+            {cutout ? (
+              <div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={heroImage}
-                  alt={`${vehicle.displayName} accessories in Pakistan`}
-                  // /media/cars/* heroes are 1000 × 1000
-                  width={1000}
-                  height={1000}
-                  className="h-full w-full object-cover"
+                  src={cutout.src}
+                  alt={`${vehicle.displayName}, real photo`}
+                  width={cutout.width}
+                  height={cutout.height}
+                  fetchPriority="high"
+                  style={{ display: "block", width: "100%", height: "auto", maxHeight: 360, objectFit: "contain" }}
                 />
-              ) : (
-                <div
-                  style={{
-                    display: "flex",
-                    height: "100%",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 48,
-                    color: "rgba(255,255,255,0.35)",
-                  }}
-                >
-                  🚗
-                </div>
-              )}
-            </div>
+                <Link href="/photo-credits" prefetch={false} style={{ display: "block", textAlign: "right", fontSize: 11, color: "rgba(255,255,255,0.75)", textDecoration: "none" }}>
+                  Photo credits
+                </Link>
+              </div>
+            ) : heroImage ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={heroImage}
+                alt={`${vehicle.displayName} accessories in Pakistan`}
+                width={1000}
+                height={1000}
+                style={{ display: "block", width: "100%", maxWidth: 440, height: "auto", aspectRatio: "16 / 10", objectFit: "cover", borderRadius: 14, marginLeft: "auto" }}
+              />
+            ) : null}
           </div>
         </div>
       </section>
 
       {/* Compact title when desktop hero is hidden on small screens */}
       <div className="vehicle-mobile-heading store-container">
+        {cutout ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="vehicle-mobile-heading__car" src={cutout.src} alt={`${vehicle.displayName}, real photo`} width={cutout.width} height={cutout.height} fetchPriority="high" />
+        ) : null}
         <p className="vehicle-mobile-heading__eyebrow">
           {vehicle.make} · {yearLabel}
         </p>

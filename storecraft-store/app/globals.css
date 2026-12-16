@@ -181,6 +181,18 @@ body {
     padding: 16px 0 4px;
   }
 
+  /* Real photo of the car on the red stage, edge to edge. */
+  .vehicle-mobile-heading__car {
+    display: block;
+    width: calc(100% + 32px);
+    max-width: none;
+    height: 190px;
+    margin: -16px -16px 14px;
+    padding: 14px 16px 10px;
+    object-fit: contain;
+    background: linear-gradient(#cb2020 0, #b51919 64%, #8c1010 64.1%, #a41515 100%);
+  }
+
   .vehicle-mobile-heading__eyebrow {
     margin: 0;
     font-size: 11px;
@@ -3758,36 +3770,31 @@ textarea::placeholder {
   font-weight: 600;
 }
 
-/* Category banner: dark studio with the show car (or the category photo on the floor).
-   First part is mirrored in lib/criticalCss.js; keep both in step. */
-.cat-hero { position: relative; width: 100%; height: clamp(240px, 26vw, 340px); border-radius: 14px; overflow: hidden; isolation: isolate; background: #060608; color: #fff; display: flex; align-items: center; }
-.cat-hero__copy { position: relative; z-index: 2; width: 56%; padding: 0 0 0 4%; }
+/* Category banner: a real car (or the category photo) on the red stage.
+   First part is mirrored in lib/criticalCss.js; change it in both. */
+.cat-hero { position: relative; width: 100%; height: clamp(240px, 26vw, 340px); border-radius: 14px; overflow: hidden; isolation: isolate; background: linear-gradient(#cb2020 0, #b51919 66%, #8c1010 66.2%, #a41515 100%); color: #fff; display: flex; align-items: center; }
+.cat-hero__copy { position: relative; z-index: 2; width: 50%; padding: 0 0 0 4%; }
 .cat-hero h1.cat-hero__title { margin: 0; font-family: var(--font-heading), Rajdhani, sans-serif; font-weight: 700; font-size: clamp(30px, 4vw, 52px); line-height: 1.04; letter-spacing: -0.01em; color: #fff; text-wrap: balance; }
-.cat-hero__sub { margin: 14px 0 0; max-width: 44ch; font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, 0.8); }
-.cat-hero__car { position: absolute; z-index: 1; right: 0; top: 0; height: 100%; aspect-ratio: 8 / 5; }
-.cat-hero__car img, .cat-hero__car canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
-.cat-hero__car canvas { opacity: 0; }
-.cat-hero__car::after { content: ""; position: absolute; inset: 0 auto 0 -1px; width: 34%; background: linear-gradient(to right, #060608, rgba(6, 6, 8, 0)); pointer-events: none; }
-.cat-hero__credit { position: absolute; z-index: 2; left: 4%; bottom: 8px; margin: 0; font-size: 10.5px; color: rgba(255, 255, 255, 0.5); }
-.cat-hero__credit a { color: inherit; }
+.cat-hero__sub { margin: 14px 0 0; max-width: 44ch; font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, 0.92); }
+.cat-hero__car { position: absolute; z-index: 1; right: 2%; bottom: 4%; width: 46%; height: 88%; }
+.cat-hero__car img { width: 100%; height: 100%; max-width: none; object-fit: contain; object-position: 100% 100%; }
+.cat-hero__credit { position: absolute; z-index: 2; right: 12px; bottom: 6px; font-size: 10.5px; color: rgba(255, 255, 255, 0.75); text-decoration: none; }
 .cat-hero__plate { position: absolute; z-index: 1; right: 7%; top: 13%; height: 62%; aspect-ratio: 4 / 3; }
 .cat-hero__plate img { width: 100%; height: 100%; max-width: none; object-fit: cover; border-radius: 10px; background: #fff; }
 @media (max-width: 767px) {
-  .cat-hero { height: 112px; border-radius: 10px; }
+  .cat-hero { height: 112px; border-radius: 10px; background: linear-gradient(#cb2020, #9d1414); }
   .cat-hero__copy { width: 100%; padding: 0 16px; }
-  .cat-hero[data-car] .cat-hero__copy { width: 62%; padding-right: 0; }
+  .cat-hero[data-car] .cat-hero__copy { width: 58%; padding-right: 0; }
   .cat-hero h1.cat-hero__title { font-size: 23px; }
-  .cat-hero__sub, .cat-hero__plate { display: none; }
-  .cat-hero__car { right: -22px; }
-  .cat-hero__credit { left: 16px; bottom: 3px; font-size: 8.5px; white-space: nowrap; }
+  .cat-hero__sub, .cat-hero__plate, .cat-hero__credit { display: none; }
+  .cat-hero__car { right: -10px; bottom: 8%; width: 48%; height: 86%; }
 }
-.cat-hero__car canvas { transition: opacity 0.7s ease; touch-action: pan-y; }
-.cat-hero__car[data-status="ready"] canvas { opacity: 1; cursor: grab; }
-.cat-hero__car[data-status="ready"] canvas[data-drag] { cursor: grabbing; }
-.cat-hero__plate { transform: perspective(900px) rotateY(-24deg) rotateX(3deg); transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); -webkit-box-reflect: below 6px linear-gradient(transparent 64%, rgba(0, 0, 0, 0.3)); }
+.cat-hero__car img { animation: cat-car 0.9s cubic-bezier(0.16, 0.84, 0.28, 1) both; }
+@keyframes cat-car { from { transform: translateX(9%); } }
+.cat-hero__credit:hover { color: #fff; text-decoration: underline; }
+.cat-hero__plate { transform: perspective(900px) rotateY(-24deg) rotateX(3deg); transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .cat-hero:hover .cat-hero__plate { transform: perspective(900px) rotateY(-6deg) scale(1.03); }
-.cat-hero:not([data-car])::before { content: ""; position: absolute; right: 0; bottom: -40%; width: 60%; height: 90%; background: radial-gradient(50% 50% at 50% 50%, rgba(196, 30, 30, 0.36), transparent 100%); }
-@media (prefers-reduced-motion: reduce) { .cat-hero__plate, .cat-hero__car canvas { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cat-hero__car img { animation: none; } .cat-hero__plate { transition: none; } }
 
 .cat-hero-divider {
   border: none;
@@ -7086,102 +7093,89 @@ textarea::placeholder {
   .adv-table th, .adv-table td { padding: 10px 8px; }
 }
 
-/* ── Brand hero (homepage): live 3D show car ──
-   First part is mirrored in lib/criticalCss.js (first paint); keep both in step. */
-.brand-hero { position: relative; overflow: hidden; color: #fff; background: #060608; isolation: isolate; }
-.brand-hero__h1 { margin: 0 0 14px; font-size: 14px; font-weight: 600; line-height: 1.4; color: rgba(255, 255, 255, 0.72); }
+/* ── Brand hero (homepage): real cars ──
+   First part is mirrored in lib/criticalCss.js (first paint); change it in both. */
+.brand-hero { position: relative; overflow: hidden; color: #fff; background: linear-gradient(#cb2020 0, #b51919 64%, #8c1010 64.1%, #a41515 100%); isolation: isolate; }
+.brand-hero__h1 { margin: 0 0 14px; font-size: 14px; font-weight: 600; line-height: 1.4; color: rgba(255, 255, 255, 0.88); }
 .brand-hero__title { margin: 0; font-family: var(--font-heading), Rajdhani, sans-serif; font-weight: 700; font-size: clamp(48px, 5.6vw, 80px); line-height: 0.98; letter-spacing: -0.02em; color: #fff; }
-.brand-hero__title span { display: block; color: #ff2f3d; }
-.brand-hero__sub { margin: 18px 0 0; max-width: 32ch; font-size: 17px; line-height: 1.5; color: rgba(255, 255, 255, 0.78); }
+.brand-hero__title span { display: block; }
+.brand-hero__sub { margin: 18px 0 0; max-width: 34ch; font-size: 17px; line-height: 1.5; color: rgba(255, 255, 255, 0.92); }
 .brand-hero__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
-.brand-hero__btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 26px; border-radius: 8px; font-size: 15px; font-weight: 700; text-decoration: none; }
-.brand-hero__btn--primary { background: #c41e1e; color: #fff; }
-.brand-hero__btn--ghost { border: 1.5px solid rgba(255, 255, 255, 0.45); color: #fff; background: rgba(6, 6, 8, 0.4); }
-.brand-hero__offers { margin: 18px 0 0; font-size: 14px; color: rgba(255, 255, 255, 0.78); }
+.brand-hero__btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 26px; border-radius: 8px; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.brand-hero__btn--primary { background: #fff; color: #9b1111; }
+.brand-hero__btn--ghost { border: 1.5px solid rgba(255, 255, 255, 0.7); color: #fff; }
+.brand-hero__offers { margin: 18px 0 0; font-size: 14px; color: rgba(255, 255, 255, 0.92); }
 .brand-hero__offers strong { color: #fff; }
 .brand-hero__offers a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.brand-hero__credit { margin: 0; padding: 6px 16px 10px; text-align: center; font-size: 11px; line-height: 1.4; color: rgba(255, 255, 255, 0.5); }
-.brand-hero__credit a { color: inherit; }
-.h3d__stage { position: relative; overflow: hidden; background: #060608; }
-.h3d__still, .h3d__canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
-.h3d__still { object-fit: cover; object-position: 50% 50%; }
-.h3d__canvas { opacity: 0; }
-.h3d-parts { display: flex; gap: 8px; }
-.h3d-part { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.26); background: rgba(14, 14, 18, 0.72); color: #fff; font-size: 13.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.h3d-swatches { display: flex; align-items: center; gap: 2px; }
-.h3d-swatches__label { margin-right: 4px; font-size: 12px; color: rgba(255, 255, 255, 0.7); }
-.h3d-swatch { display: grid; place-items: center; width: 36px; height: 40px; padding: 0; border: 0; background: none; cursor: pointer; }
-.h3d-swatch span { width: 20px; height: 20px; border-radius: 50%; }
+.hc__stage { position: relative; overflow: hidden; container-type: size; }
+.hc__word { position: absolute; margin: 0; font-family: var(--font-heading), Rajdhani, sans-serif; font-weight: 700; line-height: 0.8; letter-spacing: -0.02em; white-space: nowrap; color: #7d0c0c; opacity: 0.5; user-select: none; }
+.hc__car { position: absolute; display: block; }
+.hc__car img { width: 100%; height: 100%; max-width: none; object-fit: contain; object-position: 50% 100%; }
+.hc__credit { position: absolute; z-index: 3; color: rgba(255, 255, 255, 0.75); font-size: 11px; text-decoration: none; }
+.hc__pick { display: flex; gap: 8px; }
+.hc__btn { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; width: 104px; height: 82px; padding: 0 6px 8px; border: 1.5px solid transparent; border-radius: 10px; background: rgba(60, 4, 4, 0.34); color: #fff; font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.hc__btn img { width: 84px; height: 46px; object-fit: contain; object-position: 50% 100%; }
+.hc__btn[aria-pressed="true"] { background: #fff; color: #9b1111; }
 @media (min-width: 1024px) {
-  .brand-hero__copy { position: absolute; z-index: 2; left: 50%; top: 0; width: min(100%, 1280px); height: clamp(520px, calc(100svh - 236px), 680px); padding: 0 24px 70px; transform: translateX(-50%); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; pointer-events: none; }
+  .brand-hero__copy { position: absolute; z-index: 2; left: 50%; top: 0; width: min(100%, 1280px); height: clamp(540px, calc(100svh - 236px), 700px); padding: 0 24px 104px; transform: translateX(-50%); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; pointer-events: none; }
   .brand-hero__copy > * { pointer-events: auto; }
-  .h3d__stage { height: clamp(520px, calc(100svh - 236px), 680px); }
-  .h3d__bar { position: absolute; z-index: 3; left: 50%; bottom: 40px; width: min(100%, 1280px); padding: 0 24px; transform: translateX(-50%); display: flex; align-items: center; justify-content: space-between; gap: 20px; pointer-events: none; }
-  .h3d__bar > * { pointer-events: auto; }
-  .h3d__paints { display: flex; gap: 22px; }
+  .hc__stage { height: clamp(540px, calc(100svh - 236px), 700px); }
+  .hc__car { right: max(8px, calc(50% - 640px)); bottom: 118px; width: 750px; height: calc(100% - 150px); }
+  .hc__word { right: max(8px, calc(50% - 640px)); top: 36px; width: 750px; text-align: center; font-size: min(calc(1270px / var(--n)), 290px); }
+  .hc__pick { position: absolute; z-index: 3; left: 50%; bottom: 22px; width: min(100%, 1280px); padding: 0 24px; transform: translateX(-50%); }
+  .hc__btn { flex: 1 1 0; }
+  .hc__credit { right: max(104px, calc(50% - 616px)); bottom: 110px; }
 }
 @media (max-width: 1023px) {
-  .brand-hero { display: flex; flex-direction: column; padding: 14px 16px 0; }
+  .brand-hero { display: flex; flex-direction: column; padding: 14px 16px 0; background: linear-gradient(#8c1010, #a41515); }
   .brand-hero__copy { display: contents; }
-  .brand-hero__h1 { order: 0; margin: 0 0 4px; font-size: 12.5px; }
+  .brand-hero__h1 { order: 0; position: relative; z-index: 2; margin: 0 0 4px; font-size: 12.5px; }
   .brand-hero__title { order: 1; position: relative; z-index: 2; font-size: clamp(27px, 8vw, 54px); line-height: 1.05; }
   .brand-hero__title span { display: inline; }
-  .h3d { order: 2; margin: -10px -16px 0; min-width: 0; }
-  .h3d__stage { aspect-ratio: 13 / 9; max-height: 520px; width: 100%; }
-  .h3d-parts { overflow-x: auto; padding: 0 16px; }
-  .h3d__paints { display: flex; justify-content: space-between; gap: 6px; padding: 4px 12px 0 16px; }
-  .h3d-swatch { width: 33px; }
-  .brand-hero__actions { order: 3; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 0; }
+  .hc { order: 2; margin: 0 -16px; min-width: 0; }
+  .hc::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: calc(80px + 45vw); max-height: 440px; background: linear-gradient(#cb2020, #b51919); }
+  .hc__stage { aspect-ratio: 13 / 8.6; max-height: 520px; width: 100%; }
+  .hc__car { left: 4%; bottom: 24px; width: 92%; height: 84%; }
+  .hc__word { left: 0; top: 12px; width: 100%; text-align: center; font-size: min(calc(166cqw / var(--n)), 58cqh); }
+  .hc__credit { right: 16px; bottom: 3px; font-size: 10px; }
+  .hc__pick { overflow-x: auto; padding: 2px 16px; }
+  .hc__btn { width: 80px; height: 70px; padding: 0 4px 8px; font-size: 12.5px; }
+  .hc__btn img { width: 72px; height: 40px; }
+  .brand-hero__actions { order: 3; display: grid; grid-template-columns: 1.5fr 1fr; gap: 10px; margin: 12px 0 0; }
   .brand-hero__btn { min-height: 48px; padding: 0 8px; font-size: 14px; }
   .brand-hero__sub { display: none; }
-  .brand-hero__offers { order: 4; margin: 10px 0 0; font-size: 12.5px; text-align: center; }
-  .brand-hero__credit { order: 5; padding: 6px 0 8px; font-size: 10.5px; }
+  .brand-hero__offers { order: 4; margin: 10px 0 12px; font-size: 12.5px; text-align: center; }
 }
-@media (max-width: 379px) { .h3d .h3d__paints { padding: 4px 10px 0 14px; } .h3d .h3d-swatch { width: 28px; } .h3d .h3d-swatches__label { font-size: 11px; } }
-.brand-hero__btn { transition: background 0.15s ease, border-color 0.15s ease; }
-.brand-hero__btn--primary:hover { background: #a01818; }
-.brand-hero__btn--ghost:hover { border-color: #fff; }
-.brand-hero__offers a:hover { color: #fff; }
-/* The picture and the live car share one pose, so the swap is a quiet cross-fade. */
-.h3d__canvas { transition: opacity 0.7s ease; touch-action: pan-y; }
-.h3d[data-status="ready"] .h3d__canvas { opacity: 1; cursor: grab; }
-.h3d[data-status="ready"] .h3d__canvas[data-drag] { cursor: grabbing; }
-.h3d__paints { opacity: 0; visibility: hidden; transition: opacity 0.5s ease; }
-.h3d[data-status="ready"] .h3d__paints { opacity: 1; visibility: visible; }
-.h3d-part { transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
-.h3d-part:hover { border-color: #fff; }
-.h3d-part[aria-current] { background: #fff; border-color: #fff; color: #111; }
-.h3d-swatch span { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3); transition: box-shadow 0.15s ease; }
-.h3d-swatch[aria-pressed="true"] span { box-shadow: 0 0 0 2px #060608, 0 0 0 4px #fff; }
-.h3d-part:focus-visible, .h3d-swatch:focus-visible, .h3d-dot:focus-visible, .h3d-card button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-/* Tap points that ride on the car */
-.h3d-dot { position: absolute; left: 0; top: 0; z-index: 2; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
-.h3d-dot[data-on="1"] { opacity: 1; pointer-events: auto; }
-.h3d-dot i { position: absolute; inset: 16px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.22); transition: box-shadow 0.2s ease; }
-.h3d-dot:hover i { box-shadow: 0 0 0 9px rgba(255, 255, 255, 0.28); }
-.h3d-dot span { position: absolute; left: 38px; top: 50%; transform: translateY(-50%); padding: 5px 10px; border-radius: 6px; background: rgba(10, 10, 13, 0.82); font-size: 12px; font-weight: 600; white-space: nowrap; opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
-.h3d-dot:hover span, .h3d-dot:focus-visible span { opacity: 1; }
-.h3d__model { position: absolute; z-index: 3; right: 16px; top: 18px; display: flex; flex-direction: column; justify-content: center; min-height: 44px; color: rgba(255, 255, 255, 0.82); font-size: 12px; line-height: 1.35; text-align: right; text-decoration: none; }
-.h3d__model span { color: #fff; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.h3d[data-focus] .h3d__model { visibility: hidden; }
-@media (min-width: 1024px) { .h3d__model { right: 32px; top: 24px; font-size: 14px; } .h3d__model span { font-size: 14px; } }
+.brand-hero__btn { transition: background 0.15s ease, color 0.15s ease; }
+.brand-hero__btn--primary:hover { background: #1a0505; color: #fff; }
+.brand-hero__btn--ghost:hover { background: rgba(60, 4, 4, 0.34); }
+.hc__btn { transition: background 0.15s ease, color 0.15s ease; }
+.hc__btn:hover:not([aria-pressed="true"]) { background: rgba(60, 4, 4, 0.6); }
+.brand-hero__btn:focus-visible, .hc__btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.hc__credit:hover { color: #fff; text-decoration: underline; }
+/* Depth: the name behind the car and the car itself move by different amounts. */
+.hc__word { transform: translate3d(calc(var(--mx, 0) * 46px), calc(var(--sy, 0) * 110px), 0); }
+.hc__car { transform: translate3d(calc(var(--mx, 0) * -22px), calc(var(--sy, 0) * 34px), 0); }
+/* The chosen car drives in nose first and settles on its brakes; the last one drives away. */
+.hc__car[data-in] img { animation: hc-in 1.05s cubic-bezier(0.16, 0.84, 0.28, 1) both; transform-origin: 50% 96%; }
+.hc__car[data-face="l"] { --from: 130%; --to: -130%; --dip: -0.9deg; }
+.hc__car[data-face="r"] { --from: -130%; --to: 130%; --dip: 0.9deg; }
+.hc__car[data-out] { z-index: 1; pointer-events: none; animation: hc-hold 0.55s linear both; }
+.hc__car[data-out] img { animation: hc-out 0.5s cubic-bezier(0.6, 0, 0.9, 0.5) both; }
+.hc__word[data-in] { animation: hc-word 0.7s 0.2s cubic-bezier(0.16, 0.84, 0.28, 1) both; }
+@keyframes hc-in { 0% { transform: translateX(var(--from)); } 72% { transform: translateX(0) rotate(var(--dip)); } 100% { transform: none; } }
+@keyframes hc-out { to { transform: translateX(var(--to)); } }
+@keyframes hc-hold { to { visibility: visible; } }
+@keyframes hc-word { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hc__car, .hc__word { transform: none; }
+  .hc__car[data-in] img, .hc__word[data-in] { animation: none; }
+  .hc__car[data-out] { display: none; }
+}
 @media (max-width: 767px) {
   .store-whatsapp-fab { transition: opacity 0.2s ease; }
   body:has(.brand-hero, .pbox) .store-whatsapp-fab--top { opacity: 0; pointer-events: none; }
 }
-.h3d__hint { position: absolute; z-index: 2; left: 50%; bottom: 8px; margin: 0; transform: translateX(-50%); font-size: 12px; color: rgba(255, 255, 255, 0.7); pointer-events: none; white-space: nowrap; }
-.h3d-card { position: absolute; z-index: 4; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; border-radius: 10px; overflow: hidden; background: #fff; animation: h3d-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s both; }
-@keyframes h3d-up { from { opacity: 0; transform: translate(-50%, 14px); } }
-.h3d-card__go { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; color: #111; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
-.h3d-card__go:hover { color: #c41e1e; }
-.h3d-card__x { width: 46px; border: 0; border-left: 1px solid #e5e7eb; background: #fff; color: #111; font-size: 22px; line-height: 1; cursor: pointer; }
-@media (min-width: 1024px) {
-  .h3d__hint, .h3d-card { left: calc(50% + 230px); }
-  .h3d__hint { bottom: 96px; }
-  .h3d-card { bottom: 100px; }
-}
-@media (max-width: 1023px) { .h3d__hint { bottom: 2px; } }
-@media (prefers-reduced-motion: reduce) { .h3d__canvas, .h3d-card { transition: none; animation: none; } }
 
 /* ── Advance booking band (under the header) ────────────────────────────── */
 /* Prepaid-only product pages (body kits): no COD booking band. */
@@ -8843,6 +8837,7 @@ html[data-lite="1"] .ccs__shadow {
 .sbv .sbv-ring { position: relative; overflow: visible; border: 0; background: none; border-radius: 0; box-shadow: none; align-items: flex-end; }
 .sbv .sbv-ring::before { content: ""; position: absolute; left: 1%; right: 1%; bottom: 8px; height: 36%; border-radius: 50%; background: radial-gradient(60% 60% at 50% 42%, #ffffff 0%, #f1f2f4 60%, #dfe1e6 100%); box-shadow: 0 5px 0 #c9ccd3, 0 6px 0 #b9bcc4, 0 18px 18px -8px rgba(17, 24, 39, 0.28); transition: box-shadow 0.25s ease; }
 .sbv .sbv-ring img { position: relative; height: 88%; padding: 0 2px 12px; mix-blend-mode: multiply; transform-origin: 50% 80%; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sbv .sbv-ring img[data-cut] { width: 100%; max-width: none; height: 92%; padding: 0 0 16px; object-fit: contain; object-position: 50% 100%; mix-blend-mode: normal; }
 .sbv .sbv-card:hover .sbv-ring, .sbv .sbv-card:focus-visible .sbv-ring { transform: none; box-shadow: none; }
 .sbv .sbv-card:hover .sbv-ring::before, .sbv .sbv-card:focus-visible .sbv-ring::before { box-shadow: 0 5px 0 #e11d2a, 0 6px 0 #a01818, 0 18px 24px -6px rgba(196, 30, 30, 0.5); }
 .sbv .sbv-card:hover .sbv-ring img, .sbv .sbv-card:focus-visible .sbv-ring img { transform: perspective(500px) rotateY(-18deg) translateY(-4px) scale(1.1); }
@@ -8860,7 +8855,7 @@ html[data-lite="1"] .ccs__shadow {
 .deals-stage .home-grid-more { border-color: rgba(255, 255, 255, 0.4); background: none; color: #fff !important; }
 
 /* ============================================
-   PRODUCT PAGE 3D — turning photo box, photo room, "where it goes" car
+   PRODUCT PAGE — turning photo box, photo room, the car it is made for
    Markup: components/store/pdp3d/
    ============================================ */
 .pbox { position: relative; perspective: 1500px; user-select: none; -webkit-user-select: none; }
@@ -8913,26 +8908,20 @@ html[data-lite="1"] .ccs__shadow {
 .proom__hint { margin: 0; min-width: 15em; text-align: center; font-size: 13px; color: rgba(255, 255, 255, 0.8); font-variant-numeric: tabular-nums; text-shadow: 0 1px 6px #000; }
 
 /* Where it goes on the car */
-.ponc { margin: 24px 0 8px; border-radius: 14px; overflow: hidden; background: #060608; color: #fff; }
-.ponc__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 16px 18px 4px; }
-.ponc__head h2 { margin: 0; font-family: var(--font-heading), Rajdhani, sans-serif; font-size: 24px; font-weight: 700; line-height: 1.1; color: #fff; }
-.ponc__head p { margin: 0; text-align: right; font-size: 14px; font-weight: 600; color: #ff5a64; }
-.ponc__stage { position: relative; aspect-ratio: 8 / 5; overflow: hidden; }
-.ponc__still, .ponc__canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
-.ponc__canvas { opacity: 0; transition: opacity 0.7s ease; touch-action: pan-y; }
-.ponc__stage[data-status="ready"] .ponc__canvas { opacity: 1; cursor: grab; }
-.ponc__stage[data-status="ready"] .ponc__canvas[data-drag] { cursor: grabbing; }
-.ponc__go { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 999px; background: #fff; color: #111; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
-.ponc__go:disabled { opacity: 0.85; cursor: default; }
-.ponc__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 10px 14px 4px; }
-.ponc__views { display: flex; gap: 8px; }
-.ponc__views button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.28); background: none; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
-.ponc__views button[aria-pressed="true"] { background: #fff; border-color: #fff; color: #111; }
-.ponc__views button:focus-visible, .ponc__go:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.ponc__colours { display: flex; align-items: center; }
-.ponc__colours .h3d-swatch { width: 32px; }
-.ponc__colours i { width: 1px; height: 18px; margin: 0 8px; background: rgba(255, 255, 255, 0.24); }
-.ponc__note { margin: 0; padding: 10px 18px 16px; font-size: 13px; line-height: 1.5; color: rgba(255, 255, 255, 0.78); }
-.ponc__note span { display: block; margin-top: 6px; font-size: 11px; color: rgba(255, 255, 255, 0.5); }
-.ponc__note a { color: inherit; text-decoration: underline; }
-@media (prefers-reduced-motion: reduce) { .ponc__canvas, .pbox__turn, .proom[open] { transition: none; animation: none; } }
+/* "Made for your car": real photo of the car this product is for. */
+.fitcar { display: flex; align-items: center; gap: 4px 16px; margin: 24px 0 8px; border-radius: 14px; overflow: hidden; background: linear-gradient(#cb2020 0, #b51919 62%, #8c1010 62.3%, #a41515 100%); color: #fff; }
+.fitcar__copy { flex: 1 1 44%; min-width: 0; padding: 20px 0 20px 20px; }
+.fitcar__lead { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.4; color: rgba(255, 255, 255, 0.92); }
+.fitcar .fitcar__copy .fitcar__name { margin: 2px 0 0; font-family: var(--font-heading), Rajdhani, sans-serif; font-size: 28px !important; font-weight: 700; line-height: 1.04; color: #fff; text-wrap: balance; }
+.fitcar__place { margin: 8px 0 0; font-size: 14px; color: rgba(255, 255, 255, 0.92); }
+.fitcar__all { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: 14.5px; font-weight: 700; color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.fitcar__photo { flex: 1 1 56%; min-width: 0; display: block; padding: 12px 10px 4px 0; text-align: right; }
+.fitcar__photo img { display: block; width: 100%; height: auto; }
+.fitcar__photo a { color: rgba(255, 255, 255, 0.75); font-size: 10.5px; text-decoration: none; }
+.fitcar__photo a:hover { color: #fff; text-decoration: underline; }
+@media (max-width: 479px) {
+  .fitcar__copy { flex-basis: 40%; padding: 14px 0 8px 16px; }
+  .fitcar__photo { flex-basis: 60%; padding: 8px 8px 4px 0; }
+  .fitcar .fitcar__copy .fitcar__name { font-size: 22px !important; }
+}
+@media (prefers-reduced-motion: reduce) { .pbox__turn, .proom[open] { transition: none; animation: none; } }

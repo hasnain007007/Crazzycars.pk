@@ -144,10 +144,10 @@ export default async function CarsIndexPage() {
                         <img
                           src={v.image}
                           alt={v.displayName}
-                          className="h-full w-full object-contain object-center p-2 transition duration-300 group-hover:scale-105"
-                          // vehicle photos are square (400 or 800 px)
-                          width={400}
-                          height={400}
+                          className="h-full w-full object-cover object-center transition duration-300 group-hover:scale-105"
+                          // car photos are square
+                          width={640}
+                          height={640}
                           loading="lazy"
                           decoding="async"
                         />

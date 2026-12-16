@@ -1,3 +1,4 @@
+import { BANNER_CARS, BANNER_SIZES, bannerSrcSet } from "@/lib/realCars";
 import { HomePage } from "@/components/store/HomePage";
 import { getPublicStoreSettings } from "@/lib/serverSettings";
 import { fetchHotDealsServer } from "@/lib/serverHotDeals";
@@ -120,20 +121,7 @@ export default async function Page() {
   return (
     <>
       {/* Home-only LCP preloads — must not appear on PDP/category (layout used to leak these). */}
-      <link
-        rel="preload"
-        as="image"
-        href="/hero/civic-x-phone.webp"
-        media="(max-width: 1023px)"
-        fetchPriority="high"
-      />
-      <link
-        rel="preload"
-        as="image"
-        href="/hero/civic-x-wide.webp"
-        media="(min-width: 1024px)"
-        fetchPriority="high"
-      />
+      <link rel="preload" as="image" imageSrcSet={bannerSrcSet(BANNER_CARS[0])} imageSizes={BANNER_SIZES} fetchPriority="high" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(websiteLd) }}

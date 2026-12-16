@@ -2,6 +2,8 @@
  * Pure Car Catalog copy helpers (no DB) — exact slug/id binding only.
  */
 
+import { realCarPhoto } from "@/lib/realCars";
+
 /**
  * Coerce vehicle/catalog image fields to a usable URL string.
  * Vehicle.image is often `{ url, publicId, ... }`; String(obj) becomes "[object Object]".
@@ -22,56 +24,21 @@ export function mediaImageUrl(value) {
   return "";
 }
 
-/**
- * Static car thumbs shipped in `public/vehicle-photos/` for catalog rows that
- * never got a `/media/cars/…` upload (Jetour T1/T2, BYD Atto 2, Audi, etc.).
- */
-const VEHICLE_PHOTO_FALLBACK_SLUGS = new Set([
-  "audi-a4-2008-present",
-  "audi-a5-2008-present",
-  "byd-atto2-2025-present",
-  "byd-shark6-2025-present",
-  "jetour-t1-2024-present",
-  "jetour-t2-2024-present",
-  "mercedes-benz-e-class-2009-present",
-  "suzuki-swift-2010-2021",
-  "honda-fit-gp5-2013-2017",
-  "hyundai-tucson-hybrid-2025-present",
-  "hyundai-santa-fe-hybrid-tm-facelift",
-  "kia-sorento-um-third-generation",
-  "hyundai-elantra-ad-2016-2020",
-  "hyundai-sonata-n-line-2021-present",
-  // Task 11: wrong Mongo thumbs (logo / dash-mat products) → static car crops.
-  "toyota-prado-2009-2023",
-  "toyota-axio-2014-2022",
-  "toyota-passo-2016-2022",
-]);
-
-/** Mongo/catalog URLs that are not real car photos (logo, product mats, etc.). */
+/** Mongo/catalog URLs that are not car photos (logo, product mats, etc.). */
 const BAD_VEHICLE_IMAGE_RE =
   /toyota-logo|velvet-dashboard-mat|dashboard-mat|\/media\/products\//i;
 
-/** @param {string} slug */
-export function vehiclePhotoFallbackUrl(slug) {
-  const s = String(slug || "")
-    .trim()
-    .replace(/^\/+|\/+$/g, "");
-  if (!s || !VEHICLE_PHOTO_FALLBACK_SLUGS.has(s)) return "";
-  return `/vehicle-photos/${s}.webp`;
-}
-
 /**
- * Prefer Mongo `/media/cars` URL; otherwise the static fallback thumb.
+ * The photo of a car: our real photograph first (public/real-cars), then the one uploaded in admin.
+ * The old uploads were computer-made, so a real photo always wins.
  * @param {unknown} image
  * @param {string} [slug]
  */
 export function resolveVehicleImageUrl(image, slug = "") {
+  const real = realCarPhoto(slug);
+  if (real) return real;
   const raw = mediaImageUrl(image);
-  const usable = raw && !BAD_VEHICLE_IMAGE_RE.test(raw) ? raw : "";
-  // Prefer static car crop when Mongo still points at a logo / product shot.
-  const fallback = vehiclePhotoFallbackUrl(slug);
-  if (fallback && (!usable || BAD_VEHICLE_IMAGE_RE.test(raw))) return fallback;
-  return usable || fallback || "";
+  return raw && !BAD_VEHICLE_IMAGE_RE.test(raw) ? raw : "";
 }
 
 function normKey(s) {
@@ -93,7 +60,7 @@ function rangeContained(inner, outer) {
 }
 
 function vehicleRank(v) {
-  const hasImg = mediaImageUrl(v?.image) || vehiclePhotoFallbackUrl(v?.slug) ? 1 : 0;
+  const hasImg = mediaImageUrl(v?.image) || realCarPhoto(v?.slug) ? 1 : 0;
   const [from, to] = yearSpan(v);
   const span = to - from;
   const hasGen = String(v?.generation || v?.nickname || "").trim() ? 1 : 0;
