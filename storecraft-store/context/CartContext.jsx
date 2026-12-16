@@ -191,6 +191,12 @@ export function CartProvider({ children, shopifyEnabled = false }) {
     }
     const itemId = getItemId(row);
     if (!itemId) return;
+    // The product flies into the cart icon (microMotion.js) and the drawer opens as it lands.
+    // Only when the drawer is wanted: "Buy now" goes straight to checkout and must never wait.
+    const flight = { image: row.image || "", wait: 0 };
+    if (openCart && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("cart-item-fly", { detail: flight }));
+    }
     setItems((prev) => {
       const i = prev.findIndex((x) => lineKey(x) === `${itemId}::${String(row.variantId || "").trim()}::${row.variationLabel || ""}::${measurementKey(row.customMeasurements)}`);
       let next;
@@ -252,11 +258,14 @@ export function CartProvider({ children, shopifyEnabled = false }) {
         const subtotal = Math.round(
           next.reduce((t, item) => t + (Number(item.price) || 0) * (Number(item.quantity) || 1), 0) * 100
         ) / 100;
-        window.dispatchEvent(new CustomEvent("cart-item-added", { detail: { subtotal } }));
+        window.dispatchEvent(new CustomEvent("cart-item-added", { detail: { subtotal, flying: flight.wait > 0 } }));
       }
       return next;
     });
-    if (openCart) setOpen(true);
+    if (openCart) {
+      if (flight.wait > 0) window.setTimeout(() => setOpen(true), flight.wait);
+      else setOpen(true);
+    }
     fireAddToCart();
   }, []);
 

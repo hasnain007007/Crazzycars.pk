@@ -1,0 +1,189 @@
+/**
+ * Small premium movements (owner's list of 10 animation principles, Dec 2026). Started by MotionEffects.
+ *   1 squash & stretch    buttons squeeze and spring back
+ *   2 anticipation        the product pulls back before it flies (and .cc-cta in globals.css)
+ *   4 pose to pose        Add to Cart → "Added" → normal
+ *   7 arcs                the product flies to the cart on a curve
+ *   8 secondary action    the cart number bumps, a ring spreads
+ *  10 exaggerated feedback  the wishlist heart bursts
+ *   3 staging, 5 follow through, 6 slow in / slow out and the checkout shake are CSS only ("TEN MOVES").
+ *   9 snappy timing       nothing here is longer than FLIGHT_MS, and nothing waits for it except the drawer.
+ * It draws on its own layer and uses element.animate(): React's elements and the layout are never changed.
+ */
+export const FLIGHT_MS = 620;
+const PRESSABLE = 'button,[role="button"],a[class*="btn"],a[class*="bg-["],a[style*="background"]';
+
+let press = { el: null, at: 0 };
+let layer = null;
+
+function overlay() {
+  if (!layer?.isConnected) {
+    layer = document.createElement("div");
+    layer.className = "cc-fx";
+    layer.setAttribute("aria-hidden", "true");
+    document.body.append(layer);
+  }
+  return layer;
+}
+const put = (cls, css = "") => {
+  const el = document.createElement("span");
+  el.className = cls;
+  el.style.cssText = css;
+  overlay().append(el);
+  return el;
+};
+const inView = (r) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth;
+
+function heartBurst(btn) {
+  const icon = btn.querySelector("svg") || btn;
+  icon.animate([{ scale: "1" }, { scale: "0.7" }, { scale: "1.45" }, { scale: "1" }], { duration: 420, easing: "ease-in-out" });
+  const r = icon.getBoundingClientRect();
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    const dot = put("cc-fx__dot", `left:${r.left + Math.min(r.width, 40) / 2}px;top:${r.top + r.height / 2}px`);
+    dot.animate(
+      [
+        { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
+        { transform: `translate(calc(-50% + ${Math.cos(a) * 26}px), calc(-50% + ${Math.sin(a) * 26}px)) scale(0)`, opacity: 0 },
+      ],
+      { duration: 420, easing: "cubic-bezier(0.1, 0.7, 0.3, 1)" }
+    ).onfinish = () => dot.remove();
+  }
+}
+
+/** The number between − and + rolls the way it changed. */
+function rollNumber(btn) {
+  const t = `${btn.getAttribute("aria-label") || ""} ${btn.textContent}`.toLowerCase();
+  const up = /increase|\+/.test(t);
+  if (!up && !/decrease|−|–|^\s*-\s*$/.test(t)) return;
+  const n = [...(btn.parentElement?.children || [])].find((c) => c !== btn && /^\s*\d+\s*$/.test(c.textContent || ""));
+  n?.animate([{ transform: `translateY(${up ? 60 : -60}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 180, easing: "ease-out" });
+}
+
+export function setupPress() {
+  const onClick = (e) => {
+    const el = e.target?.closest?.(PRESSABLE);
+    if (!el || el.disabled) return;
+    press = { el, at: performance.now() };
+    const r = el.getBoundingClientRect();
+    if (r.height > 90 || !inView(r)) return; // photos, overlays and whole panels stay still
+    // Wide buttons get less: 6% of a full-width button would be a lot of movement.
+    const k = r.width > 260 ? 0.4 : 1;
+    el.animate(
+      [{ scale: "1 1" }, { scale: `${1 + 0.04 * k} ${1 - 0.1 * k}` }, { scale: `${1 - 0.02 * k} ${1 + 0.05 * k}` }, { scale: "1 1" }],
+      { duration: 280, easing: "ease-out" }
+    );
+    if (/wishlist/i.test(`${el.getAttribute("aria-label") || ""} ${el.textContent}`) && el.tagName === "BUTTON") heartBurst(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.isConnected && rollNumber(el)));
+  };
+  // Capture: buttons on product cards stop the click from reaching the page.
+  document.addEventListener("click", onClick, true);
+  return () => document.removeEventListener("click", onClick, true);
+}
+
+export function popCart() {
+  for (const btn of document.querySelectorAll('[aria-label="Cart"]')) {
+    btn.classList.remove("cc-cart-pop");
+    void btn.offsetWidth; // restart the animation on every add
+    btn.classList.add("cc-cart-pop");
+  }
+}
+
+/** A cart icon the shopper can really see (the header one can be scrolled away or covered). */
+function visibleCart(from) {
+  let best = null;
+  for (const el of document.querySelectorAll('[aria-label="Cart"]')) {
+    const r = el.getBoundingClientRect();
+    if (!inView(r)) continue;
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const top = document.elementFromPoint(x, y);
+    if (!top || !el.contains(top)) continue;
+    const d = Math.hypot(x - from.x, y - from.y);
+    if (!best || d > best.d) best = { x, y, d };
+  }
+  return best;
+}
+
+/** The photo next to the pressed button: on the card, or the big one on the product page. */
+function photoFor(btn) {
+  for (let box = btn.parentElement, i = 0; box && i < 9 && box !== document.body; box = box.parentElement, i++) {
+    for (const im of box.querySelectorAll("img")) {
+      const r = im.getBoundingClientRect();
+      if (r.width >= 56 && r.height >= 56 && inView(r)) return { r, src: im.currentSrc || im.src };
+    }
+  }
+  return null;
+}
+
+function showAdded(btn) {
+  const r = btn.getBoundingClientRect();
+  if (!inView(r)) return;
+  const tag = put("cc-fx__added", `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(btn).borderRadius}`);
+  tag.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l5 5L19.5 7" pathLength="1"/></svg>${r.width > 96 ? "<b>Added</b>" : ""}`;
+  const gone = () => tag.remove();
+  tag.animate([{ opacity: 0, scale: "0.94" }, { opacity: 1, scale: "1.02", offset: 0.15 }, { opacity: 1, scale: "1", offset: 0.85 }, { opacity: 0, scale: "1" }], { duration: FLIGHT_MS + 260 }).onfinish = gone;
+  window.addEventListener("scroll", gone, { once: true, passive: true });
+}
+
+/** True when the product took off. */
+function fly(image) {
+  const btn = performance.now() - press.at < 1500 && press.el?.isConnected ? press.el : null;
+  if (!btn) return false;
+  showAdded(btn);
+  const photo = photoFor(btn);
+  const r = photo?.r || btn.getBoundingClientRect();
+  const a = { x: r.left + r.width / 2, y: Math.min(window.innerHeight - 40, Math.max(40, r.top + r.height / 2)) };
+  const b = visibleCart(a);
+  const src = photo?.src || image;
+  if (!b || b.d < 80 || !src) return false;
+  const pic = put("cc-fx__pic", `background-image:url("${String(src).replace(/["\\\n]/g, "")}")`);
+  // The curve: a point above the straight line, always inside the screen.
+  const c = { x: (a.x + b.x) / 2 + (b.x > a.x ? -1 : 1) * Math.min(90, b.d * 0.18), y: Math.max(24, Math.min(a.y, b.y) - Math.min(120, b.d * 0.2)) };
+  const size = Math.min(140, Math.max(76, r.width * 0.45));
+  const at = (t) => ({ x: (1 - t) ** 2 * a.x + 2 * (1 - t) * t * c.x + t * t * b.x, y: (1 - t) ** 2 * a.y + 2 * (1 - t) * t * c.y + t * t * b.y });
+  const frame = (x, y, s, o = 1) => ({ transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${s / 100})`, opacity: o });
+  // Wind-up first: a small step back, away from the cart.
+  const back = { x: a.x + Math.sign(a.x - b.x || 1) * 12, y: a.y + 14 };
+  const frames = [{ ...frame(a.x, a.y, size * 0.9, 0), offset: 0 }, { ...frame(back.x, back.y, size * 1.06), offset: 0.2, easing: "ease-in" }];
+  for (let i = 1; i <= 16; i++) {
+    const t = i / 16;
+    const p = at(t);
+    frames.push({ ...frame(p.x, p.y, size + (24 - size) * t ** 0.85, t === 1 ? 0.4 : 1), offset: 0.2 + 0.8 * t ** 0.8 });
+  }
+  pic.animate(frames, { duration: FLIGHT_MS, fill: "forwards" }).onfinish = () => {
+    pic.remove();
+    popCart();
+    const ring = put("cc-fx__ring", `left:${b.x}px;top:${b.y}px`);
+    ring.animate(
+      [{ transform: "translate(-50%, -50%) scale(0.4)", opacity: 0.9 }, { transform: "translate(-50%, -50%) scale(1.8)", opacity: 0 }],
+      { duration: 320, easing: "ease-out" }
+    ).onfinish = () => ring.remove();
+  };
+  return true;
+}
+
+/**
+ * CartContext says "cart-item-fly" before it opens the drawer; detail.wait tells it how long the
+ * flight takes, so the drawer opens as the product lands instead of covering it.
+ */
+export function setupCartFlight({ lite = false } = {}) {
+  let until = 0;
+  const onFly = (e) => {
+    if (lite || document.hidden || !e.detail) return;
+    if (fly(e.detail.image)) {
+      until = performance.now() + FLIGHT_MS;
+      e.detail.wait = FLIGHT_MS + 140; // the landing is seen before the drawer covers it
+    }
+  };
+  // While a product is in the air the icon pops when it lands.
+  const onAdded = () => performance.now() >= until && popCart();
+  window.addEventListener("cart-item-fly", onFly);
+  window.addEventListener("cart-item-added", onAdded);
+  return () => {
+    window.removeEventListener("cart-item-fly", onFly);
+    window.removeEventListener("cart-item-added", onAdded);
+    layer?.remove();
+    layer = null;
+  };
+}

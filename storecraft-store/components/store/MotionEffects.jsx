@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { setupCartFlight, setupPress } from "./microMotion";
 
 /**
  * Site-wide, cheap motion layer (no library, no layout shift):
@@ -8,10 +9,10 @@ import { useEffect } from "react";
  *    in once. Anything already on screen is never hidden (no LCP/CLS cost, no flash), and
  *    content stays in the HTML for Google.
  *  - 3D tilt: on desktop mouse only, product cards tilt toward the cursor with a soft glare.
- *  - Cart pop: the cart icon bounces when something is added (existing cart-item-added event).
+ *  - Presses, cart flight, cart pop, wishlist burst: microMotion.js (the owner's 10 principles).
  * All of it is skipped under prefers-reduced-motion. On slow data / low-end phones
  * (html[data-lite], set by lib/navLoaderScript) reveal + tilt are skipped too: the CPU and
- * battery go to loading the page, not decoration. The cart pop stays (it is feedback).
+ * battery go to loading the page, not decoration. Button presses and the cart pop stay (they are feedback).
  * Car-stage / empty-art animations live in CSS (CarStageScene, EmptyArt) — not here.
  */
 const REVEAL = ".product-card,[data-product-card],main h2,[data-reveal],.ccs-page__chip";
@@ -118,26 +119,13 @@ function setupTilt() {
   };
 }
 
-function setupCartPop() {
-  const onAdd = () => {
-    for (const btn of document.querySelectorAll('[aria-label="Cart"]')) {
-      btn.classList.remove("cc-cart-pop");
-      // Force reflow so the animation restarts on every add.
-      void btn.offsetWidth;
-      btn.classList.add("cc-cart-pop");
-    }
-  };
-  window.addEventListener("cart-item-added", onAdd);
-  return () => window.removeEventListener("cart-item-added", onAdd);
-}
-
 export default function MotionEffects() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
     let cleanups = [];
     const boot = () => {
       const lite = document.documentElement.getAttribute("data-lite") === "1";
-      cleanups = lite ? [setupCartPop()] : [setupReveal(), setupTilt(), setupCartPop()];
+      cleanups = [setupPress(), setupCartFlight({ lite }), ...(lite ? [] : [setupReveal(), setupTilt()])];
     };
     const idle = window.requestIdleCallback || ((fn) => window.setTimeout(fn, 200));
     const id = idle(boot, { timeout: 1500 });

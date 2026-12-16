@@ -1,0 +1,28 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read = (p) => readFileSync(new URL(`../storecraft-store/${p}`, import.meta.url), "utf8");
+const css = read("app/globals.css");
+const js = read("components/store/microMotion.js");
+const cart = read("context/CartContext.jsx");
+
+test("all ten animation principles are in the shop", () => {
+  assert.match(js, /scale: "1 1" \}, \{ scale: `\$\{1 \+ 0\.04/); // 1 squash & stretch
+  assert.match(js, /Wind-up first/); // 2 anticipation
+  assert.match(css, /\.mega-menu \{ box-shadow:[^}]*100vmax/); // 3 staging
+  assert.match(js, /showAdded\(btn\)/); // 4 pose to pose
+  assert.match(css, /@keyframes cc-panel \{[^\n]*-10px/); // 5 follow through
+  assert.match(css, /6 slow in, slow out/); // 6
+  assert.match(js, /\(1 - t\) \*\* 2 \* a\.x/); // 7 arcs
+  assert.match(css, /\.cc-cart-pop > span:last-child \{ animation: cc-badge/); // 8 secondary action
+  assert.ok(Number(/FLIGHT_MS = (\d+)/.exec(js)[1]) <= 650); // 9 snappy timing
+  assert.match(js, /function heartBurst/); // 10 exaggerated feedback
+  assert.match(css, /cc-shake/);
+});
+
+test("animation never holds up a sale", () => {
+  // Buy now adds without opening the drawer: no flight, no wait.
+  assert.match(cart, /if \(openCart && typeof window !== "undefined"\) \{\s*window\.dispatchEvent\(new CustomEvent\("cart-item-fly"/);
+  assert.match(cart, /if \(flight\.wait > 0\) window\.setTimeout\(\(\) => setOpen\(true\), flight\.wait\);\s*else setOpen\(true\);/);
+  assert.match(read("components/store/MotionEffects.jsx"), /prefers-reduced-motion: reduce\)"\)\.matches\) return undefined/);
+});
