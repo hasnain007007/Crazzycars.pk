@@ -280,7 +280,31 @@ export function scrubStaleProductBoilerplate(html) {
   out = out.replace(/Listing code\s*CC-R3-[A-Z0-9-]+/gi, "");
   out = out.replace(/Physical stock SKU\s*CC-[A-Z0-9-]+/gi, "");
   out = out.replace(/This listing SKU\s*CC-R3-[A-Z0-9-]+/gi, "");
-  return out;
+  return plainStaffNotes(out);
+}
+
+/**
+ * Notes written for staff ("catalogue fitment_verified=false", "the supplied demo") were shown to
+ * shoppers. Say the same thing in plain words; the warning to check fit always stays.
+ */
+export function plainStaffNotes(html) {
+  return String(html || "")
+    .replace(
+      /Fitment status:(\s*(?:<\/[a-z]+>)?\s*)Held pending physical key-shape confirmation\s*\([^)]*\)\.?/gi,
+      "Check your key first:$1Key shapes change by year and model. Send us a clear photo of your key on WhatsApp and we will tell you if this cover matches."
+    )
+    .replace(/;\s*its current price in Pakistan is on this page\./gi, ".")
+    .replace(/The supplied demonstration shows/gi, "The video shows")
+    .replace(
+      /The product reel is an edited excerpt from the supplied demo for this [^.<]{0,80}? listing only\./gi,
+      "The video is a short demo of this product."
+    )
+    .replace(
+      /remain pending confirmation\./gi,
+      "are not confirmed yet, so please ask us on WhatsApp before you order."
+    )
+    .replace(/The source photos are product references;/gi, "The photos show the product only;")
+    .replace(/with the current source listing\./gi, "with us on WhatsApp.");
 }
 
 export function policyBlogCanonicalMeta(slug) {

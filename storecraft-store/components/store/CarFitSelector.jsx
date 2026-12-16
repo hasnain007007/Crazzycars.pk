@@ -18,7 +18,7 @@ export function CarFitSelector({ vehicles = [], action = "/cars/go", currentCar 
       </label>
       <div className="car-fit-selector__row">
         <select id={id} name="car" defaultValue={currentCar || ""} className="car-fit-selector__select" required>
-          <option value="">Choose make, model and year…</option>
+          <option value="">Choose your car</option>
           {groups.map((g) => (
             <optgroup key={g.make} label={g.make}>
               {g.options.map((o) => {

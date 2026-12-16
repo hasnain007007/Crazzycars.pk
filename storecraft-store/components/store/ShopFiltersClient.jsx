@@ -66,12 +66,14 @@ function FilterFields({ urlState, highest, push }) {
         >
           <input
             name="minPrice"
+            inputMode="numeric"
             defaultValue={urlState.minPrice || ""}
             placeholder="From"
             className="min-h-[44px] rounded border border-[rgba(0,0,0,0.12)] bg-[#FFFFFF] px-2 py-1.5 text-sm text-[#111111] placeholder:text-[#777777]"
           />
           <input
             name="maxPrice"
+            inputMode="numeric"
             defaultValue={urlState.maxPrice || ""}
             placeholder="To"
             className="min-h-[44px] rounded border border-[rgba(0,0,0,0.12)] bg-[#FFFFFF] px-2 py-1.5 text-sm text-[#111111] placeholder:text-[#777777]"
@@ -208,7 +210,7 @@ export function ShopFiltersClient({ pathname = "/shop", urlState = {}, highest =
       </aside>
 
       {open ? (
-        <div className="fixed inset-0 z-[9000] lg:hidden" role="presentation">
+        <div className="fixed inset-0 z-[9400] lg:hidden" role="presentation">
           <button
             type="button"
             className="absolute inset-0 bg-black/45"

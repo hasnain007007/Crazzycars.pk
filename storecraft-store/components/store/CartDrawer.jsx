@@ -643,7 +643,7 @@ export function CartDrawer() {
                 </div>
                 {prepaidSaving >= 1 ? <CartSaveBar amount={Math.round(prepaidSaving)} /> : null}
                 {estimatedShipping > 0 ? (
-                  <p className="m-0 text-[11px] leading-snug text-zinc-500">
+                  <p className="cart-drawer__fine m-0 text-[11px] leading-snug text-zinc-500">
                     Final delivery confirmed at checkout.
                   </p>
                 ) : null}

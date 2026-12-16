@@ -2,6 +2,6 @@
 
 import { StoreErrorFallback } from "@/components/store/StoreErrorFallback";
 
-export default function Error({ reset }) {
-  return <StoreErrorFallback reset={reset} />;
+export default function Error({ error, reset, retry }) {
+  return <StoreErrorFallback error={error} reset={retry || reset} />;
 }

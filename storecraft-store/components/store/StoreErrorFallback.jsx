@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
+import { reloadOnceForMissingFile } from "@/lib/chunkReload";
+
 function whatsappUrl() {
   const digits = String(
     process.env.NEXT_PUBLIC_WHATSAPP ||
@@ -13,7 +16,12 @@ function whatsappUrl() {
 }
 
 /** Shop-first recovery when a route throws. Never leave the customer on a dead end. */
-export function StoreErrorFallback({ reset }) {
+export function StoreErrorFallback({ error, reset }) {
+  // A page file that did not arrive (short network fault, or an old tab after an update): load again once.
+  useEffect(() => {
+    reloadOnceForMissingFile(error);
+  }, [error]);
+
   return (
     <section className="mx-auto flex min-h-[50vh] max-w-3xl flex-col items-center justify-center px-4 py-10 text-center md:px-6 md:py-16">
       <p className="text-sm font-semibold uppercase tracking-widest text-red-700">Temporary error</p>

@@ -1712,7 +1712,7 @@ export function ProductDetailMedico({
                         <span style={{ fontSize: 18, lineHeight: 1 }}>{badge.icon || "✓"}</span>
                         <p
                           style={{
-                            fontSize: 9,
+                            fontSize: 12,
                             fontWeight: 700,
                             color: "#111111",
                             margin: 0,
@@ -1724,7 +1724,7 @@ export function ProductDetailMedico({
                           {badge.text}
                         </p>
                         {badge.subtext ? (
-                          <p style={{ fontSize: 9, color: "#5F5F5F", margin: 0, lineHeight: 1.2 }}>{badge.subtext}</p>
+                          <p style={{ fontSize: 12, color: "#5F5F5F", margin: 0, lineHeight: 1.3 }}>{badge.subtext}</p>
                         ) : null}
                       </div>
                     ))}

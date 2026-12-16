@@ -124,7 +124,7 @@ export default function OrderTrackingView() {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Order number or tracking number"
+            placeholder="Order or tracking no."
             aria-label="Order number or tracking number"
             autoComplete="off"
           />
