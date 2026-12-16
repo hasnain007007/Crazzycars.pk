@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import BuyArrow from "./BuyArrow";
 import { ownerTitleNote } from "@/lib/paymentOwnerNote";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
@@ -1857,11 +1856,9 @@ export function CheckoutView() {
             type="button"
             onClick={handleProceedToPayment}
             disabled={submitting}
-            data-busy={submitting || undefined}
-            className="cc-go w-full rounded-lg bg-[#C41E1E] py-3 text-sm font-bold text-white hover:bg-[#b91c1c] disabled:opacity-50 lg:hidden"
+            className="w-full rounded-lg bg-[#C41E1E] py-3 text-sm font-bold text-white hover:bg-[#b91c1c] disabled:opacity-50 lg:hidden"
           >
             {placeOrderLabel}
-            <BuyArrow />
           </button>
           <p className="mt-3 mb-0 text-center text-sm text-zinc-600 lg:hidden">
             Need help?{" "}
@@ -1888,11 +1885,9 @@ export function CheckoutView() {
               type="button"
               onClick={handleProceedToPayment}
               disabled={submitting}
-              data-busy={submitting || undefined}
-              className="cc-go hidden w-full rounded-lg bg-[#C41E1E] py-3 text-sm font-bold text-white hover:bg-[#b91c1c] disabled:opacity-50 lg:block"
+              className="hidden w-full rounded-lg bg-[#C41E1E] py-3 text-sm font-bold text-white hover:bg-[#b91c1c] disabled:opacity-50 lg:block"
             >
               {placeOrderLabel}
-              <BuyArrow />
             </button>
           </div>
         </div>

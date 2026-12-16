@@ -15,7 +15,6 @@ import {
   localMediaPath,
   localMediaSrcSet,
 } from "@/lib/cloudinaryImage";
-import { realCarCutout } from "@/lib/realCars";
 import { VehicleImageFallback } from "@/components/store/VehicleImageFallback";
 
 function yearLabel(v) {
@@ -54,8 +53,6 @@ function VehicleCard({ v, priority = false }) {
   const router = useRouter();
   const tapRef = useRef(null);
   const [imgFailed, setImgFailed] = useState(false);
-  // The real car alone, standing on the turntable; other cars show their uploaded photo.
-  const cut = realCarCutout(v.slug);
   const srcSet =
     v.image && String(v.image).includes("/media/")
       ? localMediaSrcSet(v.image, { mode: "card" })
@@ -108,21 +105,7 @@ function VehicleCard({ v, priority = false }) {
       draggable={false}
     >
       <span className="sbv-ring relative flex h-[118px] w-[118px] items-center justify-center overflow-hidden rounded-full border-2 border-[#E8E8E8] bg-white transition group-hover:border-[#C41E1E] group-hover:shadow-[0_8px_18px_rgba(196,30,30,0.16)] md:h-[148px] md:w-[148px]">
-        {cut && !imgFailed ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            data-cut=""
-            src={cut.small}
-            alt=""
-            width={360}
-            height={Math.round((360 * cut.height) / cut.width)}
-            loading={priority ? "eager" : "lazy"}
-            decoding="async"
-            fetchPriority={priority ? "high" : "low"}
-            draggable={false}
-            onError={() => setImgFailed(true)}
-          />
-        ) : v.image && !imgFailed ? (
+        {v.image && !imgFailed ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={cardImageUrl(v.image, 400) || v.image}
@@ -131,7 +114,7 @@ function VehicleCard({ v, priority = false }) {
             width={148}
             height={148}
             sizes="(max-width: 768px) 118px, 148px"
-            className="h-full w-full object-cover object-center transition group-hover:scale-[1.04]"
+            className="h-full w-full object-cover object-center transition group-hover:scale-[1.04] md:object-contain md:p-2.5"
             loading={priority ? "eager" : "lazy"}
             decoding="async"
             fetchPriority={priority ? "high" : "low"}

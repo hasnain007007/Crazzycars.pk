@@ -14,7 +14,6 @@ import {
 } from "@/lib/productVisibility";
 import { CITY_LANDING_SLUGS, cityPath } from "@/lib/cityLandingPages";
 import { isRedirectSourcePath } from "@/lib/deletedUrlRedirects.mjs";
-import { TRY_ON_PUBLIC } from "@/lib/tryOn/public.mjs";
 import {
   productHasExternalCanonical,
   productHasRealImage,
@@ -53,7 +52,6 @@ const STATIC_PAGE_PATHS = [
   "/shop",
   "/categories",
   "/cars",
-  ...(TRY_ON_PUBLIC ? ["/try-on"] : []),
   "/sale",
   "/blogs",
   "/faq",
@@ -190,7 +188,6 @@ function staticPageLastmod(path, { products, categories, vehicles, blogPosts, cm
       lastmod = maxCategory;
       break;
     case "/cars":
-    case "/try-on":
       lastmod = maxVehicle;
       break;
     case "/blogs":

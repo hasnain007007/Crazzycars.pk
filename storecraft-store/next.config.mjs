@@ -5,7 +5,6 @@ import { DELETED_URL_REDIRECTS } from "./lib/deletedUrlRedirects.mjs";
 import { OLD_BLOG_NEWS_REDIRECTS } from "./lib/oldBlogNewsRedirects.mjs";
 import { VEHICLE_SLUG_REDIRECTS } from "./lib/vehicleSlugRedirects.mjs";
 import { collapseRedirectChains } from "./lib/redirectChains.mjs";
-import { TRY_ON_PUBLIC } from "./lib/tryOn/public.mjs";
 
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
@@ -15,11 +14,10 @@ const nextConfig = {
   async redirects() {
     // One hop only: alias → old category → merged category becomes alias → merged category.
     return collapseRedirectChains([
-      // Old computer-made car pictures → the real photos (Google Images still knows the old addresses).
-      { source: "/vehicle-photos/:file", destination: "/real-cars/:file", permanent: true },
-      ...(TRY_ON_PUBLIC ? [] : [{ source: "/try-on", destination: "/cars", permanent: false }]),
       // Deleted catalogue / car URLs → live parents (SEO audit 16 Oct 2026).
       ...DELETED_URL_REDIRECTS,
+      // The "see it on your car" page was removed with the 3D work (17 Dec 2026): old links go to the car list.
+      { source: "/try-on", destination: "/cars", permanent: false },
       // Explicit /cars slug variants → live hubs (T10a, 2026-11-10).
       ...VEHICLE_SLUG_REDIRECTS,
       // Shopify /blogs/news/<handle> → closest live page (S2a, no 410s).
@@ -376,9 +374,6 @@ const nextConfig = {
             },
           ]
         : []),
-      // Real car photos. New photo = new file name, so browsers may keep them long.
-      { source: "/try-on/:file(.+\\.webp)", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=604800" }] },
-      { source: "/real-cars/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=604800" }] },
       {
         source: "/sitemap.xml",
         headers: [

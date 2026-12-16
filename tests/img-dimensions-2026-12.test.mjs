@@ -16,7 +16,7 @@ function imgTags(src) {
 
 const CASES = [
   ["components/home/WhyChooseUs.jsx", /alt="CrazzyCars\.pk — car accessories from Gujranwala"/, 800, 240],
-  ["app/cars/page.jsx", /alt=\{v\.displayName\}/, 640, 640],
+  ["app/cars/page.jsx", /alt=\{v\.displayName\}/, 400, 400],
   ["app/cars/[slug]/page.jsx", /accessories in Pakistan`\}/, 1000, 1000],
   ["components/store/BlogPostView.jsx", /post\.featuredImage\.altText/, 900, 480],
   ["components/store/BlogPostView.jsx", /alt=\{p\.name \|\| "Product"\}/, 400, 400],

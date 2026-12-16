@@ -348,11 +348,7 @@ export default function StoreFooterMedico({ settings, initialCategoryTree = null
   if (!helpLinks.some((l) => String(l.href || "").split("?")[0] === FOUNDER_PATH)) {
     helpLinks.push({ label: "Meet the Founder", href: FOUNDER_PATH })
   }
-  const legalLinks = [
-    ...resolvedCustomerCareLinks.filter((l) => l.href && isLegalLink(l)),
-    // The car photos' licences ask for a visible credit.
-    { label: "Photo credits", href: "/photo-credits" },
-  ]
+  const legalLinks = resolvedCustomerCareLinks.filter((l) => l.href && isLegalLink(l))
 
   return (
     <footer className="store-footer">

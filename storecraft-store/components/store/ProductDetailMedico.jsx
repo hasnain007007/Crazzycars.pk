@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { MyCarFitTag } from "@/components/store/MyCar";
-import BuyArrow from "./BuyArrow";
 import toast from "react-hot-toast";
 import { useCart } from "@/context/CartContext";
 import { resolveProductContentId, trackViewContent } from "@/lib/metaPixel";
@@ -18,8 +17,6 @@ import { altBelongsToProduct, imageBelongsToProduct } from "@/lib/productCardSha
 import { customerFacingAlt } from "@/lib/customerFacingAlt";
 import { useStoreSettings } from "@/context/StoreSettingsContext";
 import { WatermarkedImage } from "./WatermarkedImage";
-import { wholeText } from "@/lib/wholeText";
-import PhotoBox from "./pdp3d/PhotoBox";
 import { ProductSpecificsPanel } from "./ProductSpecificsPanel";
 import { SharedShopFacts } from "./SharedShopFacts";
 import { normalizeProductImageWatermark } from "@/lib/productImageWatermark";
@@ -54,6 +51,7 @@ import {
   writeJsonStorage,
 } from "@/lib/clientStorageKeys";
 import { getWishlistLocal, toggleWishlistItem } from "@/lib/wishlistClient";
+import { wholeText } from "@/lib/wholeText";
 
 // Below-the-fold PDP chunks — ssr:true keeps fitment/related/review shells in HTML.
 // Do not dynamic-import add-to-cart, variations, or pixel/tracking paths.
@@ -72,19 +70,11 @@ const VehicleCompatibilitySection = dynamic(
     })),
   { ssr: true }
 );
-const FitsCar = dynamic(() => import("./FitsCar"), { ssr: true });
 const RelatedProductsRail = dynamic(() => import("./RelatedProductsRail"), { ssr: true });
 const OnCarPreviewButton = dynamic(
   () =>
     import("@/components/store/OnCarPreview").then((m) => ({
       default: m.OnCarPreviewButton,
-    })),
-  { ssr: true }
-);
-const TryOnButton = dynamic(
-  () =>
-    import("@/components/store/OnCarPreview").then((m) => ({
-      default: m.TryOnButton,
     })),
   { ssr: true }
 );
@@ -308,7 +298,6 @@ export function ProductDetailMedico({
   const slug = params?.slug ? String(params.slug) : "";
 
   const [product, setProduct] = useState(initialProduct);
-  const [going, setGoing] = useState(false);
   const [loading, setLoading] = useState(!initialProduct);
   const [related, setRelated] = useState(
     Array.isArray(relatedProducts) && relatedProducts.length ? relatedProducts : []
@@ -632,6 +621,8 @@ export function ProductDetailMedico({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matchedComboImageKey, product?.slug]);
 
+  const selectedItem = galleryItems[selectedIndex] ?? galleryItems[0] ?? null;
+
   const simpleVariations = Array.isArray(product?.simpleVariations) ? product.simpleVariations : [];
   const variationCombinations = Array.isArray(product?.variationCombinations) ? product.variationCombinations : [];
   const enabledVariationAxes = simpleVariations.filter((v) => v.enabled && v.tags?.length > 0);
@@ -823,7 +814,7 @@ export function ProductDetailMedico({
     setMatchedCombo(combo || null);
   }, []);
 
-  function addToCart({ openCart = true, fly = true } = {}) {
+  function addToCart({ openCart = true } = {}) {
     if (!product) return false;
     if (!canAddToCart) {
       if (hasProductVariations && !allVariationsSelected) {
@@ -862,9 +853,7 @@ export function ProductDetailMedico({
       name: product.name,
       image:
         comboImage ||
-        (galleryItems[selectedIndex]?.type === "image"
-          ? galleryItems[selectedIndex].url
-          : images[0]?.url || ""),
+        (selectedItem?.type === "image" ? selectedItem.url : images[0]?.url || ""),
       unitPrice: finalUnitPrice,
       price: finalUnitPrice,
       quantity: qty,
@@ -905,7 +894,6 @@ export function ProductDetailMedico({
         Math.max(0, Number(product.advancePercentRequired) || 0)
       ),
       openCart,
-      fly,
     });
     ga4AddToCart(product, { quantity: qty, price: finalUnitPrice });
     return true;
@@ -915,14 +903,10 @@ export function ProductDetailMedico({
   }
 
   function handleBuyNow() {
-    if (!canAddToCart || going) return;
-    // No flight into the cart here: the shopper is already on the way to checkout.
-    const added = addToCart({ openCart: false, fly: false });
+    if (!canAddToCart) return;
+    const added = addToCart({ openCart: false });
     if (!added) return;
-    setGoing(true);
     router.push("/checkout");
-    // Slow internet: let them press again.
-    window.setTimeout(() => setGoing(false), 8000);
   }
 
   if (loading) {
@@ -1056,15 +1040,12 @@ export function ProductDetailMedico({
           style={{ alignItems: "flex-start" }}
         >
           <div className="product-images-col min-w-0 -mx-4 w-[calc(100%+2rem)] max-w-none md:mx-0 md:w-auto md:max-w-[560px]">
-            <PhotoBox
-              items={galleryItems}
-              index={selectedIndex}
-              onIndex={setSelectedIndex}
-              title={displayName || product?.name || ""}
-              watermark={productImageWatermark}
+            <div
+              data-pdp-gallery
               className="product-main-viewer aspect-square w-full max-h-none overflow-hidden rounded-none border-0 border-b border-[#E5E5E5] bg-[#F8F8F8] md:rounded-lg md:border md:border-[#E5E5E5]"
               style={{ width: "100%", minHeight: "min(100vw, 420px)" }}
-              empty={
+            >
+              {!selectedItem ? (
                 <div
                   className="flex h-full min-h-[220px] flex-col items-center justify-center gap-2 px-6 text-center"
                   role="img"
@@ -1075,15 +1056,10 @@ export function ProductDetailMedico({
                     No photo on file for this item yet. Other products below are not this part.
                   </span>
                 </div>
-              }
-              render={(item, i, isCurrent) =>
-                !isCurrent && item.type !== "image" ? (
-                  // Only the side facing the shopper holds a live player.
-                  <WatermarkedImage src={item.thumbnail} alt="" width={480} responsive={false} imgStyle={{ width: "100%", height: "100%", objectFit: "contain", background: "#000" }} />
-                ) : item.type === "youtube" && item.youTubeId ? (
+              ) : selectedItem.type === "youtube" && selectedItem.youTubeId ? (
                 <div className="relative h-full w-full overflow-hidden rounded bg-black">
                   <iframe
-                    src={`https://www.youtube.com/embed/${item.youTubeId}?rel=0`}
+                    src={`https://www.youtube.com/embed/${selectedItem.youTubeId}?rel=0`}
                     title={`${product?.name || "Product"} video`}
                     loading="lazy"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -1091,12 +1067,12 @@ export function ProductDetailMedico({
                     className="absolute inset-0 h-full w-full"
                   />
                 </div>
-              ) : item.type === "uploaded" ? (
+              ) : selectedItem.type === "uploaded" ? (
                 <video
-                  key={item.url}
+                  key={selectedItem.url}
                   controls
                   preload="metadata"
-                  poster={item.thumbnail || ""}
+                  poster={selectedItem.thumbnail || ""}
                   style={{
                     width: "100%",
                     height: "100%",
@@ -1104,14 +1080,14 @@ export function ProductDetailMedico({
                     background: "#000",
                   }}
                 >
-                  <source src={item.url} type="video/webm" />
-                  {item.originalUrl ? <source src={item.originalUrl} type="video/mp4" /> : null}
+                  <source src={selectedItem.url} type="video/webm" />
+                  {selectedItem.originalUrl ? <source src={selectedItem.originalUrl} type="video/mp4" /> : null}
                   Your browser does not support video playback.
                 </video>
-              ) : item.type === "video" ? (
+              ) : selectedItem.type === "video" ? (
                 <video
-                  key={item.url}
-                  src={item.url}
+                  key={selectedItem.url}
+                  src={selectedItem.url}
                   controls
                   preload="metadata"
                   style={{
@@ -1123,8 +1099,8 @@ export function ProductDetailMedico({
                 />
               ) : (
                 <WatermarkedImage
-                  src={item.url}
-                  alt={item.altText || product.name}
+                  src={selectedItem.url}
+                  alt={selectedItem.altText || product.name}
                   watermark={productImageWatermark}
                   className="h-full w-full"
                   // src=-800 fallback; srcset 800/1200 for retina/desktop sharpness.
@@ -1135,13 +1111,13 @@ export function ProductDetailMedico({
                   width={800}
                   crop="limit"
                   widths={[800, 1200]}
-                  srcSet={item.srcSet || undefined}
+                  srcSet={selectedItem.srcSet || undefined}
                   responsive
                   sizes="(max-width: 767px) 300px, 560px"
                   allowMasterFallback
-                  loading={i === 0 ? "eager" : "lazy"}
-                  fetchPriority={i === 0 ? "high" : "low"}
-                  decoding={i === 0 ? "sync" : "async"}
+                  loading={selectedIndex === 0 ? "eager" : "lazy"}
+                  fetchPriority={selectedIndex === 0 ? "high" : "low"}
+                  decoding={selectedIndex === 0 ? "sync" : "async"}
                   imgStyle={{
                     width: "100%",
                     height: "100%",
@@ -1151,9 +1127,8 @@ export function ProductDetailMedico({
                     background: "#FFFFFF",
                   }}
                 />
-                )
-              }
-            />
+              )}
+            </div>
             <div className="product-thumbs-rail px-4 md:px-0">
               {galleryItems.map((item, index) => (
                 <button
@@ -1596,7 +1571,6 @@ export function ProductDetailMedico({
               onClick={handleBuyNow}
               disabled={btnDisabled}
               className="pdp-buy-btn"
-              data-busy={going || undefined}
               style={{
                 width: "100%",
                 height: 52,
@@ -1620,8 +1594,7 @@ export function ProductDetailMedico({
                 if (canAddToCart) e.currentTarget.style.background = "#C41E1E";
               }}
             >
-              {going ? "Opening checkout" : "Buy now"}
-              <BuyArrow />
+              Buy now
             </button>
 
             </div>
@@ -1642,7 +1615,6 @@ export function ProductDetailMedico({
 
             <div className="pdp-car-tools flex flex-col gap-2 sm:flex-row sm:items-stretch">
               <OnCarPreviewButton previews={product?.onCarPreviews} productName={product?.name || ""} />
-              <TryOnButton product={product} carSlug={(carLinks || []).find((c) => c?.slug)?.slug || ""} />
             </div>
 
             {/* Upsells after the buy buttons so buyers reach Add to cart without scrolling past them. */}
@@ -1817,8 +1789,6 @@ export function ProductDetailMedico({
                   ))}
               </div>
             )}
-
-            <FitsCar product={product} carLinks={carLinks || []} />
 
             <div className="mt-6">
               <ProductSpecificsPanel product={product} carLinks={carLinks || []} />

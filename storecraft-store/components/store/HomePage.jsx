@@ -4,7 +4,6 @@ import StatsBar from "@/components/home/StatsBar";
 import HomeFounderSection from "@/components/home/HomeFounderSection";
 import GoogleReviewsNote from "@/components/home/GoogleReviewsNote";
 import { DEFAULT_HOMEPAGE_SETTINGS } from "@/lib/defaultHomepageSettings";
-import TryOnBand from "@/components/home/TryOnBand";
 
 /**
  * Homepage shell is a Server Component so StatsBar / BrandHero /
@@ -73,7 +72,6 @@ export function HomePage({
   homepageSettings: homepageSettingsProp = null,
   brandStory: brandStoryProp = null,
   prepaidPercent = null,
-  heroProducts = {},
 }) {
   const homepageSettings = mergeHomepageSettings(homepageSettingsProp);
   const brandStory = brandStoryProp || null;
@@ -89,7 +87,7 @@ export function HomePage({
     <div className="home-flow" style={{ background: "var(--color-background)" }}>
       {sectionEnabled("hero") ? (
         <div className="home-flow__hero">
-          <BrandHero prepaidPercent={prepaidPercent} heroProducts={heroProducts} activeProductCount={activeProductCount} />
+          <BrandHero prepaidPercent={prepaidPercent} />
         </div>
       ) : null}
       <StatsBar
@@ -105,7 +103,6 @@ export function HomePage({
         </div>
       ) : null}
       <ShopByVehicle initialCatalog={initialCarCatalog} />
-      <TryOnBand />
       {sectionEnabled("categories") && homepageSettings.sections?.showCategories !== false ? (
         <CategoryGrid
           title={homepageSettings.categories?.title || homepageSettings.sectionTitles?.categories}

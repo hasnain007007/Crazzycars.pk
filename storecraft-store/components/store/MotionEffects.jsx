@@ -1,23 +1,21 @@
 "use client";
 
 import { useEffect } from "react";
-import { setupCartFlight, setupPress } from "./buttonMotion";
 
 /**
  * Site-wide, cheap motion layer (no library, no layout shift):
  *  - Scroll reveal: product cards and section headings that start BELOW the fold fade/rise
  *    in once. Anything already on screen is never hidden (no LCP/CLS cost, no flash), and
  *    content stays in the HTML for Google.
- *  - 3D tilt: on desktop mouse only, cards tilt toward the cursor and the photo lifts off the card
- *    (globals.css "DEPTH"). Rows that turn as you swipe are pure CSS, also in that section.
- *  - Buttons: press, ripple, selected pop, and the flight into the cart (buttonMotion.js).
+ *  - 3D tilt: on desktop mouse only, product cards tilt toward the cursor with a soft glare.
+ *  - Cart pop: the cart icon bounces when something is added (existing cart-item-added event).
  * All of it is skipped under prefers-reduced-motion. On slow data / low-end phones
  * (html[data-lite], set by lib/navLoaderScript) reveal + tilt are skipped too: the CPU and
- * battery go to loading the page, not decoration. The buttons stay (they are feedback).
- * Empty-art animations live in CSS (EmptyArt); the banner shows real product photos (components/home/BrandShowcase.jsx).
+ * battery go to loading the page, not decoration. The cart pop stays (it is feedback).
+ * Car-stage / empty-art animations live in CSS (CarStageScene, EmptyArt) — not here.
  */
 const REVEAL = ".product-card,[data-product-card],main h2,[data-reveal],.ccs-page__chip";
-const TILT = ".product-card,[data-product-card],.cat-showcase__promo";
+const TILT = ".product-card,[data-product-card]";
 
 function setupReveal() {
   if (typeof IntersectionObserver === "undefined") return () => {};
@@ -84,8 +82,8 @@ function setupTilt() {
     const r = card.getBoundingClientRect();
     const x = (last.clientX - r.left) / r.width;
     const y = (last.clientY - r.top) / r.height;
-    card.style.setProperty("--cc-rx", `${((0.5 - y) * 12).toFixed(2)}deg`);
-    card.style.setProperty("--cc-ry", `${((x - 0.5) * 15).toFixed(2)}deg`);
+    card.style.setProperty("--cc-rx", `${((0.5 - y) * 7).toFixed(2)}deg`);
+    card.style.setProperty("--cc-ry", `${((x - 0.5) * 9).toFixed(2)}deg`);
     card.style.setProperty("--cc-gx", `${(x * 100).toFixed(1)}%`);
     card.style.setProperty("--cc-gy", `${(y * 100).toFixed(1)}%`);
   };
@@ -120,13 +118,26 @@ function setupTilt() {
   };
 }
 
+function setupCartPop() {
+  const onAdd = () => {
+    for (const btn of document.querySelectorAll('[aria-label="Cart"]')) {
+      btn.classList.remove("cc-cart-pop");
+      // Force reflow so the animation restarts on every add.
+      void btn.offsetWidth;
+      btn.classList.add("cc-cart-pop");
+    }
+  };
+  window.addEventListener("cart-item-added", onAdd);
+  return () => window.removeEventListener("cart-item-added", onAdd);
+}
+
 export default function MotionEffects() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
     let cleanups = [];
     const boot = () => {
       const lite = document.documentElement.getAttribute("data-lite") === "1";
-      cleanups = lite ? [setupPress(), setupCartFlight()] : [setupReveal(), setupTilt(), setupPress(), setupCartFlight()];
+      cleanups = lite ? [setupCartPop()] : [setupReveal(), setupTilt(), setupCartPop()];
     };
     const idle = window.requestIdleCallback || ((fn) => window.setTimeout(fn, 200));
     const id = idle(boot, { timeout: 1500 });
