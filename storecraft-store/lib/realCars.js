@@ -1,9 +1,12 @@
 /**
- * Real photographs of the cars people drive in Pakistan (public/real-cars). No computer-made cars.
- * <slug>.webp      the car on plain light grey, 640 x 640: shop by car, car lists, share data
- * cut/<slug>.webp  the car alone, see-through background, 960 px wide: banners and product pages
- * small/           the same at 360 px, for the shop by car row
- * banner/          the homepage banner cars, 1500 and 820 px wide, plus a thumbnail
+ * Real photographs of the cars people drive in Pakistan (public/real-cars/s1). No computer-made cars.
+ * Every car is repainted silver so the site looks like one showroom (the owner's choice, Dec 2026);
+ * a few dark cars that could not be repainted cleanly keep their own colour.
+ * s1/<slug>.webp      the car in a light showroom with a floor reflection, 640 x 640: shop by car, car lists
+ * s1/cut/<slug>.webp  the car alone, see-through background, 960 px wide: banners and product pages
+ * s1/small/           the same at 360 px, for the shop by car row
+ * The older, unpainted files under public/real-cars (and its cut/, small/, banner/) are no longer used:
+ * they stay a little while for pages cached before the switch and old /vehicle-photos links.
  * Every photo has a free licence; who took it is in lib/realCarCredits.js (shown on /photo-credits).
  */
 
@@ -89,22 +92,6 @@ export const REAL_CAR_REAR_HEIGHT = {
 };
 
 /**
- * Homepage banner cars, most common first.
- * face: which way the car points in its photo (l/r); it always drives in nose first.
- * h: height of the 1500 px wide picture. by: photo credit under the car.
- */
-export const BANNER_CARS = [
-  {"id": "civic-x", "name": "Civic X", "full": "Honda Civic X", "word": "CIVIC X", "slug": "honda-civic-x-2016-2021", "face": "l", "h": 822, "by": "Tokumeigakarinoaoshima", "licence": "CC BY-SA 4.0"},
-  {"id": "corolla", "name": "Corolla", "full": "Toyota Corolla", "word": "COROLLA", "slug": "toyota-corolla-e170-2014-2026", "face": "r", "h": 845, "by": "Celica21gtfour", "licence": "CC BY-SA 4.0"},
-  {"id": "city", "name": "City", "full": "Honda City", "word": "CITY", "slug": "honda-city-2021-present", "face": "l", "h": 839, "by": "オーバードライブ83", "licence": "CC BY-SA 4.0"},
-  {"id": "alto", "name": "Alto", "full": "Suzuki Alto", "word": "ALTO", "slug": "suzuki-alto-2020-present", "face": "r", "h": 910, "by": "Mr.choppers", "licence": "CC BY-SA 3.0"},
-  {"id": "cultus", "name": "Cultus", "full": "Suzuki Cultus", "word": "CULTUS", "slug": "suzuki-cultus-2017-present", "face": "r", "h": 907, "by": "M 93", "licence": "CC BY-SA 3.0"},
-  {"id": "swift", "name": "Swift", "full": "Suzuki Swift", "word": "SWIFT", "slug": "suzuki-swift-2018-2024", "face": "l", "h": 950, "by": "Jakub 'flyz1' Maciejewski", "licence": "CC BY-SA 3.0"},
-  {"id": "sportage", "name": "Sportage", "full": "Kia Sportage", "word": "SPORTAGE", "slug": "kia-sportage-2019-2024", "face": "r", "h": 885, "by": "EurovisionNim", "licence": "CC BY-SA 4.0"},
-  {"id": "fortuner", "name": "Fortuner", "full": "Toyota Fortuner", "word": "FORTUNER", "slug": "toyota-fortuner-2020-present", "face": "r", "h": 959, "by": "Ethan Llamas", "licence": "CC BY-SA 4.0"},
-];
-
-/**
  * Category banner: which real car stands in it. rear: the photo from behind.
  * Only parts on the outside of the car; every other category shows its own product photo.
  */
@@ -127,12 +114,15 @@ export const CATEGORY_CARS = {
   "door-guards": { slug: "suzuki-alto-2020-present" },
 };
 
+/** New folder name = new file names: /real-cars is cached for 30 days. */
+const DIR = "/real-cars/s1";
+
 const clean = (slug) => String(slug || "").trim().toLowerCase();
 
 /** Square photo of this exact car, or "" when we have no real one. */
 export function realCarPhoto(slug) {
   const s = clean(slug);
-  return Object.hasOwn(REAL_CAR_CUT_HEIGHT, s) ? `/real-cars/${s}.webp` : "";
+  return Object.hasOwn(REAL_CAR_CUT_HEIGHT, s) ? `${DIR}/${s}.webp` : "";
 }
 
 /** The car on its own (see-through background), or null. */
@@ -141,9 +131,5 @@ export function realCarCutout(slug, rear = false) {
   const list = rear ? REAL_CAR_REAR_HEIGHT : REAL_CAR_CUT_HEIGHT;
   if (!Object.hasOwn(list, s)) return null;
   // small (360 px) is for the turntables; there is none for photos from behind.
-  return { src: `/real-cars/cut/${s}${rear ? "-rear" : ""}.webp`, small: rear ? "" : `/real-cars/small/${s}.webp`, width: 960, height: list[s] };
+  return { src: `${DIR}/cut/${s}${rear ? "-rear" : ""}.webp`, small: rear ? "" : `${DIR}/small/${s}.webp`, width: 960, height: list[s] };
 }
-
-/** Banner picture sizes. The preload in app/page.jsx uses the same, so phones load the car only once. */
-export const BANNER_SIZES = "(min-width: 1024px) 750px, 92vw";
-export const bannerSrcSet = (car) => `/real-cars/banner/${car.id}-820.webp 820w, /real-cars/banner/${car.id}-1500.webp 1500w`;

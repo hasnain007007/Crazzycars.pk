@@ -14,7 +14,7 @@ import { setupCartFlight, setupPress } from "./buttonMotion";
  * All of it is skipped under prefers-reduced-motion. On slow data / low-end phones
  * (html[data-lite], set by lib/navLoaderScript) reveal + tilt are skipped too: the CPU and
  * battery go to loading the page, not decoration. The buttons stay (they are feedback).
- * Empty-art animations live in CSS (EmptyArt); the banner cars are real photos (components/home/HeroCars.jsx).
+ * Empty-art animations live in CSS (EmptyArt); the banner cars are real photos (components/home/BrandStage.jsx).
  */
 const REVEAL = ".product-card,[data-product-card],main h2,[data-reveal],.ccs-page__chip";
 const TILT = ".product-card,[data-product-card],.cat-showcase__promo";

@@ -173,7 +173,7 @@ const STATIC_HUB_FALLBACKS = Object.freeze({
       yearFrom: 2010,
       yearTo: 2021,
       slug: "suzuki-swift-2010-2021",
-      image: "/real-cars/suzuki-swift-2010-2021.webp",
+      image: "/real-cars/s1/suzuki-swift-2010-2021.webp",
     },
   },
   "honda-fit-gp5-2013-2017": {
@@ -184,7 +184,7 @@ const STATIC_HUB_FALLBACKS = Object.freeze({
       yearFrom: 2013,
       yearTo: 2017,
       slug: "honda-fit-gp5-2013-2017",
-      image: "/real-cars/honda-fit-gp5-2013-2017.webp",
+      image: "/real-cars/s1/honda-fit-gp5-2013-2017.webp",
     },
   },
 });

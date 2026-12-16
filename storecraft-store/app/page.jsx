@@ -1,4 +1,5 @@
-import { BANNER_CARS, BANNER_SIZES, bannerSrcSet } from "@/lib/realCars";
+import { HERO_CAR_SIZES, HERO_SLIDES } from "@/lib/heroSlides";
+import { realCarCutout } from "@/lib/realCars";
 import { HomePage } from "@/components/store/HomePage";
 import { getPublicStoreSettings } from "@/lib/serverSettings";
 import { fetchHotDealsServer } from "@/lib/serverHotDeals";
@@ -35,6 +36,12 @@ export const metadata = buildPageMetadata({
   path: "/",
   absoluteTitle: true,
 });
+
+/** The first banner car is the biggest picture above the fold: fetch it first. Same srcset as BrandStage. */
+function heroCarSrcSet(slide) {
+  const cut = realCarCutout(slide.car.slug, slide.car.rear);
+  return cut?.small ? `${cut.small} 360w, ${cut.src} 960w` : `${cut?.src} 960w`;
+}
 
 export default async function Page() {
   const shopify = isShopifyEnabled();
@@ -121,7 +128,7 @@ export default async function Page() {
   return (
     <>
       {/* Home-only LCP preloads — must not appear on PDP/category (layout used to leak these). */}
-      <link rel="preload" as="image" imageSrcSet={bannerSrcSet(BANNER_CARS[0])} imageSizes={BANNER_SIZES} fetchPriority="high" />
+      <link rel="preload" as="image" imageSrcSet={heroCarSrcSet(HERO_SLIDES[0])} imageSizes={HERO_CAR_SIZES} fetchPriority="high" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(websiteLd) }}

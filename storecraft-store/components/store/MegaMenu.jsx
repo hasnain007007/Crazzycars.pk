@@ -15,6 +15,22 @@ function catImage(node) {
 }
 
 /**
+ * Category pictures are uploaded full size (some PNGs are 2 MB), so the menu stayed empty while
+ * they loaded. The media pipeline keeps -400 / -800 .webp copies next to every category upload:
+ * use those, and fall back to the original if a copy is missing.
+ */
+function sizedCatImage(src, size) {
+  const m = /^(\/media\/categories\/.+?)\.(png|jpe?g|webp)$/i.exec(String(src || ""));
+  if (!m || /-(400|800|1200|sm|full)$/i.test(m[1])) return src;
+  return `${m[1]}-${size}.webp`;
+}
+
+function showOriginalOnError(e, src) {
+  const img = e.currentTarget;
+  if (src && img.getAttribute("src") !== src) img.src = src;
+}
+
+/**
  * AutoJin-style mega-menu:
  *  left  — parent categories + chevrons
  *  center — compact 2-col subcategory rows (label + small thumb)
@@ -187,7 +203,8 @@ export default function MegaMenu({ isOpen, onClose, initialCategories = null }) 
                           {img ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
-                              src={img}
+                              src={sizedCatImage(img, 400)}
+                              onError={(e) => showOriginalOnError(e, img)}
                               alt={sub.name || "Category"}
                               width={64}
                               height={64}
@@ -226,7 +243,8 @@ export default function MegaMenu({ isOpen, onClose, initialCategories = null }) 
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 key={focusImage}
-                src={focusImage}
+                src={sizedCatImage(focusImage, 800)}
+                onError={(e) => showOriginalOnError(e, focusImage)}
                 alt={focusLabel}
                 className="h-full w-full object-cover"
                 loading="eager"

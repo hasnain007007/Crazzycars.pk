@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { BANNER_CARS, CATEGORY_CARS, REAL_CAR_CUT_HEIGHT, REAL_CAR_REAR_HEIGHT, realCarCutout, realCarPhoto } from "../storecraft-store/lib/realCars.js";
+import { CATEGORY_CARS, REAL_CAR_CUT_HEIGHT, REAL_CAR_REAR_HEIGHT, realCarCutout, realCarPhoto } from "../storecraft-store/lib/realCars.js";
 import { REAL_CAR_CREDITS } from "../storecraft-store/lib/realCarCredits.js";
 import { carPlaceFor } from "../storecraft-store/lib/carPlace.js";
 import { CRITICAL_CSS } from "../storecraft-store/lib/criticalCss.js";
@@ -48,19 +48,20 @@ test("every car photo has its photographer and licence", () => {
     assert.doesNotMatch(c.licence, /NC|ND/);
     assert.match(c.page, /^https:\/\//);
   }
-  for (const f of ["components/home/HeroCars.jsx", "components/store/FitsCar.jsx", "components/store/CategoryHeroBanner.jsx", "components/store/StoreFooterMedico.jsx"])
+  for (const f of ["components/store/FitsCar.jsx", "components/store/CategoryHeroBanner.jsx", "components/store/StoreFooterMedico.jsx"])
     assert.match(read(f), /\/photo-credits/, f);
 });
 
-test("banner cars have light pictures and open a real car page", () => {
-  for (const c of BANNER_CARS) {
-    assert.ok(Object.hasOwn(REAL_CAR_CUT_HEIGHT, c.slug), c.id);
-    assert.deepEqual(webpSize(pub(`/real-cars/banner/${c.id}-1500.webp`)), [1500, c.h], c.id);
-    assert.ok(statSync(pub(`/real-cars/banner/${c.id}-820.webp`)).size < 110_000, `${c.id} is too heavy for phones`);
-    assert.ok(existsSync(pub(`/real-cars/banner/${c.id}-thumb.webp`)), c.id);
-    assert.match(c.face, /^[lr]$/);
-  }
+test("category banner cars have their pictures", () => {
   for (const [category, c] of Object.entries(CATEGORY_CARS)) assert.ok(realCarCutout(c.slug, c.rear), category);
+});
+
+test("car pictures are the silver ones, with new file names", () => {
+  for (const slug of Object.keys(REAL_CAR_CUT_HEIGHT)) {
+    assert.match(realCarPhoto(slug), /^\/real-cars\/s1\//, slug);
+    assert.match(realCarCutout(slug).src, /^\/real-cars\/s1\/cut\//, slug);
+  }
+  assert.match(read("app/photo-credits/page.jsx"), /repainted the car silver/);
 });
 
 test("no computer-made car comes back", () => {
@@ -90,5 +91,5 @@ test("product names tell where the part goes", () => {
 });
 
 test("the banner's space is reserved before the full styles arrive", () => {
-  assert.match(CRITICAL_CSS, /\.hc__stage\{/);
+  assert.match(CRITICAL_CSS, /\.pst\{[^}]*height:clamp\(/);
 });

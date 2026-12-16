@@ -30,8 +30,8 @@ export default function PhotoCreditsPage() {
       <h1 className="font-heading text-3xl font-bold text-[#111111] md:text-4xl">Car photo credits</h1>
       <p className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-[#374151]">
         The cars on our banners and car pages are real cars, photographed by the people below. They shared their photos
-        under free licences. We cut each car out of its background, covered the number plate and added a shadow on the
-        floor. Where the licence is “BY-SA”, our changed photo is shared under that same licence.
+        under free licences. We cut each car out of its background, covered the number plate, repainted the car silver so every
+        car on the site matches, and added a shadow on the floor. Where the licence is “BY-SA”, our changed photo is shared under that same licence.
       </p>
       <p className="mt-2 max-w-[65ch] text-[15px] leading-relaxed text-[#374151]">
         The photographers do not work for CrazzyCars.pk and have not checked our products.
