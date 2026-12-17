@@ -118,8 +118,9 @@ export function ProductListingRow({ product, mode = "list" }) {
       variantId: "",
       merchandiseId: "",
       source: product.source,
+      openCart: false,
+      notify: true,
     });
-    toast.success("Added to cart");
   }
 
   return (

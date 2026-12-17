@@ -57,6 +57,7 @@ export function setupSwipeClose() {
     const anim = el.animate([{ translate: from }, { translate: to }], { duration: go ? 160 : 220, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)", fill: "forwards" });
     anim.onfinish = () => {
       el.style.translate = "";
+      if (go) el.dataset.swiped = "1"; // it has left already: setupLeave must not show it again
       if (go) (el.querySelector(kind.close) || document.querySelector(kind.close))?.click();
       else anim.cancel();
     };

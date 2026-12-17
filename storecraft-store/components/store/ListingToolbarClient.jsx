@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useListingNav } from "@/components/store/useListingNav";
 import { ProductListingToolbar } from "@/components/store/ProductListingToolbar";
 import { DEFAULT_LISTING_PAGE_SIZE } from "@/lib/productListing";
 import { hrefFromUrlState } from "@/lib/listingQuery";
@@ -20,7 +20,7 @@ export function ListingToolbarClient({
   view = "grid",
   showTitle = true,
 }) {
-  const router = useRouter();
+  const go = useListingNav();
 
   function replace(patch, resetPage = false) {
     const next = { ...urlState, ...patch };
@@ -28,7 +28,7 @@ export function ListingToolbarClient({
     if (patch.view === "grid") delete next.view;
     if (Number(patch.per_page) === DEFAULT_LISTING_PAGE_SIZE) delete next.per_page;
     if (resetPage) delete next.page;
-    router.replace(hrefFromUrlState(pathname, next), { scroll: false });
+    go("replace", hrefFromUrlState(pathname, next));
   }
 
   return (

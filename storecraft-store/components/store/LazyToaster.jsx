@@ -19,5 +19,5 @@ export default function LazyToaster() {
   }, []);
 
   if (!Toaster) return null;
-  return <Toaster position="top-right" toastOptions={{ className: "text-sm" }} />;
+  return <Toaster position="top-right" containerStyle={{ top: 96 }} toastOptions={{ className: "text-sm" }} />;
 }

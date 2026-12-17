@@ -194,7 +194,9 @@ export function CartProvider({ children, shopifyEnabled = false }) {
     // The product flies into the cart icon (microMotion.js) and the drawer opens as it lands.
     // Only when the drawer is wanted: "Buy now" goes straight to checkout and must never wait.
     const flight = { image: row.image || "", wait: 0 };
-    if (openCart && typeof window !== "undefined") {
+    // From a product card (notify) the shopper stays on the page and sees AddedBar instead of the cart.
+    const notify = row.notify === true && typeof window !== "undefined";
+    if ((openCart || notify) && typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("cart-item-fly", { detail: flight }));
     }
     setItems((prev) => {
@@ -262,6 +264,10 @@ export function CartProvider({ children, shopifyEnabled = false }) {
       }
       return next;
     });
+    if (notify && !openCart) {
+      const detail = { name: row.name || "", image: row.image || "" };
+      window.setTimeout(() => window.dispatchEvent(new CustomEvent("cart-added-note", { detail })), flight.wait);
+    }
     if (openCart) {
       if (flight.wait > 0) window.setTimeout(() => setOpen(true), flight.wait);
       else setOpen(true);

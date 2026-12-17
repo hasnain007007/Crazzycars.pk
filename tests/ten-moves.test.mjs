@@ -21,8 +21,22 @@ test("all ten animation principles are in the shop", () => {
 });
 
 test("animation never holds up a sale", () => {
-  // Buy now adds without opening the drawer: no flight, no wait.
-  assert.match(cart, /if \(openCart && typeof window !== "undefined"\) \{\s*window\.dispatchEvent\(new CustomEvent\("cart-item-fly"/);
+  // Buy now adds without opening the drawer and without a message: no flight, no wait.
+  assert.match(cart, /const notify = row\.notify === true && typeof window !== "undefined";\s*if \(\(openCart \|\| notify\) && typeof window !== "undefined"\) \{\s*window\.dispatchEvent\(new CustomEvent\("cart-item-fly"/);
   assert.match(cart, /if \(flight\.wait > 0\) window\.setTimeout\(\(\) => setOpen\(true\), flight\.wait\);\s*else setOpen\(true\);/);
   assert.match(read("components/store/MotionEffects.jsx"), /prefers-reduced-motion: reduce\)"\)\.matches\) return undefined/);
+});
+
+test("a product card shows a message instead of the cart; Buy now shows neither", () => {
+  for (const f of ["components/store/ProductCard.jsx", "components/store/ProductListingRow.jsx", "components/home/HomeProductCard.jsx"]) {
+    assert.match(read(f), /openCart: false,\s*notify: true,/, f);
+  }
+  assert.doesNotMatch(read("components/store/ProductDetailMedico.jsx"), /notify: true/);
+});
+
+test("panels slide out after they close, and a swiped panel does not come back", () => {
+  const moves = read("components/store/microMotion.js");
+  for (const part of [".cart-panel", ".store-mobile-nav", ".filter-sheet", ".store-mobile-search-sheet"]) assert.ok(moves.includes(`"${part}": [[`), part);
+  assert.match(read("components/store/swipeClose.js"), /dataset\.swiped = "1"/);
+  assert.match(read("components/store/ShopFiltersClient.jsx"), /className="filter-sheet fixed/);
 });

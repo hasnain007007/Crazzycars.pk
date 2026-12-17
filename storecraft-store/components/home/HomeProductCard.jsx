@@ -57,6 +57,8 @@ export function HomeProductCard({ product }) {
       simpleVariations: product.simpleVariations || [],
       variationCombinations: product.variationCombinations || [],
       requiresVariant: Boolean(product.requiresOptions),
+      openCart: false,
+      notify: true,
     });
   }
 

@@ -9284,6 +9284,50 @@ html[data-lite="1"] .ccs__shadow {
   .store-mobile-nav__panel { animation: cc-menu 0.26s cubic-bezier(0.2, 0.8, 0.3, 1); }
 }
 @keyframes cc-sheet { from { translate: 0 100%; } }
+
+/* Panels on their way out (setupLeave in microMotion.js). Above every panel; nothing in it can be pressed. */
+.cc-leave { position: fixed; inset: 0; z-index: 90070; overflow: hidden; pointer-events: none; }
+.cc-leave, .cc-leave * { pointer-events: none !important; }
+[data-leaving], [data-leaving] * { animation: none !important; }
+
+/* Sort and filter: the old products step back while the new ones are fetched (useListingNav.js). */
+#server-product-listing { transition: opacity 0.2s ease-in-out; }
+html[data-listing="busy"] #server-product-listing { opacity: 0.4; pointer-events: none; }
+html[data-listing="busy"]::before { content: ""; position: fixed; left: 0; top: 0; z-index: 90080; width: 40%; height: 3px; border-radius: 0 3px 3px 0; background: #c41e1e; animation: cc-wait 1s ease-in-out infinite; }
+@keyframes cc-wait { from { translate: -100% 0; } to { translate: 250% 0; } }
+
+/* Added from a product card (AddedBar.jsx). */
+.added-bar { position: fixed; left: 12px; right: 12px; z-index: 9300; display: flex; align-items: center; gap: 12px; max-width: 420px; margin: 0 auto; padding: 8px 8px 8px 10px; border-radius: 14px; background: #111; color: #fff; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28); }
+.added-bar img { width: 48px; height: 48px; flex-shrink: 0; border-radius: 8px; background: #fff; object-fit: cover; }
+.added-bar p { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.35; }
+.added-bar b, .added-bar span { display: block; }
+.added-bar p b { color: #fff !important; font-weight: 700; } /* the site-wide rule makes bold text near-black */
+@media (max-width: 767px) { body:has(.added-bar) .store-whatsapp-fab { opacity: 0; pointer-events: none; } } /* it would peek out from behind */
+.added-bar span { color: #d1d5db; font-size: 13px; }
+.added-bar button { min-height: 44px; flex-shrink: 0; padding: 0 16px; border: 0; border-radius: 10px; background: #fff; color: #111; font-size: 14px; font-weight: 700; }
+
+.wish-heart path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.wish-heart .wish-heart__fill { fill: currentColor; stroke: none; transform: scale(0); transform-origin: 12px 13px; transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.wish-heart[data-on] .wish-heart__fill { transform: scale(1); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .added-bar { animation: cc-added 0.34s cubic-bezier(0.2, 1.2, 0.4, 1); }
+  /* clip-path, not translate: the results list is placed from the field's position, which must not move. */
+  .store-mobile-search-sheet__panel { animation: cc-unroll 0.24s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  .store-mobile-search-sheet__backdrop { animation: cc-fade 0.2s ease-in-out; }
+  .search-hits > li { animation: cc-hit 0.24s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+  .search-hits > li:nth-child(2) { animation-delay: 0.03s; }
+  .search-hits > li:nth-child(3) { animation-delay: 0.06s; }
+  .search-hits > li:nth-child(4) { animation-delay: 0.09s; }
+  .search-hits > li:nth-child(n + 5) { animation-delay: 0.12s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #server-product-listing, .wish-heart .wish-heart__fill { transition: none; }
+  html[data-listing="busy"]::before { width: 100%; animation: none; }
+}
+@keyframes cc-added { from { opacity: 0; translate: 0 28px; scale: 0.96; } }
+@keyframes cc-unroll { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -40px 0); } }
+@keyframes cc-hit { from { opacity: 0; translate: 0 8px; } }
 @keyframes cc-menu { from { translate: -100% 0; } }
 
 @media (max-width: 767px) {

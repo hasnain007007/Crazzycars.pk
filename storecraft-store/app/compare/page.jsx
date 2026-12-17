@@ -88,7 +88,6 @@ export default function ComparePage() {
       quantity: 1,
       variationLabel: "",
     });
-    toast.success("Added to cart");
   };
 
   if (!mounted) return null;

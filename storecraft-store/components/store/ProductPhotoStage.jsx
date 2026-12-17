@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { localMediaDerivative } from "@/lib/cloudinaryImage";
 
 const MOUSE_ZOOM = 2.2;
@@ -56,6 +56,49 @@ export function ProductPhotoStage({ items, index, onSelect, renderPhoto, childre
     const thumb = box.current?.parentElement?.parentElement?.querySelectorAll(".product-thumb-btn")[index];
     const rail = thumb?.parentElement;
     if (rail) rail.scrollTo({ left: thumb.offsetLeft - rail.clientWidth / 2 + 28, behavior: still() ? "auto" : "smooth" });
+  }, [index]);
+
+  // A tap on a small photo: keep a copy of the photo being left, so both can slide across together.
+  const left = useRef(null);
+  useEffect(() => {
+    const root = box.current?.parentElement?.parentElement;
+    const onClick = (e) => {
+      if (!e.target.closest?.(".product-thumb-btn") || still()) return;
+      const now = track.current?.querySelector(":scope > .pg__now");
+      left.current = now?.querySelector("img") && !now.querySelector("video,iframe") ? { ghost: now.cloneNode(true), index } : null;
+    };
+    root?.addEventListener("click", onClick, true);
+    return () => root?.removeEventListener("click", onClick, true);
+  }, [index]);
+  useLayoutEffect(() => {
+    const was = left.current;
+    left.current = null;
+    const el = track.current;
+    if (!was || was.index === index || !el) return undefined;
+    const { ghost } = was;
+    ghost.className = "pg__side pg__side--ghost";
+    box.current.append(ghost);
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      const dir = index > was.index ? 1 : -1;
+      const time = { duration: 260, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)" };
+      el.animate([{ translate: `${dir * 100}% 0` }, { translate: "0 0" }], time);
+      const bye = ghost.animate([{ translate: "0 0" }, { translate: `${-dir * 100}% 0` }], { ...time, fill: "forwards" });
+      bye.onfinish = () => ghost.remove();
+      window.setTimeout(() => ghost.remove(), 900);
+    };
+    // Start once the new photo is ready to be drawn; never make a slow phone wait long for it.
+    const img = el.querySelector(":scope > .pg__now img");
+    if (img?.decode) img.decode().then(go, go);
+    else go();
+    const timer = window.setTimeout(go, 450);
+    return () => {
+      window.clearTimeout(timer);
+      done = true;
+      ghost.remove();
+    };
   }, [index]);
 
   function slide(to, dx) {

@@ -73,7 +73,8 @@ export function setupPress() {
       [{ scale: "1 1" }, { scale: `${1 + 0.04 * k} ${1 - 0.1 * k}` }, { scale: `${1 - 0.02 * k} ${1 + 0.05 * k}` }, { scale: "1 1" }],
       { duration: 280, easing: "ease-out" }
     );
-    if (/wishlist/i.test(`${el.getAttribute("aria-label") || ""} ${el.textContent}`) && el.tagName === "BUTTON") heartBurst(el);
+    // aria-pressed is still the old value here: taking something off the wishlist is not celebrated.
+    if (/wishlist/i.test(`${el.getAttribute("aria-label") || ""} ${el.textContent}`) && el.tagName === "BUTTON" && el.getAttribute("aria-pressed") !== "true") heartBurst(el);
     requestAnimationFrame(() => requestAnimationFrame(() => el.isConnected && rollNumber(el)));
   };
   // Capture: buttons on product cards stop the click from reaching the page.
@@ -269,4 +270,81 @@ export function setupCartFlight({ lite = false } = {}) {
     layer?.remove();
     layer = null;
   };
+}
+
+/** Where each panel goes when it closes. [selector inside the removed part, its last frame] */
+const LEAVE = {
+  ".cart-overlay": [["", { opacity: 0 }]],
+  ".cart-panel": [["", { translate: "100% 0" }]],
+  ".store-mobile-nav": [[".store-mobile-nav__panel", { translate: "-100% 0" }], [".store-mobile-nav__backdrop", { opacity: 0 }]],
+  ".filter-sheet": [[".filter-sheet__panel", { translate: "0 100%" }], [".filter-sheet__shade", { opacity: 0 }]],
+  ".store-mobile-search-sheet": [[".store-mobile-search-sheet__panel", { translate: "0 -100%" }], [".store-mobile-search-sheet__backdrop", { opacity: 0 }]],
+  ".added-bar": [["", { opacity: 0, translate: "0 24px" }]],
+};
+const LEAVE_ANY = Object.keys(LEAVE).join(",");
+
+/**
+ * Panels slide out instead of vanishing. React removes a closed panel at once; before the next paint
+ * the removed part is put on a layer of its own, moved out and thrown away. So it works for the cross,
+ * the dark area, Escape and a tapped link alike, and the page is free to use straight away.
+ */
+export function setupLeave() {
+  const scrolled = new WeakMap(); // a removed element forgets how far it was scrolled
+  const onScroll = (e) => e.target instanceof Element && e.target.closest(LEAVE_ANY) && scrolled.set(e.target, e.target.scrollTop);
+  const out = (el) => {
+    const kind = Object.keys(LEAVE).find((k) => el.matches(k));
+    if (!kind || el.dataset.leaving || el.dataset.swiped) return; // swiped away: already gone
+    let box = document.querySelector(".cc-leave");
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "cc-leave";
+      box.setAttribute("aria-hidden", "true");
+      box.inert = true;
+      document.body.append(box);
+    }
+    el.dataset.leaving = "1";
+    box.append(el);
+    for (const part of [el, ...el.querySelectorAll("*")]) if (scrolled.get(part)) part.scrollTop = scrolled.get(part);
+    let left = LEAVE[kind].length;
+    for (const [inside, end] of LEAVE[kind]) {
+      const part = inside ? el.querySelector(inside) : el;
+      const gone = () => --left <= 0 && el.remove();
+      if (!part) gone();
+      else part.animate([{}, end], { duration: 220, easing: "cubic-bezier(0.4, 0, 0.7, 0.4)", fill: "forwards" }).onfinish = gone;
+    }
+    window.setTimeout(() => el.remove(), 600); // a hidden tab does not run animations
+  };
+  const mo = new MutationObserver((list) => {
+    for (const m of list) for (const n of m.removedNodes) if (n.nodeType === 1 && !n.isConnected && n.matches(LEAVE_ANY)) out(n);
+  });
+  mo.observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  return () => {
+    mo.disconnect();
+    document.removeEventListener("scroll", onScroll, { capture: true });
+    document.querySelector(".cc-leave")?.remove();
+  };
+}
+
+/** Product photos that arrive while the shopper is looking fade in. A photo is never hidden before it loads. */
+export function setupPhotoFade() {
+  const onLoad = (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || img.loading !== "lazy" || img.dataset.faded || !img.closest("main")) return;
+    img.dataset.faded = "1";
+    const r = img.getBoundingClientRect();
+    if (r.width >= 56 && inView(r)) img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: "ease-out" });
+  };
+  document.addEventListener("load", onLoad, true);
+  return () => document.removeEventListener("load", onLoad, true);
+}
+
+/** New products after a sort or filter: the ones on the screen settle in, one just after the other. */
+export function settleListing() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let i = 0;
+  for (const el of document.querySelectorAll("#server-product-listing .product-grid > *, #server-product-listing .pl-rows > *")) {
+    if (!inView(el.getBoundingClientRect())) continue;
+    el.animate([{ opacity: 0, translate: "0 14px" }, { opacity: 1, translate: "0 0" }], { duration: 260, delay: Math.min(i++, 7) * 30, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)", fill: "backwards" });
+  }
 }

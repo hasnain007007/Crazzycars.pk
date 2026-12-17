@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useListingNav } from "@/components/store/useListingNav";
 import { formatPrice } from "@/lib/currency";
 import { CAR_MAKES } from "@/lib/carCatalog";
 import { hrefFromUrlState } from "@/lib/listingQuery";
@@ -131,7 +131,7 @@ function activeFilterCount(urlState = {}) {
  * Does not call useSearchParams().
  */
 export function ShopFiltersClient({ pathname = "/shop", urlState = {}, highest = 0 }) {
-  const router = useRouter();
+  const go = useListingNav();
   const titleId = useId();
   const [open, setOpen] = useState(false);
   const active = activeFilterCount(urlState);
@@ -142,7 +142,7 @@ export function ShopFiltersClient({ pathname = "/shop", urlState = {}, highest =
       if (val == null || val === "" || val === false) delete next[key];
     });
     if (resetPage) delete next.page;
-    router.push(hrefFromUrlState(pathname, next), { scroll: false });
+    go("push", hrefFromUrlState(pathname, next));
   }
 
   useEffect(() => {
@@ -210,7 +210,7 @@ export function ShopFiltersClient({ pathname = "/shop", urlState = {}, highest =
       </aside>
 
       {open ? (
-        <div className="fixed inset-0 z-[9400] lg:hidden" role="presentation">
+        <div className="filter-sheet fixed inset-0 z-[9400] lg:hidden" role="presentation">
           <button
             type="button"
             className="filter-sheet__shade absolute inset-0 bg-black/45"

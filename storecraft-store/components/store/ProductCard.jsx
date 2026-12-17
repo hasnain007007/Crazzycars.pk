@@ -157,8 +157,9 @@ export function ProductCard({ product }) {
         100,
         Math.max(0, Number(product.advancePercentRequired) || 0)
       ),
+      openCart: false,
+      notify: true,
     });
-    toast.success("Added to cart");
   }
 
   return (

@@ -29,6 +29,7 @@ import { STORE_CONTACT } from "@/config/store-policy";
 import { CRITICAL_CSS } from "@/lib/criticalCss";
 import { NAV_LOADER_SCRIPT } from "@/lib/navLoaderScript";
 import MotionEffects from "@/components/store/MotionEffects";
+import AddedBar from "@/components/store/AddedBar";
 import "./globals.css";
 
 const MobileBottomNav = dynamic(() => import("@/components/store/MobileBottomNav"));
@@ -363,6 +364,7 @@ export default async function RootLayout({ children }) {
               <ClientOnlyWidgets />
             </Suspense>
             <MotionEffects />
+            <AddedBar />
             <Suspense fallback={null}>
               <MobileBottomNav />
             </Suspense>

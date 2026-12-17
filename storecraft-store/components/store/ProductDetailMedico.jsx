@@ -996,6 +996,7 @@ export function ProductDetailMedico({
     if (productId == null) return;
     const wid = String(productId);
     const existed = getWishlistLocal().some((item) => String(item.id) === wid);
+    setIsWishlisted(!existed); // the heart fills at once; the saved list below has the last word
     const next = await toggleWishlistItem({
       id: wid,
       productId: wid,
@@ -1005,7 +1006,7 @@ export function ProductDetailMedico({
       image: primaryImageUrl,
     });
     setIsWishlisted(next.some((item) => String(item.id) === wid));
-    toast.success(existed ? "Removed from wishlist" : "Added to wishlist! ♡");
+    if (existed) toast.success("Removed from wishlist"); // adding is shown by the heart itself
   }
 
   function toggleCompare() {
@@ -1948,6 +1949,7 @@ export function ProductDetailMedico({
               <button
                 type="button"
                 onClick={toggleWishlist}
+                aria-pressed={isWishlisted}
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -1963,7 +1965,11 @@ export function ProductDetailMedico({
                   color: isWishlisted ? "#D72323" : "#555555",
                 }}
               >
-                {isWishlisted ? "♥" : "♡"} Wishlist
+                <svg className="wish-heart" data-on={isWishlisted ? "" : undefined} viewBox="0 0 24 24" width="16" height="16" aria-hidden>
+                  <path d="M12 20.5S3.5 15.6 3.5 9.3A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.5 2.9c0 6.3-8.5 11.2-8.5 11.2z" />
+                  <path className="wish-heart__fill" d="M12 20.5S3.5 15.6 3.5 9.3A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.5 2.9c0 6.3-8.5 11.2-8.5 11.2z" />
+                </svg>{" "}
+                Wishlist
               </button>
 
               <button

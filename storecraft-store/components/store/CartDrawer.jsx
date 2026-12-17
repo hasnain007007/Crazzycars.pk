@@ -25,6 +25,7 @@ import { EmptyArt } from "@/components/store/EmptyArt";
 import { thumbImgProps } from "@/lib/thumbImg";
 import { CartReminderPrompt } from "@/components/store/CartReminderPrompt";
 import { CartSaveBar } from "@/components/store/CartSaveBar";
+import { RollingPrice } from "@/components/store/RollingPrice";
 import { computeAdvancePaymentDiscount } from "@/lib/freeDelivery";
 import { isBodyKitProduct } from "@/lib/codEligibility";
 import { offeredPrepaidMethod } from "@/lib/pakistaniPaymentMethods";
@@ -621,7 +622,7 @@ export function CartDrawer() {
               <div className="space-y-0.5 pb-1.5 text-sm">
                 <div className="flex justify-between">
                   <span className="text-zinc-600">Subtotal ({unitCount} {unitCount === 1 ? "item" : "items"})</span>
-                  <span className="price font-semibold text-zinc-900">{formatPrice(subtotal)}</span>
+                  <span className="price font-semibold text-zinc-900"><RollingPrice value={subtotal} /></span>
                 </div>
                 {promoDiscount > 0 ? (
                   <div className="flex justify-between">
@@ -639,7 +640,7 @@ export function CartDrawer() {
                 ) : null}
                 <div className="flex items-center justify-between">
                   <span className="text-base font-semibold">Total</span>
-                  <span className="price text-lg font-bold">{formatPrice(estimatedTotal)}</span>
+                  <span className="price text-lg font-bold"><RollingPrice value={estimatedTotal} /></span>
                 </div>
                 {prepaidSaving >= 1 ? <CartSaveBar amount={Math.round(prepaidSaving)} /> : null}
                 {estimatedShipping > 0 ? (

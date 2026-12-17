@@ -371,7 +371,7 @@ export function SearchSuggest({
               ) : null}
 
               {displayHits.length > 0 ? (
-                <ul className="py-1">
+                <ul className="search-hits py-1">
                   {displayHits.map((p, idx) => {
                     const img = productImage(p);
                     const active = idx === activeIndex;

@@ -62,13 +62,8 @@ export function RecommendedProductsQuickAdd({ products = [] }) {
       isBulky: rec.isBulky === true,
       advancePercentRequired: Math.min(100, Math.max(0, Number(rec.advancePercentRequired) || 0)),
       openCart: false,
+      notify: true,
     });
-
-    const nextSubtotal = Math.round((subtotal + unitPrice) * 100) / 100;
-    toast.success(
-      `Added ${rec.name}. Cart total ${formatPrice(nextSubtotal)} — checkout when you're ready.`,
-      { duration: 4500 }
-    );
   }
 
   return (
