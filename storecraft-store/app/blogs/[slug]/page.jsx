@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { after } from "next/server";
 import { notFound } from "next/navigation";
 import { dbConnect } from "@/lib/db";
+import { ownBlogPhoto } from "@/lib/blogCover";
 import BlogPost from "@/lib/models/BlogPost.model";
 import "@/lib/models/Product.model";
 import nextDynamic from "next/dynamic";
@@ -37,7 +38,11 @@ const BASE_URL = getSiteUrl();
 function withClientId(doc) {
   if (!doc || typeof doc !== "object") return doc;
   const id = doc.id || doc._id;
-  return { ...doc, id: id != null ? String(id) : undefined };
+  return {
+    ...doc,
+    id: id != null ? String(id) : undefined,
+    ...(doc.featuredImage ? { featuredImage: ownBlogPhoto(doc.featuredImage) } : {}),
+  };
 }
 
 /** Metadata-only read — must NOT increment views (metadata + page share one request). */
