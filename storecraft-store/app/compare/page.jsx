@@ -49,6 +49,8 @@ function collectSpecLabels(products) {
   return ordered;
 }
 
+const PAGE_MIN_HEIGHT = "max(60vh, 600px)";
+
 export default function ComparePage() {
   const { addItem } = useCart();
   const [items, setItems] = useState([]);
@@ -90,7 +92,8 @@ export default function ComparePage() {
     });
   };
 
-  if (!mounted) return null;
+  // The same height as the empty page, so the footer does not jump when the saved list is read.
+  if (!mounted) return <div aria-busy="true" style={{ minHeight: PAGE_MIN_HEIGHT }} />;
 
   const thBase = {
     borderBottom: "2px solid #E5E5E5",
@@ -128,7 +131,7 @@ export default function ComparePage() {
   };
 
   return (
-    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "32px 16px 64px", minHeight: "60vh" }}>
+    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "32px 16px 64px", minHeight: PAGE_MIN_HEIGHT }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: 16, marginBottom: 8 }}>
         <h1
           style={{

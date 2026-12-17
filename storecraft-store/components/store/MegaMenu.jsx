@@ -30,6 +30,11 @@ function showOriginalOnError(e, src) {
   if (src && img.getAttribute("src") !== src) img.src = src;
 }
 
+/** Open on the first category that has subcategories; one without them shows an almost empty box. */
+function firstToShow(list) {
+  return (list.find((c) => c?.children?.length) || list[0])?._id ?? null;
+}
+
 /**
  * AutoJin-style mega-menu:
  *  left  — parent categories + chevrons
@@ -41,9 +46,7 @@ export default function MegaMenu({ isOpen, onClose, initialCategories = null }) 
     Array.isArray(initialCategories) ? initialCategories : []
   );
   const [activeCategory, setActiveCategory] = useState(() =>
-    Array.isArray(initialCategories) && initialCategories[0]?._id
-      ? initialCategories[0]._id
-      : null
+    Array.isArray(initialCategories) ? firstToShow(initialCategories) : null
   );
   const [hoveredSubId, setHoveredSubId] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -54,7 +57,7 @@ export default function MegaMenu({ isOpen, onClose, initialCategories = null }) 
       setMenuCategories(initialCategories);
       setActiveCategory((prev) => {
         if (prev && initialCategories.some((c) => String(c._id) === String(prev))) return prev;
-        return initialCategories[0]._id;
+        return firstToShow(initialCategories);
       });
     }
   }, [initialCategories]);
@@ -64,7 +67,7 @@ export default function MegaMenu({ isOpen, onClose, initialCategories = null }) 
       setMenuCategories(initialCategories);
       setActiveCategory((prev) => {
         if (prev && initialCategories.some((c) => String(c._id) === String(prev))) return prev;
-        return initialCategories[0]._id;
+        return firstToShow(initialCategories);
       });
       return;
     }
@@ -77,7 +80,7 @@ export default function MegaMenu({ isOpen, onClose, initialCategories = null }) 
         if (cats.length > 0) {
           setActiveCategory((prev) => {
             if (prev && cats.some((c) => String(c._id) === String(prev))) return prev;
-            return cats[0]._id;
+            return firstToShow(cats);
           });
         } else {
           setActiveCategory(null);

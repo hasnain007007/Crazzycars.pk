@@ -93,10 +93,7 @@ export default async function CategoriesPage() {
       <CategoriesIndexChrome
         intro={
           serialized.length
-            ? `Browse ${serialized.length} live accessory families on CrazzyCars.pk — including ${serialized
-                .slice(0, 5)
-                .map((c) => c.name)
-                .join(", ")}. Each category shows in-stock products for Pakistani-market cars. Confirm make, model, and years on the product fitment table before ordering. Cash on Delivery is available on eligible items; bulky lines such as mats and spoilers use the higher delivery band at checkout.`
+            ? "Choose a category to see the parts and accessories we have. Please check on the product page that the part fits your car before you order. Most items come with Cash on Delivery and a booking advance. Bigger items, such as mats and spoilers, cost a little more to deliver."
             : ""
         }
       />

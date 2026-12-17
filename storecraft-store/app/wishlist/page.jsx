@@ -16,6 +16,8 @@ import {
   syncWishlistWithAccount,
 } from "@/lib/wishlistClient";
 
+const PAGE_MIN_HEIGHT = "max(60vh, 600px)";
+
 export default function WishlistPage() {
   const [items, setItems] = useState([]);
   const [mounted, setMounted] = useState(false);
@@ -34,7 +36,8 @@ export default function WishlistPage() {
     setItems(updated);
   };
 
-  if (!mounted) return null;
+  // The same height as the empty page, so the footer does not jump when the saved list is read.
+  if (!mounted) return <div aria-busy="true" style={{ minHeight: PAGE_MIN_HEIGHT }} />;
 
   return (
     <div
@@ -42,7 +45,7 @@ export default function WishlistPage() {
         maxWidth: 1200,
         margin: "0 auto",
         padding: "40px 24px",
-        minHeight: "60vh",
+        minHeight: PAGE_MIN_HEIGHT,
       }}
     >
       <h1

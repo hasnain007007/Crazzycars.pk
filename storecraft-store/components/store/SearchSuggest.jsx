@@ -1,5 +1,6 @@
 "use client";
 
+import { thumbImgProps } from "@/lib/thumbImg";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -389,7 +390,7 @@ export function SearchSuggest({
                           <span className="search-suggest-thumb flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#F3F4F6]">
                             {img ? (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={img} alt="" className="h-full w-full object-cover" loading="lazy" />
+                              <img {...thumbImgProps(img)} alt="" className="h-full w-full object-cover" loading="lazy" />
                             ) : (
                               <span className="text-xs text-[#9CA3AF]">—</span>
                             )}

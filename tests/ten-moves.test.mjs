@@ -50,3 +50,9 @@ test("the + on listing cards never skips a colour or size choice", () => {
   }
   assert.match(read("lib/vehiclePageData.js"), /requiresOptions: productRequiresOptions\(p\)/);
 });
+
+test("desktop: Escape closes the cart, the menu opens on a full category, search loads small photos", () => {
+  assert.match(read("components/store/CartDrawer.jsx"), /e\.key === "Escape" && setOpen\(false\)/);
+  assert.match(read("components/store/MegaMenu.jsx"), /list\.find\(\(c\) => c\?\.children\?\.length\)/);
+  assert.match(read("components/store/SearchSuggest.jsx"), /<img \{\.\.\.thumbImgProps\(img\)\}/);
+});
