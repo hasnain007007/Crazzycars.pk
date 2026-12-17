@@ -56,3 +56,10 @@ test("desktop: Escape closes the cart, the menu opens on a full category, search
   assert.match(read("components/store/MegaMenu.jsx"), /list\.find\(\(c\) => c\?\.children\?\.length\)/);
   assert.match(read("components/store/SearchSuggest.jsx"), /<img \{\.\.\.thumbImgProps\(img\)\}/);
 });
+
+test("a category without a picture shows our own product photo; an admin picture always wins", async () => {
+  const { categoryPicture } = await import("../storecraft-store/lib/categoryPicture.js");
+  assert.match(categoryPicture("door-handle-covers", { url: "" }).url, /^\/media\/products\//);
+  assert.equal(categoryPicture("door-handle-covers", "/media/categories/new.webp"), "/media/categories/new.webp");
+  assert.equal(categoryPicture("exterior", null), null);
+});

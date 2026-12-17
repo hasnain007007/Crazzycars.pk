@@ -2,6 +2,7 @@
  * Shared MongoDB reads for storefront category pages and API routes.
  * Single dbConnect per call site — callers await dbConnect() first or use helpers below.
  */
+import { categoryPicture } from "@/lib/categoryPicture";
 import { PRODUCT_CHOICE_SELECT } from "@/lib/productChoiceSelect";
 import Category from "@/lib/models/Category.model";
 import Product from "@/lib/models/Product.model";
@@ -154,11 +155,12 @@ export function buildCategoryTree(categories) {
 
 /** Slim tree payload for mega-menu / GET /api/categories/tree */
 export function serializeCategoryTreeNode(node) {
+  const picture = categoryPicture(node.slug, node.image);
   return {
     _id: node._id,
     name: node.name,
     slug: node.slug,
-    image: typeof node.image === "string" ? node.image : node.image?.url || "",
+    image: typeof picture === "string" ? picture : picture?.url || "",
     icon: node.icon || node.homepageIcon || "",
     sortOrder: node.sortOrder || 0,
     isFeatured: Boolean(node.isFeatured || node.featured),
@@ -330,9 +332,9 @@ export async function loadStoreCategoryDetail(slugStr, opts = {}) {
     getActiveDescendantCategoryIds(catId),
     getCategoryIdsWithProducts(),
   ]);
-  const liveSubcategories = (subcategories || []).filter((s) =>
-    withProducts.has(String(s._id))
-  );
+  const liveSubcategories = (subcategories || [])
+    .filter((s) => withProducts.has(String(s._id)))
+    .map((s) => ({ ...s, image: categoryPicture(s.slug, s.image) }));
 
   const allCategoryIds = [catId, ...descendantIds];
   const categoryQuery = {

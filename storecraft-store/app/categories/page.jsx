@@ -1,3 +1,4 @@
+import { categoryPicture } from "@/lib/categoryPicture";
 import { Suspense } from "react";
 import { CategoriesPageClient } from "@/components/store/CategoriesPageClient";
 import { CategoriesIndexChrome } from "@/components/store/CategoriesIndexChrome";
@@ -32,7 +33,7 @@ export default async function CategoriesPage() {
       level: Number(c.level || 0),
       href: categoryHref(c.slug),
       productCount: Number(c.productCount || 0),
-      image: c.image || null,
+      image: categoryPicture(c.slug, c.image) || null,
       children: Array.isArray(c.children)
         ? c.children
             .filter((ch) => Number(ch.productCount || 0) > 0)
@@ -42,7 +43,7 @@ export default async function CategoriesPage() {
               slug: ch.slug,
               href: categoryHref(ch.slug),
               productCount: Number(ch.productCount || 0),
-              image: ch.image || null,
+              image: categoryPicture(ch.slug, ch.image) || null,
             }))
         : [],
       homepageOrder: Number(c.homepageOrder || i),

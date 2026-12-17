@@ -20,7 +20,7 @@ function catImage(node) {
  * use those, and fall back to the original if a copy is missing.
  */
 function sizedCatImage(src, size) {
-  const m = /^(\/media\/categories\/.+?)\.(png|jpe?g|webp)$/i.exec(String(src || ""));
+  const m = /^(\/media\/(?:categories|products)\/.+?)\.(png|jpe?g|webp)$/i.exec(String(src || ""));
   if (!m || /-(400|800|1200|sm|full)$/i.test(m[1])) return src;
   return `${m[1]}-${size}.webp`;
 }
