@@ -40,3 +40,13 @@ test("panels slide out after they close, and a swiped panel does not come back",
   assert.match(read("components/store/swipeClose.js"), /dataset\.swiped = "1"/);
   assert.match(read("components/store/ShopFiltersClient.jsx"), /className="filter-sheet fixed/);
 });
+
+test("the + on listing cards never skips a colour or size choice", () => {
+  const add = read("components/store/CardQuickAdd.jsx");
+  assert.match(add, /if \(needsOptions\) \{\s*return \(\s*<Link/);
+  assert.match(add, /openCart: false, notify: true/);
+  for (const f of ["lib/serverProductFetch.js", "lib/storeCategoryData.js", "lib/vehiclePageData.js", "lib/serverHotDeals.js", "lib/serverSaleProducts.js", "app/[slug]/page.jsx", "app/api/products/deals/route.js"]) {
+    assert.match(read(f), /\$\{PRODUCT_CHOICE_SELECT\}/, f);
+  }
+  assert.match(read("lib/vehiclePageData.js"), /requiresOptions: productRequiresOptions\(p\)/);
+});

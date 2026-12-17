@@ -299,6 +299,10 @@ export function sanitizeAnnouncementItems(items, opts = {}) {
         enabled: item.enabled !== false,
       };
     }
+    // Every COD order needs a booking advance first, so "pay when it arrives" is not true on its own.
+    if (/pay (when|once|after) (it|they|you)|no advance/i.test(text)) {
+      return { ...item, text: "Cash on Delivery with a booking advance" };
+    }
     if (
       looksLikeFreeDeliveryCopy(text) ||
       looksLikeFeeOnlyAnnouncement(text) ||

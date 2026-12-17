@@ -314,7 +314,6 @@ export function StoreHeader({ initialCategoryTree = null }) {
   const { customer } = useCustomer();
   const ctxSettings = useStoreSettings();
   const wishCount = useWishlistCount();
-  const [cartToast, setCartToast] = useState(null);
   const [q, setQ] = useState(() => searchParams?.get("q") || "");
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -490,21 +489,6 @@ export function StoreHeader({ initialCategoryTree = null }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [megaOpen]);
 
-  useEffect(() => {
-    const onAdded = (e) => {
-      // When the product flies into the cart the button already says "Added": keep the icon visible.
-      if (!e?.detail?.flying) setCartToast({ message: "Added to cart", id: Date.now() });
-    };
-    window.addEventListener("cart-item-added", onAdded);
-    return () => window.removeEventListener("cart-item-added", onAdded);
-  }, []);
-
-  useEffect(() => {
-    if (!cartToast) return;
-    const t = setTimeout(() => setCartToast(null), 3000);
-    return () => clearTimeout(t);
-  }, [cartToast]);
-
   function search(e) {
     e.preventDefault();
     const term = q.trim();
@@ -576,28 +560,6 @@ export function StoreHeader({ initialCategoryTree = null }) {
 
   return (
     <header className={`store-site-header${mobileSearchOpen && isMdUp !== true ? " store-header--mobile-search-open" : ""}`}>
-      {cartToast ? (
-        <div
-          role="status"
-          style={{
-            position: "fixed",
-            top: 52,
-            right: 16,
-            zIndex: 8000,
-            background: "#111111",
-            color: "#FFFFFF",
-            borderRadius: 8,
-            fontSize: 13,
-            padding: "10px 16px",
-            boxShadow: "0 4px 20px rgba(0,0,0,0.2)",
-            maxWidth: 320,
-            lineHeight: 1.4,
-            transition: "opacity 0.3s ease",
-          }}
-        >
-          {cartToast.message}
-        </div>
-      ) : null}
       {/* Contact lives in site-wide AnnouncementBar (all pages). */}
       {/* Row 1 — main (above nav so search dropdown is never covered) */}
       <div className="relative z-[80] border-b bg-white" style={{ borderColor: "#E5E7EB" }}>

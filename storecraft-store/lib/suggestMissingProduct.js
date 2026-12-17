@@ -1,3 +1,4 @@
+import { PRODUCT_CHOICE_SELECT } from "@/lib/productChoiceSelect";
 import { dbConnect } from "@/lib/db";
 import Product from "@/lib/models/Product.model";
 import {
@@ -22,7 +23,7 @@ export {
 } from "@/lib/missingProductHelpers";
 
 const SELECT =
-  "name slug media.images pricing.regularPrice pricing.salePrice pricing.saleSchedule tags articleNo compatibleCars.make compatibleCars.model categories shortDescription inventory featured newArrival createdAt rating averageRating ratingAverage reviewCount totalReviews numReviews";
+  `name slug media.images pricing.regularPrice pricing.salePrice pricing.saleSchedule tags articleNo compatibleCars.make compatibleCars.model categories shortDescription inventory featured newArrival createdAt rating averageRating ratingAverage reviewCount totalReviews numReviews ${PRODUCT_CHOICE_SELECT}`;
 
 /**
  * 2–3 high-confidence replacements for a product-like 404 slug.

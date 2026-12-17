@@ -1,3 +1,4 @@
+import { PRODUCT_CHOICE_SELECT } from "@/lib/productChoiceSelect";
 import { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ProductDetailMedico } from "@/components/store/ProductDetailMedico";
@@ -284,7 +285,7 @@ async function loadRelatedProducts(product) {
           ],
         })
           .select(
-            "name slug media pricing inventory featured newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo createdAt tags primaryCarSlug"
+            `name slug media pricing inventory featured newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo createdAt tags primaryCarSlug ${PRODUCT_CHOICE_SELECT}`
           )
           .sort({ featured: -1, createdAt: -1 })
           .limit(12)
@@ -319,7 +320,7 @@ async function loadRelatedProducts(product) {
 
     const rows = await Product.find(filter)
       .select(
-        "name slug media pricing inventory featured newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo createdAt tags"
+        `name slug media pricing inventory featured newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo createdAt tags ${PRODUCT_CHOICE_SELECT}`
       )
       .sort({ featured: -1, createdAt: -1 })
       .limit(12)

@@ -154,7 +154,7 @@ function isInStock(product) {
   return getStock(product) > 0;
 }
 
-function productRequiresOptions(p) {
+export function productRequiresOptions(p) {
   const hasAxes = (p?.simpleVariations || []).some(
     (v) => v?.enabled && Array.isArray(v.tags) && v.tags.length > 0
   );
@@ -278,6 +278,7 @@ export function serializeStoreProductSummary(p, opts = {}) {
       sku,
     },
     requiresOptions: productRequiresOptions(p),
+    advancePercentRequired: Math.min(100, Math.max(0, Number(p.advancePercentRequired) || 0)),
     // Public cards: hide stars until genuine aggregates are recomputed (seed hygiene).
     rating: 0,
     reviewCount: 0,
@@ -294,7 +295,6 @@ export function serializeStoreProductSummary(p, opts = {}) {
     brand: p.brand || "CrazzyCars.pk",
     gtin: p.gtin || p.ean || "",
     mpn: p.mpn || p.partNumber || "",
-    advancePercentRequired: Math.min(100, Math.max(0, Number(p.advancePercentRequired) || 0)),
     tags: Array.isArray(p.tags) ? p.tags : [],
     quantityAvailable: stock,
     averageRating: 0,

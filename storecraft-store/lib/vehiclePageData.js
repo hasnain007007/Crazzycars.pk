@@ -1,6 +1,7 @@
 /**
  * Vehicle page data helpers — products for a generation slug.
  */
+import { PRODUCT_CHOICE_SELECT } from "@/lib/productChoiceSelect";
 import CarCatalog from "@/lib/models/CarCatalog.model";
 import Product from "@/lib/models/Product.model";
 import Vehicle from "@/lib/models/Vehicle.model";
@@ -18,6 +19,9 @@ import {
 } from "@/lib/productVehicleQuery";
 import { effectiveUnitPrice, isSaleCurrentlyActive } from "@/lib/storePricing";
 import { STOREFRONT_PRODUCT_FILTER } from "@/lib/productVisibility";
+import { productRequiresOptions } from "@/lib/storeSerialize";
+import { productAllowsCod } from "@/lib/codEligibility";
+import { productIsBulkyForShipping } from "@/lib/bulkyShipping";
 import { rejectTitleModelConflicts } from "@/lib/fitment/modelConflict";
 
 export {
@@ -333,7 +337,7 @@ export async function loadProductsForVehicle(vehicleOrId, { limit = 200 } = {}) 
 
   const products = await Product.find(buildVehiclePageProductFilter(vehicle))
     .select(
-      "name slug media pricing inventory status featured newArrival categories isUniversal rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo brand gtin ean mpn partNumber createdAt"
+      `name slug media pricing inventory status featured newArrival categories isUniversal rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo brand gtin ean mpn partNumber createdAt ${PRODUCT_CHOICE_SELECT}`
     )
     .populate("categories", "name slug")
     .sort({ featured: -1, createdAt: -1 })
@@ -399,6 +403,10 @@ export function serializeVehicleProduct(p) {
     inStock:
       Number(p.inventory?.quantity || 0) > 0 || p.inventory?.allowBackorder === true,
     isUniversal: Boolean(p.isUniversal),
+    requiresOptions: productRequiresOptions(p),
+    codEnabled: productAllowsCod(p),
+    isBulky: productIsBulkyForShipping(p),
+    advancePercentRequired: Math.min(100, Math.max(0, Number(p.advancePercentRequired) || 0)),
   };
 }
 

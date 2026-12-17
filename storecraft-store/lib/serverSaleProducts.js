@@ -1,6 +1,7 @@
 /**
  * SSR sale listings — same discount / price filters as /api/products.
  */
+import { PRODUCT_CHOICE_SELECT } from "@/lib/productChoiceSelect";
 import { dbConnect } from "@/lib/db";
 import Product from "@/lib/models/Product.model";
 import { serializeStoreProductSummary } from "@/lib/storeSerialize";
@@ -88,7 +89,7 @@ export async function fetchSaleProductsServer({
 
     const rows = await Product.find(filter)
       .select(
-        "name slug media.images pricing inventory featured isDeal newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews articleNo"
+        `name slug media.images pricing inventory featured isDeal newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews articleNo ${PRODUCT_CHOICE_SELECT}`
       )
       .sort({ updatedAt: -1, createdAt: -1 })
       .limit(lim)

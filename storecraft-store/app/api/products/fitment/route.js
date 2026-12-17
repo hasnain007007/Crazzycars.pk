@@ -1,3 +1,4 @@
+import { PRODUCT_CHOICE_SELECT } from "@/lib/productChoiceSelect";
 import { NextResponse } from "next/server";
 import { dbConnect } from "@/lib/db";
 import Product from "@/lib/models/Product.model";
@@ -34,7 +35,7 @@ export async function GET(request) {
       $or: orClauses,
     })
       .select(
-        "name slug media.images pricing inventory status featured newArrival categories vehicleCompatibility isUniversal compatibleCars compatibleVehicles rating reviewCount createdAt shortDescription tags brand vendor"
+        `name slug media.images pricing inventory status featured newArrival categories vehicleCompatibility isUniversal compatibleCars compatibleVehicles rating reviewCount createdAt shortDescription tags brand vendor ${PRODUCT_CHOICE_SELECT}`
       )
       .populate("categories", "name slug")
       .sort({ featured: -1, createdAt: -1 })

@@ -1,3 +1,4 @@
+import { PRODUCT_CHOICE_SELECT } from "@/lib/productChoiceSelect";
 import { dbConnect } from "@/lib/db";
 import Category from "@/lib/models/Category.model";
 import Product from "@/lib/models/Product.model";
@@ -11,7 +12,7 @@ import { WEBSITE_PRODUCT_FILTER } from "@/lib/productVisibility";
 
 /** Fields needed for product cards / homepage grids. */
 export const PRODUCT_CARD_SELECT =
-  "name slug media pricing inventory featured newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo createdAt tags compatibleCars vehicleCompatibility";
+  `name slug media pricing inventory featured newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo createdAt tags compatibleCars vehicleCompatibility ${PRODUCT_CHOICE_SELECT}`;
 
 function escapeRegex(s) {
   return String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

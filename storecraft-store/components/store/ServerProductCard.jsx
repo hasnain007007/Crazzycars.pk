@@ -1,5 +1,7 @@
 import { formatPrice } from "@/lib/currency";
 import { cardImageUrl } from "@/lib/cloudinaryImage";
+import { productAllowsCod } from "@/lib/codEligibility";
+import { CardQuickAdd } from "@/components/store/CardQuickAdd";
 import LocalMediaImg from "@/components/store/LocalMediaImg";
 import {
   getProductCardImage,
@@ -82,6 +84,26 @@ export function ServerProductCard({ product, categoryName, priority = false, var
   const href = card.href || `/${card.slug}`;
   const isRow = variant === "list" || variant === "detail";
   const detailed = variant === "detail";
+  const quickAdd =
+    card.inStock === false || !(sale > 0) ? null : (
+      <CardQuickAdd
+        href={href}
+        needsOptions={card.requiresOptions === true}
+        className={isRow ? "card-quick-add--row" : ""}
+        item={{
+          productId: String(card.id),
+          id: String(card.id),
+          slug: card.slug,
+          name: card.name,
+          image: imageUrl || "",
+          unitPrice: sale,
+          price: sale,
+          codEnabled: productAllowsCod(card),
+          isBulky: card.isBulky === true,
+          advancePercentRequired: Number(card.advancePercentRequired) || 0,
+        }}
+      />
+    );
 
   if (isRow) {
     const cats = Array.isArray(card.categories)
@@ -97,7 +119,7 @@ export function ServerProductCard({ product, categoryName, priority = false, var
       .trim();
 
     return (
-      <article>
+      <article className="relative">
         <Link prefetch={false} href={href} className={`pl-row${detailed ? " pl-row--detail" : ""}`}>
           <div className="pl-row-media">
             <span className="pl-row-thumb relative block overflow-hidden">
@@ -132,6 +154,7 @@ export function ServerProductCard({ product, categoryName, priority = false, var
             />
           </div>
         </Link>
+        {quickAdd}
       </article>
     );
   }
@@ -167,6 +190,7 @@ export function ServerProductCard({ product, categoryName, priority = false, var
           />
         </div>
       </Link>
+      {quickAdd ? <div className="pointer-events-none absolute inset-x-0 top-0 aspect-square">{quickAdd}</div> : null}
     </article>
   );
 }

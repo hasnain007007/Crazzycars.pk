@@ -2,6 +2,7 @@
  * Shared MongoDB reads for storefront category pages and API routes.
  * Single dbConnect per call site — callers await dbConnect() first or use helpers below.
  */
+import { PRODUCT_CHOICE_SELECT } from "@/lib/productChoiceSelect";
 import Category from "@/lib/models/Category.model";
 import Product from "@/lib/models/Product.model";
 import Review from "@/lib/models/Review.model";
@@ -350,7 +351,7 @@ export async function loadStoreCategoryDetail(slugStr, opts = {}) {
   const [rawProducts, productCount] = await Promise.all([
     Product.find(productQuery)
       .select(
-        "name slug media.images pricing.regularPrice pricing.salePrice inventory featured newArrival status createdAt updatedAt shortDescription articleNo brand gtin ean mpn partNumber categories rating averageRating ratingAverage reviewCount totalReviews numReviews primaryCarSlug"
+        `name slug media.images pricing.regularPrice pricing.salePrice inventory featured newArrival status createdAt updatedAt shortDescription articleNo brand gtin ean mpn partNumber categories rating averageRating ratingAverage reviewCount totalReviews numReviews primaryCarSlug ${PRODUCT_CHOICE_SELECT}`
       )
       .populate("categories", "name slug")
       .sort(sortSpec)
@@ -376,7 +377,7 @@ export async function loadStoreCategoryDetail(slugStr, opts = {}) {
       securityHold: { $ne: true },
     })
       .select(
-        "name slug media.images pricing.regularPrice pricing.salePrice inventory featured newArrival status createdAt updatedAt shortDescription articleNo brand gtin ean mpn partNumber categories rating averageRating ratingAverage reviewCount totalReviews numReviews primaryCarSlug"
+        `name slug media.images pricing.regularPrice pricing.salePrice inventory featured newArrival status createdAt updatedAt shortDescription articleNo brand gtin ean mpn partNumber categories rating averageRating ratingAverage reviewCount totalReviews numReviews primaryCarSlug ${PRODUCT_CHOICE_SELECT}`
       )
       .populate("categories", "name slug")
       .lean();

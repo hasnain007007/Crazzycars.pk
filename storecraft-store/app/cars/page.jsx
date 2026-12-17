@@ -106,15 +106,9 @@ export default async function CarsIndexPage() {
             className="mt-3 max-w-3xl text-sm leading-relaxed text-[#374151] md:text-[15px]"
             style={{ marginBottom: 0 }}
           >
-            Use Shop by Car to open a generation hub for Pakistani-market makes such as{" "}
-            {groups
-              .slice(0, 6)
-              .map(([make]) => make)
-              .join(", ") || "Toyota, Honda, and Suzuki"}
-            . Each hub lists only products assigned to that make, model, and year range —
-            confirm fitment on the product page before you order. Cash on Delivery is available
-            on eligible accessories; body kits stay prepaid. Start with the largest families
-            below, or jump straight to your car.
+            Choose your car below to see the parts we have for it. Please check on the product page
+            that the part fits your model and year before you order. Most parts come with Cash on
+            Delivery and a booking advance; body kits are paid in full first.
           </p>
         </div>
       </div>
@@ -122,7 +116,7 @@ export default async function CarsIndexPage() {
       <div className="store-container mx-auto max-w-7xl px-4 py-6 md:py-10">
         {groups.length === 0 ? (
           <p className="text-sm text-[#6B7280]">
-            Vehicle pages will appear here once products are assigned in admin.{" "}
+            We could not load the cars right now.{" "}
             <Link href="/shop" className="font-semibold text-[#C41E1E] hover:underline">
               Browse the shop →
             </Link>

@@ -6942,6 +6942,7 @@ textarea::placeholder {
     gap: 8px;
     padding: 8px 12px;
     background: #ffffff;
+    margin: 0 !important; /* the column spacing lifted it 14px and the page showed through below */
     border-top: 1px solid #e5e7eb;
   }
 
@@ -9305,6 +9306,11 @@ html[data-listing="busy"]::before { content: ""; position: fixed; left: 0; top: 
 @media (max-width: 767px) { body:has(.added-bar) .store-whatsapp-fab { opacity: 0; pointer-events: none; } } /* it would peek out from behind */
 .added-bar span { color: #d1d5db; font-size: 13px; }
 .added-bar button { min-height: 44px; flex-shrink: 0; padding: 0 16px; border: 0; border-radius: 10px; background: #fff; color: #111; font-size: 14px; font-weight: 700; }
+
+/* The + on shop, category and car cards (CardQuickAdd.jsx). */
+.card-quick-add { position: absolute; right: 6px; bottom: 6px; z-index: 2; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: #c41e1e; color: #fff !important; font-size: 18px; font-weight: 600; line-height: 1; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); cursor: pointer; pointer-events: auto; }
+.card-quick-add:hover { background: #a31818; }
+.card-quick-add--row { right: 0; bottom: 10px; }
 
 .wish-heart path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .wish-heart .wish-heart__fill { fill: currentColor; stroke: none; transform: scale(0); transform-origin: 12px 13px; transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }

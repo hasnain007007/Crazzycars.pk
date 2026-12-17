@@ -1,6 +1,7 @@
 /**
  * SSR hot deals for homepage (same query shape as /api/products/deals).
  */
+import { PRODUCT_CHOICE_SELECT } from "@/lib/productChoiceSelect";
 import { unstable_cache } from "next/cache";
 import { dbConnect } from "@/lib/db";
 import Product from "@/lib/models/Product.model";
@@ -26,7 +27,7 @@ export async function fetchHotDealsServer({ filter = "all", limit = 500 } = {}) 
         };
         const found = await Product.find(query)
           .select(
-            "name slug media.images pricing inventory featured isDeal newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews"
+            `name slug media.images pricing inventory featured isDeal newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews ${PRODUCT_CHOICE_SELECT}`
           )
           .sort({ updatedAt: -1, createdAt: -1 })
           .limit(500)
