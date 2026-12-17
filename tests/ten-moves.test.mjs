@@ -61,5 +61,6 @@ test("a category without a picture shows our own product photo; an admin picture
   const { categoryPicture } = await import("../storecraft-store/lib/categoryPicture.js");
   assert.match(categoryPicture("door-handle-covers", { url: "" }).url, /^\/media\/products\//);
   assert.equal(categoryPicture("door-handle-covers", "/media/categories/new.webp"), "/media/categories/new.webp");
+  assert.ok(readFileSync(new URL(`../storecraft-store/public${categoryPicture("key-covers-key-chains", null).url}`, import.meta.url)).length < 80_000);
   assert.equal(categoryPicture("exterior", null), null);
 });
