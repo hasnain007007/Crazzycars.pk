@@ -51,6 +51,16 @@ const CategorySchema = new mongoose.Schema(
       ],
       default: [],
     },
+    /** Text shown under the product grid on page 1 (HTML allowed). */
+    bottomContent: { type: String, default: "" },
+    /** Waiting draft text (owner loads it into the editor to publish). Never shown on the website. */
+    seoDraft: {
+      description: { type: String, default: "" },
+      bottomContent: { type: String, default: "" },
+      faq: { type: [{ question: String, answer: String }], default: [] },
+      note: { type: String, default: "" },
+      savedAt: { type: Date, default: null },
+    },
     shopifyHandle: { type: String, default: "" },
     shopifyId: { type: String, default: "" },
   },

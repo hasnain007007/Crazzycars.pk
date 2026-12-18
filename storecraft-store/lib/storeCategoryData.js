@@ -256,6 +256,7 @@ export async function loadStoreCategoriesTree(wantTree, opts = {}) {
   }
 
   const rows = await Category.find(filter)
+    .select("-seoDraft")
     .populate("parentCategory", "name slug")
     .populate("parents", "name slug")
     .sort({ level: 1, sortOrder: 1, name: 1 })
@@ -312,6 +313,8 @@ export async function loadStoreCategoryDetail(slugStr, opts = {}) {
     slug: slugStr,
     status: ACTIVE,
   })
+    // Draft text waiting for the owner must never reach the page.
+    .select("-seoDraft")
     .populate("parentCategory", "name slug")
     .populate("parents", "name slug")
     .populate("ancestors", "name slug")

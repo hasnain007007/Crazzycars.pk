@@ -512,6 +512,13 @@ export default async function CategoryPage({ params, searchParams }) {
             dangerouslySetInnerHTML={{ __html: introRestHtml }}
           />
         ) : null}
+        {isFirstListingPage && String(data.category?.bottomContent || "").trim() ? (
+          <div
+            className="store-container cat-desc cat-desc--html prose prose-neutral max-w-none"
+            style={{ padding: "24px 16px 8px" }}
+            dangerouslySetInnerHTML={{ __html: sanitizeCategoryHtml(String(data.category.bottomContent)) }}
+          />
+        ) : null}
         {remainderHtml && !faqPairs.length ? (
           <div
             className="store-container cat-desc cat-desc--html prose prose-neutral max-w-none"

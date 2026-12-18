@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cleanFaq, cleanLongText } from "@/lib/seoContentClean";
 import mongoose from "mongoose";
 import { dbConnect } from "@/lib/db";
 import { getRequestUser } from "@/lib/getRequestUser";
@@ -166,6 +167,20 @@ export async function PUT(request, context) {
     if (body.homepageIcon !== undefined) existing.homepageIcon = String(body.homepageIcon || "");
     if (body.sortOrder !== undefined) {
       existing.sortOrder = Number(body.sortOrder) || 0;
+    }
+    if (body.faq !== undefined) existing.faq = cleanFaq(body.faq);
+    if (body.bottomContent !== undefined) existing.bottomContent = cleanLongText(body.bottomContent);
+    if (body.seoDraft !== undefined) {
+      const d = body.seoDraft || {};
+      existing.seoDraft = d.description || d.bottomContent || (d.faq || []).length
+        ? {
+            description: cleanLongText(d.description),
+            bottomContent: cleanLongText(d.bottomContent),
+            faq: cleanFaq(d.faq),
+            note: cleanLongText(d.note, 300),
+            savedAt: new Date(),
+          }
+        : { description: "", bottomContent: "", faq: [], note: "", savedAt: null };
     }
     if (body.seo !== undefined) {
       existing.seo = {

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { FaqListEditor, TextAreaField } from "@/components/seo-content/ContentFieldEditors";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -67,6 +68,9 @@ export function CategoryEditor({ categoryId = null, initialParentId = "" }) {
     homepageIcon: "",
     sortOrder: 0,
     seo: { metaTitle: "", metaDescription: "", keywords: "" },
+    faq: [],
+    bottomContent: "",
+    seoDraft: null,
   });
   const [slugEdited, setSlugEdited] = useState(false);
 
@@ -148,6 +152,9 @@ export function CategoryEditor({ categoryId = null, initialParentId = "" }) {
             homepageOrder: Number(cat?.homepageOrder) || 0,
             homepageIcon: String(cat?.homepageIcon || ""),
             sortOrder: Number(cat.sortOrder) || 0,
+            faq: Array.isArray(cat.faq) ? cat.faq.map((f) => ({ question: f.question || "", answer: f.answer || "" })) : [],
+            bottomContent: cat.bottomContent || "",
+            seoDraft: cat.seoDraft?.savedAt ? cat.seoDraft : null,
             seo: {
               metaTitle: cat.seo?.metaTitle || "",
               metaDescription: cat.seo?.metaDescription || "",
@@ -180,8 +187,10 @@ export function CategoryEditor({ categoryId = null, initialParentId = "" }) {
     setSaving(true);
     try {
       const kwString = form.seo?.keywords || "";
+      const { seoDraft: _draft, clearSeoDraft, ...formRest } = form;
       const payload = {
-        ...form,
+        ...formRest,
+        ...(clearSeoDraft ? { seoDraft: null } : {}),
         showInNav: Boolean(form.showInNav),
         showInFooter: Boolean(form.showInFooter),
         showOnHomepage: Boolean(form.showOnHomepage),
@@ -384,6 +393,46 @@ export function CategoryEditor({ categoryId = null, initialParentId = "" }) {
                   />
                 </div>
               </div>
+            </div>
+
+            {form.seoDraft ? (
+              <div style={{ ...cardStyle, borderColor: "#f59e0b", background: "#fffbeb" }}>
+                <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>A draft is waiting</h3>
+                <p style={{ margin: "0 0 8px", fontSize: 13, color: "#92400e" }}>
+                  {form.seoDraft.note || "Intro, bottom text and FAQs were prepared for this category."} Check any [[OWNER: …]] notes, then save.
+                </p>
+                <button
+                  type="button"
+                  style={{ border: "1px solid #e5e7eb", background: "#fff", borderRadius: 8, padding: "8px 12px", fontSize: 13, cursor: "pointer" }}
+                  onClick={() => {
+                    const d = form.seoDraft;
+                    setForm((f) => ({
+                      ...f,
+                      description: d.description || f.description,
+                      bottomContent: d.bottomContent || f.bottomContent,
+                      faq: (d.faq || []).length ? d.faq : f.faq,
+                      seoDraft: null,
+                      clearSeoDraft: true,
+                    }));
+                    toast.success("Draft loaded. Review it, then save.");
+                  }}
+                >
+                  Load draft into editor
+                </button>
+              </div>
+            ) : null}
+
+            <div style={cardStyle}>
+              <h3 style={{ margin: "0 0 12px", fontSize: 15 }}>Page content</h3>
+              <TextAreaField
+                label="Text under the products (page 1)"
+                help="Buying advice shown below the product grid. HTML allowed. Leave empty to hide."
+                rows={8}
+                value={form.bottomContent}
+                onChange={(v) => setForm((f) => ({ ...f, bottomContent: v }))}
+              />
+              <FaqListEditor value={form.faq} onChange={(v) => setForm((f) => ({ ...f, faq: v }))} />
+              <p style={{ fontSize: 11, color: "#6b7280", margin: 0 }}>The price range (lowest to highest) is worked out from live products automatically.</p>
             </div>
 
             <div style={cardStyle}>

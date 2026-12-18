@@ -90,6 +90,7 @@ const categorySchema = new mongoose.Schema(
       default: [],
     },
     /** Shopify collection mapping (migration) */
+    bottomContent: { type: String, default: "" },
     shopifyHandle: { type: String, default: "" },
     shopifyId: { type: String, default: "" },
   },
