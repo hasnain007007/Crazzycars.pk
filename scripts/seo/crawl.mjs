@@ -10,6 +10,7 @@
  * Usage:
  *   node scripts/seo/crawl.mjs [--base https://crazzycars.pk] [--out reports/seo] [--tag baseline]
  *                              [--concurrency 6] [--limit N] [--no-sitemap] [--no-appendix]
+ *   node scripts/seo/crawl.mjs --no-sitemap --list my-urls.txt --tag check   (any URL list, one path per line)
  *   node scripts/seo/crawl.mjs --from-json reports/seo/baseline-2026-12-18.json   (re-summarise only)
  *
  * Writes <out>/<tag>-<YYYY-MM-DD>.csv and .md (and .json for the check scripts).
@@ -56,7 +57,7 @@ async function sitemapUrls() {
 }
 
 function appendixUrls() {
-  const file = path.join(here, "appendix-urls.txt");
+  const file = opt("list", "") || path.join(here, "appendix-urls.txt");
   if (!fs.existsSync(file)) return [];
   return fs
     .readFileSync(file, "utf8")

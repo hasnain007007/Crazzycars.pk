@@ -96,6 +96,17 @@ const nextConfig = {
         permanent: true,
       },
       {
+        // Was a 2-hop chain to a 404 via /pages/:slug (SEO audit 19 Dec 2026).
+        source: "/pages/return-refund-policy-1",
+        destination: "/returns-policy",
+        permanent: true,
+      },
+      {
+        source: "/return-refund-policy-1",
+        destination: "/returns-policy",
+        permanent: true,
+      },
+      {
         source: "/returns",
         destination: "/returns-policy",
         permanent: true,

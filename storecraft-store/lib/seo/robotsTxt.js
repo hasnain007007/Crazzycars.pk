@@ -19,10 +19,16 @@ export const ROBOTS_PRIVATE_PATHS = [
  */
 /**
  * Facet query params (Google wildcard Disallow).
- * `q=` / `search=` are intentionally NOT blocked: WebSite SearchAction targets
- * `/shop?q={search_term_string}`, and listingMetadata already noindexes those URLs.
+ * Search results (`q=` / `search=`) are blocked since 19 Dec 2026: Google kept
+ * crawling the literal `/shop?q={search_term_string}` template and `/blogs?search=…`
+ * and reporting them as Soft 404. The pages stay noindex,follow for anyone who
+ * reaches them. The WebSite SearchAction still works (it is read, not crawled).
  */
 export const ROBOTS_FILTER_QUERY_DISALLOWS = [
+  "/*?q=",
+  "/*&q=",
+  "/*?search=",
+  "/*&search=",
   "/*?*sort=",
   "/*?*view=",
   "/*?*per_page=",
@@ -63,9 +69,30 @@ export const ROBOTS_ALLOW = ["/", "/llms.txt", "/ai.txt", "/feed/", "/ai/catalog
  * No `Host:` line (Yandex-only, ignored by Google).
  * @param {string} siteUrl canonical origin, e.g. https://crazzycars.pk
  */
+/**
+ * AI and Bing crawlers named on purpose (19 Dec 2026): same rules as `*`, in ONE
+ * group with several User-agent lines, so the intent "AI assistants may read the
+ * store" survives any future change to `*`. A crawler obeys only the most specific
+ * group naming it, so this group repeats every Disallow.
+ */
+export const ROBOTS_NAMED_AI_AGENTS = [
+  "GPTBot",
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "ClaudeBot",
+  "Claude-SearchBot",
+  "PerplexityBot",
+  "Google-Extended",
+  "Bingbot",
+];
+
 export function buildIndexableRobots(siteUrl) {
+  const disallow = buildRobotsDisallowList();
   return {
-    rules: [{ userAgent: "*", allow: [...ROBOTS_ALLOW], disallow: buildRobotsDisallowList() }],
+    rules: [
+      { userAgent: "*", allow: [...ROBOTS_ALLOW], disallow },
+      { userAgent: [...ROBOTS_NAMED_AI_AGENTS], allow: [...ROBOTS_ALLOW], disallow: [...disallow] },
+    ],
     sitemap: `${String(siteUrl || "").replace(/\/+$/, "")}/sitemap.xml`,
   };
 }

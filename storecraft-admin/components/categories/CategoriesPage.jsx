@@ -148,6 +148,7 @@ export default function CategoriesPage() {
     const n = (row.children || []).length;
     const parts = [`${row.productCount || 0} ${row.productCount === 1 ? "product" : "products"}`];
     if (n) parts.push(`${n} ${n === 1 ? "sub-category" : "sub-categories"}`);
+    if (!row.productCount && String(row.status || "active") === "active") parts.push("hidden from Google");
     return parts.join(" · ");
   };
 
@@ -326,7 +327,18 @@ export default function CategoriesPage() {
                         </div>
                       </td>
                       <td className="adm-muted">{row.parentName || "Main category"}</td>
-                      <td className="adm-num">{row.productCount || 0}</td>
+                      <td className="adm-num">
+                        {row.productCount || 0}
+                        {active && !row.productCount ? (
+                          <div
+                            className="adm-muted"
+                            style={{ fontSize: 12, whiteSpace: "nowrap" }}
+                            title="No products yet, so the website sends this page to its parent category and Google does not list it."
+                          >
+                            Hidden from Google
+                          </div>
+                        ) : null}
+                      </td>
                       <td>
                         <span className={`adm-badge ${active ? "adm-badge-ok" : ""}`}>{active ? "Active" : "Draft"}</span>
                       </td>

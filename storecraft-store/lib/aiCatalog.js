@@ -137,6 +137,24 @@ function categoryNames(p) {
  * @param {object} p
  * @param {{ siteUrl: string, aiSource?: string }} opts
  */
+/**
+ * Variant options are [{ name, value }] (Product.variationCombinations[].options).
+ * Older rows may be a plain { Name: "Value" } map. Never stringify objects
+ * (that printed "[object Object]" into the AI catalog and Google crawled it).
+ */
+export function variantOptionsLabel(options) {
+  if (!options || typeof options !== "object") return "";
+  const list = Array.isArray(options) ? options : Object.values(options);
+  return list
+    .map((o) => {
+      if (o == null) return "";
+      if (typeof o !== "object") return String(o).trim();
+      return String(o.value ?? o.label ?? o.name ?? "").trim();
+    })
+    .filter(Boolean)
+    .join(" / ");
+}
+
 export function productToAiCatalogItem(p, opts = {}) {
   const site = String(opts.siteUrl || "").replace(/\/+$/, "");
   const slug = String(p?.slug || "").trim();
@@ -158,9 +176,7 @@ export function productToAiCatalogItem(p, opts = {}) {
     .map((c, i) => {
       const label =
         String(c.label || "").trim() ||
-        (c.options && typeof c.options === "object"
-          ? Object.values(c.options).filter(Boolean).join(" / ")
-          : "") ||
+        variantOptionsLabel(c.options) ||
         `Variant ${i + 1}`;
       const vPrice = Number(c.price);
       const vStock = c.stock != null ? Number(c.stock) : null;

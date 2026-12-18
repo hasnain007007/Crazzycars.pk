@@ -29,6 +29,7 @@ import {
 } from "@/lib/listingPageOneRedirect.mjs";
 import { STRIP_QUERY_KEYS } from "@/lib/stripQueryKeys.mjs";
 import { resolveTier3RedirectPath } from "@/lib/seo/tier3Redirects.mjs";
+import { resolveAdminRedirect } from "@/lib/adminRedirects.mjs";
 
 function redirectPath(request, pathname, status = 308) {
   // Prefer `new URL` over NextURL.clone() so Location never inherits stale search.
@@ -129,6 +130,44 @@ export async function middleware(request) {
         "Cache-Control": "public, max-age=86400",
       },
     });
+  }
+
+  // Junk URLs Google picked up from robots patterns / a stringified object
+  // ("/admin*", "/checkout*", "/$", "/*", "/[object"). Not pages — 410 Gone.
+  {
+    let decoded = lower;
+    try {
+      decoded = decodeURIComponent(lower);
+    } catch {
+      /* keep raw */
+    }
+    if (/[*$]/.test(decoded) || decoded.includes("[object")) {
+      return new NextResponse("Gone", {
+        status: 410,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "public, max-age=86400",
+        },
+      });
+    }
+  }
+
+  // Owner redirects from Admin > Redirects (exact path). Runs before the code maps so the
+  // owner can override them. Only GET/HEAD; never for API or asset paths.
+  if (
+    (request.method === "GET" || request.method === "HEAD") &&
+    !lower.startsWith("/api/") &&
+    !lower.startsWith("/_next/")
+  ) {
+    const port = process.env.PORT || "3000";
+    const hit = await resolveAdminRedirect(
+      lower,
+      `http://127.0.0.1:${port}/api/store/redirect-map`
+    );
+    if (hit) {
+      const dest = new URL(hit.to, request.nextUrl.origin);
+      return withPaidCookie(request, NextResponse.redirect(dest, hit.status));
+    }
   }
 
   // S3: dead non-car legacy categories (zero clicks) + deleted homeware products → 410.

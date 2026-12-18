@@ -1,3 +1,4 @@
+import { withListingPageMetadata } from "@/lib/listingQuery";
 import { dbConnect } from "@/lib/db";
 import { CarFitSelector } from "@/components/store/CarFitSelector";
 import { loadShopByCarIndex } from "@/lib/vehiclePageData";
@@ -12,7 +13,7 @@ import { breadcrumbJsonLd, collectionPageJsonLd } from "@/lib/seo/jsonld";
 
 export const dynamic = "force-dynamic";
 
-export const generateMetadata = withSafeMetadata(async function shopMetadata({ searchParams }) {
+export const generateMetadata = withSafeMetadata(withListingPageMetadata(async function shopMetadata({ searchParams }) {
   const listing = parseListingSearchParams(await searchParams);
   const title = listing.q
     ? `Results for “${listing.q}”`
@@ -38,7 +39,7 @@ export const generateMetadata = withSafeMetadata(async function shopMetadata({ s
       url: listingSeo.alternates.canonical,
     },
   };
-});
+}));
 
 export default async function ShopPage({ searchParams }) {
   const listing = parseListingSearchParams(await searchParams);

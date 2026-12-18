@@ -1,3 +1,4 @@
+import { withListingPageMetadata } from "@/lib/listingQuery";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
@@ -5,7 +6,7 @@ import { unstable_cache } from "next/cache";
 import { dbConnect } from "@/lib/db";
 import Category from "@/lib/models/Category.model";
 import { getCategoryIdsWithProducts, loadStoreCategoryDetail } from "@/lib/storeCategoryData";
-import { isEmptyCategoryTree } from "@/lib/emptyLeafCategory";
+import { emptyCategoryRedirectTarget, isEmptyCategoryTree } from "@/lib/emptyLeafCategory";
 import { breadcrumbJsonLd, collectionPageJsonLd } from "@/lib/seo/jsonld";
 import {
   CategoryPageChrome,
@@ -182,7 +183,7 @@ async function redirectLegacyCategoryParam(slugStr, listing) {
   }
 }
 
-export const generateMetadata = withSafeMetadata(async function categoryMetadata({ params, searchParams }) {
+export const generateMetadata = withSafeMetadata(withListingPageMetadata(async function categoryMetadata({ params, searchParams }) {
   const { slug } = await params;
   const slugStr = String(slug || "").trim();
   const listing = parseListingSearchParams(await searchParams);
@@ -201,6 +202,9 @@ export const generateMetadata = withSafeMetadata(async function categoryMetadata
     }
 
     if (category && isEmptyCategoryTree(detail)) {
+      // Soft-404 fix (SEO 19 Dec 2026): an empty shelf 301s to its parent shelf.
+      // Once products are added the page renders normally again — no code change needed.
+      permanentRedirect(emptyCategoryRedirectTarget(detail));
       return {
         title: `${category.name} – Coming soon | ${BRAND}`,
         description: `${category.name} products are coming soon at ${BRAND}.`,
@@ -299,7 +303,7 @@ export const generateMetadata = withSafeMetadata(async function categoryMetadata
   }
 
   return { title: "Category Not Found", robots: { index: false, follow: false } };
-});
+}));
 
 export default async function CategoryPage({ params, searchParams }) {
   const { slug } = await params;
@@ -315,6 +319,7 @@ export default async function CategoryPage({ params, searchParams }) {
   const carSlug = resolveCarSlug((await searchParams)?.car, carIndex) || "";
   const detail = await getCategoryDetail(slugStr, listing.page, listing.pageSize, listing.sort, carSlug);
   if (detail && isEmptyCategoryTree(detail)) {
+    permanentRedirect(emptyCategoryRedirectTarget(detail));
     const cat = detail.category || (await getCategoryMeta(slugStr));
     const parent = Array.isArray(detail.breadcrumbs) && detail.breadcrumbs.length > 1
       ? detail.breadcrumbs[detail.breadcrumbs.length - 2]
@@ -428,6 +433,9 @@ export default async function CategoryPage({ params, searchParams }) {
         if (!seenQ.has(String(f.question || "").toLowerCase())) visibleFaqs.push(f);
       }
     }
+    // D5: page 2+ is indexable, so keep the intro + FAQs on page 1 only (no duplicate copy).
+    const isFirstListingPage = (Number(listing.page) || 1) <= 1;
+    if (!isFirstListingPage) visibleFaqs = [];
     const faqLd = faqPageJsonLd(visibleFaqs);
     const fromBlogLinks = [
       ...blogsForCategory(catSlug, data.category?.name),
@@ -455,7 +463,7 @@ export default async function CategoryPage({ params, searchParams }) {
         <CategoryPageChrome
           category={{
             ...data.category,
-            description: resolvedDescHtml || data.category?.description,
+            description: isFirstListingPage ? resolvedDescHtml || data.category?.description : "",
           }}
           subcategories={data.subcategories}
           products={data.products}

@@ -76,6 +76,11 @@ export const VEHICLE_SLUG_REDIRECTS = [
     destination: "/cars/hyundai-sonata-2020-2024",
     permanent: true,
   },
+  {
+    source: "/cars/toyota-corolla-axio-2014-2022",
+    destination: "/cars/toyota-axio-2014-2022",
+    permanent: true,
+  },
   // HOLD (founder 2026-11-11): /cars/tucson-hybrid-2025-nx4 must NOT redirect to
   // /cars/hyundai-tucson-2020-2024. Keep 404 (or future dedicated 2025 Hybrid hub)
   // until generation/fitment evidence is verified. Do not alias accessories across gens.

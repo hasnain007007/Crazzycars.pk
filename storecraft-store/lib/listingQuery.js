@@ -106,12 +106,68 @@ export function listingCanonicalPath(pathname, listing) {
 }
 
 export function listingRobots(listing, { thin = false } = {}) {
-  // page>1 stays crawlable via rel=next/prev but is noindex so Ahrefs/GSC
-  // don't treat paginated clones as indexable orphans outside the sitemap.
-  if (thin || listingHasFacets(listing) || (listing?.page || 1) > 1) {
+  // Owner decision D5 (19 Dec 2026): page 2+ is index,follow with a self-referencing
+  // canonical (?page=N) and "– Page N" in the title, so products deep in a category
+  // are discoverable. Facet/filter URLs and thin pages stay noindex,follow.
+  if (thin || listingHasFacets(listing)) {
     return ROBOTS_NOINDEX_FOLLOW;
   }
   return ROBOTS_INDEX_FOLLOW;
+}
+
+/** " – Page N" for page 2+, else "". */
+export function listingPageSuffix(page) {
+  const n = Number(page) || 1;
+  return n > 1 ? ` – Page ${n}` : "";
+}
+
+function suffixTitle(title, suffix) {
+  if (!suffix || title == null) return title;
+  if (typeof title === "string") {
+    if (title.includes(suffix.trim())) return title;
+    // Put the page number before the " | Brand" tail so it is not cut off in results.
+    const bar = title.lastIndexOf(" | ");
+    return bar > 0 ? `${title.slice(0, bar)}${suffix}${title.slice(bar)}` : `${title}${suffix}`;
+  }
+  if (typeof title === "object") {
+    const out = { ...title };
+    if (typeof out.absolute === "string") out.absolute = suffixTitle(out.absolute, suffix);
+    if (typeof out.default === "string") out.default = suffixTitle(out.default, suffix);
+    return out;
+  }
+  return title;
+}
+
+/**
+ * Add "– Page N" to title / description / og:title of a listing's metadata (page 2+),
+ * so paginated URLs never duplicate page 1's title. Pure; returns a new object.
+ */
+export function applyListingPageToMetadata(meta, page) {
+  const suffix = listingPageSuffix(page);
+  if (!suffix || !meta || typeof meta !== "object") return meta;
+  const out = { ...meta, title: suffixTitle(meta.title, suffix) };
+  if (typeof meta.description === "string" && meta.description) {
+    out.description = `${meta.description.replace(/\s+$/, "")} Page ${Number(page)}.`;
+  }
+  if (meta.openGraph && typeof meta.openGraph === "object") {
+    out.openGraph = { ...meta.openGraph, title: suffixTitle(meta.openGraph.title, suffix) };
+  }
+  return out;
+}
+
+/** Wrap a listing generateMetadata so page 2+ gets the page suffix. */
+export function withListingPageMetadata(fn) {
+  return async function listingPageMetadata(ctx) {
+    const meta = await fn(ctx);
+    let page = 1;
+    try {
+      const sp = await ctx?.searchParams;
+      page = Math.max(1, parseInt(readSearchParam(sp || {}, "page"), 10) || 1);
+    } catch {
+      page = 1;
+    }
+    return applyListingPageToMetadata(meta, page);
+  };
 }
 
 export function listingMetadata(pathname, listing, { thin = false } = {}) {

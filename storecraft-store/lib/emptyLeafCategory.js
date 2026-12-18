@@ -7,6 +7,21 @@ export function isEmptyCategoryTree(detail) {
   return (Number(detail.productCount) || 0) === 0;
 }
 
+/**
+ * Where an empty shelf sends visitors (and Google): its parent shelf from the
+ * breadcrumb, else the categories index. Never the homepage.
+ * @param {{ breadcrumbs?: { slug?: string }[], category?: { slug?: string } } | null} detail
+ */
+export function emptyCategoryRedirectTarget(detail) {
+  const crumbs = Array.isArray(detail?.breadcrumbs) ? detail.breadcrumbs : [];
+  const self = String(detail?.category?.slug || crumbs[crumbs.length - 1]?.slug || "");
+  for (let i = crumbs.length - 2; i >= 0; i--) {
+    const slug = String(crumbs[i]?.slug || "").trim();
+    if (slug && slug !== self) return `/categories/${slug}`;
+  }
+  return "/categories";
+}
+
 /** @deprecated use {@link isEmptyCategoryTree} */
 export function isEmptyLeafCategory(detail) {
   return isEmptyCategoryTree(detail);

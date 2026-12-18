@@ -55,7 +55,9 @@ describe("robots.txt rules", () => {
       assert.ok(ROBOTS_PRIVATE_PATHS.includes(path), path);
     }
     assert.ok(disallow.includes("/*?*sort="));
-    // SearchAction uses /shop?q= — do not Disallow q=; listingMetadata noindexes facets.
+    // Search results blocked by exact q=/search= params (19 Dec 2026), never the loose
+    // "/*?*q=" (it would also match unrelated params ending in q, e.g. faq=).
+    assert.ok(ROBOTS_FILTER_QUERY_DISALLOWS.includes("/*?q="));
     assert.ok(!ROBOTS_FILTER_QUERY_DISALLOWS.includes("/*?*q="));
     assert.ok(!ROBOTS_FILTER_QUERY_DISALLOWS.includes("/*?*page="));
     assert.ok(!disallow.some((p) => p.includes(".css") || p.includes(".js") || p === "/_next/"));
