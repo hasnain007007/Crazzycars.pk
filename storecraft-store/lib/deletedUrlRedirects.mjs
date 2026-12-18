@@ -105,8 +105,7 @@ export const DELETED_URL_REDIRECTS = [
   { source: "/blogs/honda-civic-11th-gen-carbon-fiber-interior-kit-pakistan-guide", destination: "/blogs/honda-civic-accessories-guide-every-generation", permanent: true },
   { source: "/blogs/cabin-mood-lighting-usb-atmosphere-digital-eyes-pakistan", destination: "/blogs/led-ambient-lighting-car-buyer-guide", permanent: true },
   { source: "/cars/1-genx120", destination: "/cars/toyota-mark-x-2004-1-genx120", permanent: true },
-  { source: "/cars/tucson-hybrid-2025-nx4", destination: "/cars/hyundai-tucson-2020-2024", permanent: true },
-  { source: "/cars/hyundai-tucson-hybrid-2024-tucson-hybrid-2025-nx4", destination: "/cars/hyundai-tucson-2020-2024", permanent: true },
+  // Tucson Hybrid URLs removed 19 Dec 2026 (owner HOLD of 11 Nov): 404 until a Tucson Hybrid car page exists.
   { source: "/cars/hyundai-tucson-hybrid-2020-elantra-hybrid-2025-nx4", destination: "/cars/hyundai-elantra-hybrid-2025-present", permanent: true },  // GSC "Not found (404)" audit 10 Dec 2026 — products/posts deleted without a redirect.
   // Target order: same part for the same car → that car's /cars page → category.
   // Every destination verified 200 on crazzycars.pk on 11 Dec 2026.
@@ -138,7 +137,7 @@ export const DELETED_URL_REDIRECTS = [
   { source: "/honda-civic-rebirth-2012-2015-carbon-fiber-steering-trim-kit", destination: "/honda-civic-rebirth-2012-2015-carbon-fiber-steering-trim", permanent: true },
   { source: "/honda-civic-reborn-2007-2011-forged-carbon-gear-knob-cover", destination: "/honda-civic-reborn-2007-2011-carbon-gear-knob-cover", permanent: true },
   { source: "/honda-civic-reborn-2007-2011-forged-carbon-gear-knob-cover-crazzycars-pk", destination: "/honda-civic-reborn-2007-2011-carbon-gear-knob-cover", permanent: true },
-  { source: "/blogs/match-year-variant-order-car-accessories-online-pakistan", destination: "/blogs/car-accessories-returns-wrong-item-pakistan", permanent: true },
+  { source: "/blogs/match-year-variant-order-car-accessories-online-pakistan", destination: "/cars", permanent: true }, // no year/variant guide exists: car picker
   { source: "/blogs/news/follow-crazzycars-pk-on-tiktok-instagram-and-facebook", destination: "/contact", permanent: true },
 ];
 
