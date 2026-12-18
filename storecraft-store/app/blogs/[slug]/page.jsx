@@ -20,6 +20,7 @@ import { sanitizeBlogHtml } from "@/lib/sanitizeHtml";
 import { recordBlogPostPageView } from "@/lib/blogEngagement";
 import { blogContentModifiedAt } from "@/lib/blogContentDate";
 import { faqPageJsonLd } from "@/lib/seo/keywordStrategyFaqs";
+import { extractBodyFaq } from "@/lib/seo/bodyFaq";
 import { FaqSection } from "@/components/store/FaqSection";
 import { stripEmbeddedFaqHtml } from "@/lib/seo/stripEmbeddedFaqHtml";
 import { relatedGuidesForBlog } from "@/lib/seo/blogInternalLinks.mjs";
@@ -77,6 +78,8 @@ const loadBlogPostCached = cache(async (slug) => {
         const post = await BlogPost.findOne({ slug: key, status: "published" }).lean();
         if (!post) return null;
         const plain = JSON.parse(JSON.stringify(post));
+        // A waiting draft update must never reach the public page.
+        delete plain.draftRevision;
         return withClientId({ ...plain, content: sanitizeBlogHtml(plain.content) });
       } catch (e) {
         console.error("Blog post load error:", e);
@@ -254,7 +257,8 @@ export default async function BlogPostPage({ params }) {
         answer: String(f?.answer || "").trim(),
       }))
       .filter((f) => f.question && f.answer);
-    const faqLd = faqPageJsonLd(faqItems);
+    // No structured FAQ list: use the questions written in the post body (same text readers see).
+    const faqLd = faqPageJsonLd(faqItems.length ? faqItems : extractBodyFaq(post.content));
     // When FaqSection renders, strip any embedded FAQ heading block from body HTML
     // (case/spacing variants; some posts embed the block more than once).
     const postForView =
