@@ -159,6 +159,7 @@ export function ShopListingLayout({
               total={total}
               totalPages={totalPages}
               title={title}
+              titleAs="p"
               categoryName="car accessories"
               emptyMessage={
                 listing.q

@@ -19,6 +19,7 @@ export function ListingToolbarClient({
   sort = "default",
   view = "grid",
   showTitle = true,
+  titleAs,
 }) {
   const go = useListingNav();
 
@@ -40,6 +41,7 @@ export function ListingToolbarClient({
       sort={sort}
       view={view}
       showTitle={showTitle}
+      titleAs={titleAs}
       onSortChange={(v) => replace({ sort: v }, true)}
       onPageSizeChange={(n) => replace({ per_page: n }, true)}
       onViewChange={(v) => replace({ view: v })}

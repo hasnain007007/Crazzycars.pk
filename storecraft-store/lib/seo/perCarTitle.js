@@ -85,27 +85,22 @@ export function buildPerCarTitleH1(product) {
     .trim();
 
   const yearsClean = String(years || "").replace(/-/g, "–").trim();
-  const suffix = " Price in Pakistan";
-  const max = 65;
-  const build = (car, it) =>
+  // Google shows about 60 characters; keep the car, the part and the years whole.
+  const max = 60;
+  const build = (car, it, suffix = " Price in Pakistan") =>
     `${[car, it, yearsClean].filter(Boolean).join(" ")}${suffix}`.replace(/\s+/g, " ").trim();
-
-  let shortItem = item;
-  let title = build(carLabel, shortItem);
-  if (title.length > max) {
-    // Drop generation nicknames from the car label first.
-    title = build([make, model].filter(Boolean).join(" "), shortItem);
-  }
-  if (title.length > max) {
-    // Shorten item: drop "Carbon-look " then "Batman ".
-    shortItem = shortItem.replace(/^Carbon-look\s+/i, "").replace(/^Batman\s+/i, "Batman ");
-    title = build([make, model].filter(Boolean).join(" "), shortItem);
-  }
-  if (title.length > max) {
-    const budget = max - suffix.length;
-    const core = [make, model, shortItem, yearsClean].filter(Boolean).join(" ");
-    title = `${core.slice(0, budget).replace(/\s+\S*$/, "").trim()}${suffix}`;
-  }
+  const makeModel = [make, model].filter(Boolean).join(" ");
+  const noCarbon = item.replace(/^Carbon-look\s+/i, "");
+  const tries = [
+    build(carLabel, item),
+    build(carLabel, noCarbon),
+    build(makeModel, item),
+    build(makeModel, noCarbon),
+    build(model || makeModel, noCarbon),
+    build(model || makeModel, noCarbon, " Price in PK"),
+    build(model || makeModel, noCarbon, ""),
+  ];
+  const title = tries.find((t) => t.length <= max) || tries[tries.length - 1];
 
   const h1 = yearsClean
     ? `${carLabel} ${item} (${yearsClean})`.replace(/\s+/g, " ").trim()

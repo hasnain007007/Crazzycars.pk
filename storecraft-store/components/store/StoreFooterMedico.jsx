@@ -22,6 +22,23 @@ function normalizeFooterSocialUrl(platform, url) {
   return raw
 }
 
+/** Car pages people search most; plain links so Google and visitors can reach them from every page. */
+const POPULAR_CAR_LINKS = [
+  { label: "Corolla 2014–2026", href: "/cars/toyota-corolla-e170-2014-2026" },
+  { label: "Civic X", href: "/cars/honda-civic-x-2016-2021" },
+  { label: "Civic 11th Gen", href: "/cars/honda-civic-11th-gen-2022-present" },
+  { label: "City 2021+", href: "/cars/honda-city-2021-present" },
+  { label: "City 2009–2020", href: "/cars/honda-city-classic-2009-2020" },
+  { label: "Yaris", href: "/cars/toyota-yaris-2020-present" },
+  { label: "Alto", href: "/cars/suzuki-alto-2020-present" },
+  { label: "Cultus", href: "/cars/suzuki-cultus-2017-present" },
+  { label: "Haval H6", href: "/cars/haval-h6-2021-present" },
+  { label: "Sportage", href: "/cars/kia-sportage-2019-2024" },
+];
+
+/** Same cities as lib/cityLandingPages.js (kept here so the client bundle stays small). */
+const FOOTER_CITIES = ["Gujranwala", "Lahore", "Karachi", "Islamabad", "Rawalpindi", "Faisalabad", "Multan", "Peshawar", "Sialkot"];
+
 const DEFAULT_SHOP_LINKS = [
   { label: "Home", href: "/" },
   { label: "Shop All", href: "/shop" },
@@ -488,6 +505,25 @@ export default function StoreFooterMedico({ settings, initialCategoryTree = null
           </div>
         </div>
       </div>
+
+      <nav aria-label="Popular car accessories" className="footer-popular">
+        <div className="footer-popular-inner">
+          <p className="footer-popular-row">
+            <span className="footer-popular-label">Popular cars:</span>
+            {POPULAR_CAR_LINKS.map((l) => (
+              <Link key={l.href} href={l.href} className="footer-popular-link">{l.label}</Link>
+            ))}
+          </p>
+          <p className="footer-popular-row">
+            <span className="footer-popular-label">Delivery by city:</span>
+            {FOOTER_CITIES.map((city) => (
+              <Link key={city} href={`/car-accessories-${city.toLowerCase()}`} className="footer-popular-link">
+                {city}
+              </Link>
+            ))}
+          </p>
+        </div>
+      </nav>
 
       <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", background: "#000" }}>
         <div

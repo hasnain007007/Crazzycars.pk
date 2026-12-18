@@ -7,6 +7,7 @@ import { effectiveUnitPrice, isSaleCurrentlyActive } from "@/lib/storePricing";
 import { serializeStoreOption } from "@/lib/variationOptions";
 import { combinationSignature } from "@/lib/variantMatrix";
 import { sanitizeProductHtml, toPlainText } from "@/lib/sanitizeHtml";
+import { demoteTitleHeading } from "@/lib/seo/headings";
 import { absoluteMediaUrl } from "@/lib/mobile/absoluteMediaUrl";
 import { cardImageUrl } from "@/lib/cloudinaryImage";
 import { customerFacingAlt } from "@/lib/customerFacingAlt";
@@ -372,9 +373,11 @@ export function serializeStoreProductDetail(p) {
     condition: p.condition || "new",
     vendor: p.vendor || "",
     shortDescription: scrubProductHtml(toPlainText(p.shortDescription || ""), productAllowsCod(p)),
-    longDescription: sanitizeProductHtml(scrubProductHtml(p.longDescription || "", productAllowsCod(p))),
-    descriptionHtml: sanitizeProductHtml(
-      scrubProductHtml(p.longDescription || p.descriptionHtml || "", productAllowsCod(p))
+    longDescription: demoteTitleHeading(sanitizeProductHtml(scrubProductHtml(p.longDescription || "", productAllowsCod(p))), p.name, displayProductName(p.name)),
+    descriptionHtml: demoteTitleHeading(
+      sanitizeProductHtml(scrubProductHtml(p.longDescription || p.descriptionHtml || "", productAllowsCod(p))),
+      p.name,
+      displayProductName(p.name)
     ),
     price,
     regularPrice,

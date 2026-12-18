@@ -28,7 +28,7 @@ export function SalePageChrome({ productCount = 0 }) {
         <span className="mb-2 inline-block rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1 text-[10px] font-semibold tracking-[0.16em] text-red-400 uppercase md:mb-4 md:px-4 md:py-1.5 md:text-[11px] md:tracking-[0.2em]">
           Limited Time Offers
         </span>
-        <h1 className="font-display text-2xl text-white uppercase md:text-8xl">Sale</h1>
+        <h1 className="font-display text-2xl text-white uppercase md:text-8xl">Sale<span className="sr-only"> – car accessories on sale in Pakistan</span></h1>
         <p className="mt-2 max-w-xl text-sm text-white/60 md:mt-4 md:text-lg">
           Discover up to 50% off car accessories — LED lights, spoilers, carbon fiber
           trims, body kits and more. Cash on Delivery across Pakistan.

@@ -133,7 +133,7 @@ export default function BlogListView({
           / <span>Blog</span>
         </p>
         <h1 style={{ margin: "0", fontSize: "clamp(34px, 5vw, 48px)", color: "#111", letterSpacing: "0.02em", textTransform: "uppercase" }}>
-          Blog
+          Blog<span className="sr-only"> – car accessories guides and buying tips for Pakistan</span>
         </h1>
       </div>
 

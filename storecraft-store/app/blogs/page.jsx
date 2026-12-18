@@ -21,7 +21,7 @@ export const generateMetadata = withSafeMetadata(async function blogsMetadata({ 
   const sp = (await searchParams) || {};
   const noIndex = blogsListingIsFaceted(sp);
   const base = buildPageMetadata({
-    title: "Car Accessories Blog | Guides & Tips | CrazzyCars.pk",
+    title: "Car Accessories Guides & Buying Tips | CrazzyCars.pk",
     description:
       "Expert car accessories guides, fitment tips and aftercare advice from CrazzyCars.pk — body kits, LED lights, carbon fiber and more for Pakistan.",
     path: "/blogs",

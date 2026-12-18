@@ -18,6 +18,7 @@ export function ProductListingSection({
   title,
   categoryName,
   showTitle = true,
+  titleAs,
   emptyMessage,
   layout = "page",
   /** First N cards eager. -400.webp thumbs are ~15–30KB; prefer paint over lazy gaps. */
@@ -62,6 +63,7 @@ export function ProductListingSection({
         sort={listing.sort}
         view={listing.view}
         showTitle={showTitle}
+        titleAs={titleAs}
       />
       <ServerProductGrid
         products={products}

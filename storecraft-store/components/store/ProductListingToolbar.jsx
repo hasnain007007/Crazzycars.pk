@@ -99,12 +99,13 @@ export function ProductListingToolbar({
   onPageSizeChange,
   onViewChange,
   showTitle = true,
+  titleAs = "h2",
 }) {
   return (
     <div id="product-listing-top" className="pl-toolbar-wrap" tabIndex={-1}>
       {showTitle ? (
         <div className="pl-toolbar-heading">
-          {title ? <h2 className="pl-toolbar-title">{title}</h2> : <span />}
+          {title ? (titleAs === "p" ? <p className="pl-toolbar-title">{title}</p> : <h2 className="pl-toolbar-title">{title}</h2>) : <span />}
           <p className="pl-toolbar-count">
             {formatShowingLabel({ total, page, pageSize, loading })}
           </p>

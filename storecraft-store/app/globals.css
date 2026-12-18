@@ -9343,3 +9343,37 @@ html[data-listing="busy"]::before { content: ""; position: fixed; left: 0; top: 
   .pdp-rail .product-grid::-webkit-scrollbar { display: none; }
   .pdp-rail .product-grid > * { flex: 0 0 44%; scroll-snap-align: start; }
 }
+
+/* Footer: popular car pages and city delivery pages (plain text links). */
+.store-footer .footer-popular {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.store-footer .footer-popular-inner {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 12px 16px;
+}
+.store-footer .footer-popular-row {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 2px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.store-footer .footer-popular-label {
+  color: rgba(255, 255, 255, 0.5);
+  font-weight: 600;
+}
+.store-footer .footer-popular-link {
+  color: rgba(255, 255, 255, 0.72);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+.store-footer .footer-popular-link:hover {
+  color: #ffffff;
+}
