@@ -1,4 +1,5 @@
 import { PageJsonLd } from "@/components/seo/PageJsonLd";
+import { withQuickWinMetadata } from "@/lib/seo/quickWinSeo";
 import { ProductExtras } from "@/components/store/ProductExtras";
 import { getPublicStoreSettings } from "@/lib/serverSettings";
 import { PRODUCT_CHOICE_SELECT } from "@/lib/productChoiceSelect";
@@ -498,7 +499,7 @@ const loadContent = cache(async (slug) => {
   return null;
 });
 
-export const generateMetadata = withSafeMetadata(async function buildSlugMetadata({
+export const generateMetadata = withSafeMetadata(withQuickWinMetadata(async function buildSlugMetadata({
   params,
   searchParams,
 }) {
@@ -667,7 +668,7 @@ export const generateMetadata = withSafeMetadata(async function buildSlugMetadat
       images: [pageOgAbs],
     },
   };
-});
+}, async ({ params }) => `/${String((await params)?.slug || "").toLowerCase()}`));
 
 function toProductLd(product, reviews = []) {
   const images = resolveProductImageUrls(product);

@@ -1,4 +1,5 @@
 import { withListingPageMetadata } from "@/lib/listingQuery";
+import { withQuickWinMetadata } from "@/lib/seo/quickWinSeo";
 import Link from "next/link";
 import { RememberMyCar } from "@/components/store/MyCar";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -101,7 +102,7 @@ function shortenVehicleHeroPlain(text) {
   return `${t.slice(0, HERO_DESC_MAX).replace(/\s+\S*$/, "").trim()}…`;
 }
 
-export const generateMetadata = withSafeMetadata(withListingPageMetadata(async function vehicleMetadata({ params, searchParams }) {
+export const generateMetadata = withSafeMetadata(withListingPageMetadata(withQuickWinMetadata(async function vehicleMetadata({ params, searchParams }) {
   const { slug } = await params;
   const slugStr = String(slug || "").trim();
   const listing = parseListingSearchParams(await searchParams);
@@ -180,7 +181,7 @@ export const generateMetadata = withSafeMetadata(withListingPageMetadata(async f
     if (String(err?.digest || "").startsWith("NEXT_")) throw err;
     return { title: "Car Accessories" };
   }
-}));
+}, async ({ params }) => `/cars/${String((await params)?.slug || "").toLowerCase()}`)));
 
 export default async function VehicleSlugPage({ params, searchParams }) {
   const { slug } = await params;

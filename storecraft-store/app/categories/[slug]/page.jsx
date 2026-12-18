@@ -1,4 +1,5 @@
 import { withListingPageMetadata } from "@/lib/listingQuery";
+import { withQuickWinMetadata } from "@/lib/seo/quickWinSeo";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
@@ -183,7 +184,7 @@ async function redirectLegacyCategoryParam(slugStr, listing) {
   }
 }
 
-export const generateMetadata = withSafeMetadata(withListingPageMetadata(async function categoryMetadata({ params, searchParams }) {
+export const generateMetadata = withSafeMetadata(withListingPageMetadata(withQuickWinMetadata(async function categoryMetadata({ params, searchParams }) {
   const { slug } = await params;
   const slugStr = String(slug || "").trim();
   const listing = parseListingSearchParams(await searchParams);
@@ -303,7 +304,7 @@ export const generateMetadata = withSafeMetadata(withListingPageMetadata(async f
   }
 
   return { title: "Category Not Found", robots: { index: false, follow: false } };
-}));
+}, async ({ params }) => `/categories/${String((await params)?.slug || "").toLowerCase()}`)));
 
 export default async function CategoryPage({ params, searchParams }) {
   const { slug } = await params;
