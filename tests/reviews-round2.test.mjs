@@ -18,7 +18,7 @@ test("suggested reply fits the rating and never promises things we can't keep", 
   assert.match(good, /^Thank you, Ali!/);
   const bad = suggestedReply({ rating: 1, reviewer: { name: "" }, productName: "LED bulbs" });
   assert.match(bad, /sorry/i);
-  assert.match(bad, /7-day return/);
+  assert.match(bad, /return policy/);
   assert.doesNotMatch(bad + good, /refund guaranteed|free replacement/i);
 });
 

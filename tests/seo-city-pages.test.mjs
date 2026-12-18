@@ -1,3 +1,4 @@
+import { STORE_POLICY } from "../storecraft-store/config/store-policy.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { roundedDownLabel, cleanCourierName, cityIsIndexable, CITY_MIN_DELIVERED_90D } from "../storecraft-store/lib/cityStats.js";
@@ -25,7 +26,7 @@ test("city page is indexable only with 10+ delivered orders in 90 days", () => {
 test("four rule-based city FAQs from shipping, COD and returns rules", () => {
   const faqs = cityRuleFaqs({ name: "Karachi", slug: "karachi", deliveryDays: "Typically 3–5 business days to Karachi." });
   assert.equal(faqs.length, 4);
-  assert.match(faqs[0].answer, /Rs 250/);
+  assert.match(faqs[0].answer, new RegExp(`Rs ${STORE_POLICY.shipping.standardFeePKR}\\b`));
   assert.match(faqs[1].answer, /Rs 300.*Rs 600.*Rs 1,000/);
   assert.match(faqs[3].answer, /7 days/);
   const lahore = cityRuleFaqs({ name: "Lahore", slug: "lahore", deliveryDays: "x" });

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { STORE_POLICY } from "@/config/store-policy";
 import { notFound } from "next/navigation";
 import { dbConnect } from "@/lib/db";
 import Category from "@/lib/models/Category.model";
@@ -213,7 +214,7 @@ export default async function CityAccessoriesPage({ params }) {
               </li>
             ) : null}
             <li>
-              Delivery charge: Rs 250 per order, Rs 500 with bulky items. Body kits: you pay the courier's freight on collection.
+              Delivery charge: Rs {STORE_POLICY.shipping.standardFeePKR.toLocaleString("en-PK")} per order, Rs {STORE_POLICY.shipping.bulkyFeePKR.toLocaleString("en-PK")} with bulky items. Body kits: you pay the courier's freight on collection.
             </li>
             {city.deliveryDays ? <li>Delivery time: {city.deliveryDays}</li> : null}
             {stats.topCourier ? <li>Most {city.name} orders go by {stats.topCourier}.</li> : null}
