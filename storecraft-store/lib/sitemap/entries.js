@@ -11,9 +11,11 @@ import {
   STOREFRONT_PRODUCT_FILTER,
   WEBSITE_PRODUCT_FILTER,
   SITEMAP_LISTING_EXTRA,
+  STOREFRONT_PRODUCT_FILTER,
 } from "@/lib/productVisibility";
 import { CITY_LANDING_SLUGS, cityPath } from "@/lib/cityLandingPages";
 import { isRedirectSourcePath } from "@/lib/deletedUrlRedirects.mjs";
+import { PRODUCT_SITEMAP_FORCE } from "@/config/productIndexOverrides";
 import {
   productHasExternalCanonical,
   productHasRealImage,
@@ -35,6 +37,28 @@ const SITEMAP_PRODUCT_FILTER = {
     { "pricing.regularPrice": { $gt: 0 } },
   ],
 };
+
+const SITEMAP_PRODUCT_FIELDS =
+  "slug updatedAt createdAt pricing media images image seo primaryCarSlug onCarPreviews compatibleVehicles compatibleCars vehicleCompatibility inventory";
+
+/** Sitemap products, plus owner-forced pages that are hidden from listings (priced and in stock only). */
+async function loadSitemapProducts(fields = SITEMAP_PRODUCT_FIELDS) {
+  const [main, forced] = await Promise.all([
+    Product.find(SITEMAP_PRODUCT_FILTER).select(fields).lean(),
+    Product.find({ ...STOREFRONT_PRODUCT_FILTER, slug: { $in: [...PRODUCT_SITEMAP_FORCE] } })
+      .select(fields)
+      .lean(),
+  ]);
+  const seen = new Set(main.map((p) => p.slug));
+  const extra = forced.filter((p) => {
+    if (seen.has(p.slug)) return false;
+    const price = Number(p.pricing?.salePrice) > 0 ? p.pricing.salePrice : p.pricing?.regularPrice;
+    const qty = Number(p.inventory?.quantity ?? 0);
+    const tracked = p.inventory?.trackInventory !== false;
+    return Number(price) > 0 && (!tracked || qty > 0);
+  });
+  return [...main, ...extra];
+}
 
 function isSitemapEligibleProduct(p) {
   if (!p?.slug || isRedirectSourcePath(`/${p.slug}`)) return false;
@@ -239,11 +263,7 @@ export async function fetchSitemapContext(headers) {
 
   const [products, categories, vehicles, withProducts, vehiclesWithProducts, cmsPages, blogPosts] =
     await Promise.all([
-      Product.find(SITEMAP_PRODUCT_FILTER)
-        .select(
-          "slug updatedAt createdAt pricing media images image seo primaryCarSlug onCarPreviews compatibleVehicles compatibleCars vehicleCompatibility"
-        )
-        .lean(),
+      loadSitemapProducts(),
       Category.find({ status: "active" }).select("slug updatedAt createdAt contentUpdatedAt _id").lean(),
       Vehicle.find({ isActive: true }).select("slug updatedAt createdAt contentUpdatedAt _id").lean(),
       categoryIdsWithProducts(),
@@ -395,11 +415,7 @@ export async function getProductSitemapEntries(headers, _siteId, chunkIndex = 0)
 export async function getImageSitemapEntries(headers, _siteId, chunkIndex = 0) {
   const siteUrl = absoluteUrl("/", { headers }).replace(/\/+$/, "");
   await dbConnect();
-  const products = await Product.find(SITEMAP_PRODUCT_FILTER)
-    .select(
-      "slug name updatedAt createdAt media images image seo primaryCarSlug onCarPreviews compatibleVehicles compatibleCars vehicleCompatibility"
-    )
-    .lean();
+  const products = await loadSitemapProducts(`${SITEMAP_PRODUCT_FIELDS} name`);
   const rows = (products || [])
     .filter(isSitemapEligibleProduct)
     .map((p) => {

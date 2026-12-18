@@ -16,6 +16,7 @@ import {
   TIER3_CAR_SLUGS,
 } from "../../config/carTiers.js";
 import { styleKeyFromSlug } from "../styleFamily.mjs";
+import { isOwnerNoindexProduct } from "../../config/productIndexOverrides.js";
 
 const STYLE_KEYS_LONGEST_FIRST = Object.values(STYLE_FAMILY_DEFS)
   .flatMap((f) => f.styleKeys)
@@ -110,6 +111,7 @@ export function policyForProduct(productOrSlug) {
  * Weak tier-1 Batman pages (no on-car photo / no fits years) are also delisted.
  */
 export function shouldDelistFromDiscovery(productOrSlug) {
+  if (isOwnerNoindexProduct(productOrSlug)) return true;
   const pol = policyForProduct(productOrSlug);
   if (pol.action === "redirect" || pol.tier === 3) return true;
   if (pol.action === "noindex") return true;
@@ -139,6 +141,7 @@ export function isTier1PerCarSitemapProduct(productOrSlug) {
  * keep tier 1 + tier 2; drop tier 3. Does not use sitemap delist (tier 2 stays linkable).
  */
 export function allowInternalSeoLink(productOrSlug) {
+  if (isOwnerNoindexProduct(productOrSlug)) return false;
   const pol = policyForProduct(productOrSlug);
   if (!pol.tier || pol.tier === 3) return false;
   if (pol.apply !== "full" && pol.apply !== "safe") return false;
@@ -151,6 +154,7 @@ export function allowInternalSeoLink(productOrSlug) {
  * Weak tier-1 Batman (no photo / no fits) out. Other products unchanged.
  */
 export function shouldExcludeFromMerchantFeed(productOrSlug) {
+  if (isOwnerNoindexProduct(productOrSlug)) return true;
   const pol = policyForProduct(productOrSlug);
   if (pol.action === "redirect" || pol.tier === 3) return true;
   if (pol.apply === "full" || pol.apply === "safe") {
@@ -224,6 +228,7 @@ export function isWeakTier1Product(productOrSlug) {
  * @returns {{ index: boolean, follow: boolean } | null}
  */
 export function robotsForProduct(productOrSlug) {
+  if (isOwnerNoindexProduct(productOrSlug)) return { index: false, follow: true };
   const pol = policyForProduct(productOrSlug);
   if (pol.action === "noindex") return { index: false, follow: true };
   if (pol.action === "redirect") return { index: false, follow: true };
