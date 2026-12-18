@@ -92,5 +92,8 @@ export function assertCodAdvanceAllowsStatus(order, nextStatus, opts = {}) {
   const next = String(nextStatus || "").toLowerCase();
   if (!ADVANCE_BLOCKED_FULFILLMENT_STATUSES.has(next)) return { ok: true };
   if (opts.allowWithoutAdvance) return { ok: true, overridden: true };
+  // The courier already has (or delivered) the parcel: record what really happened.
+  // The advance check is for sending a parcel, not for recording a delivery.
+  if (opts.courierReported) return { ok: true, overridden: true };
   return { ok: false, error: advanceUnpaidErrorMessage(order, `move to ${next}`) };
 }

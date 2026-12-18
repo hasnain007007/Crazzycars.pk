@@ -77,3 +77,36 @@ test("booking with a different amount is refused unless confirmed", async () => 
     assert.match(read(f), /COD_AMOUNT_MISMATCH/, f);
   }
 });
+
+test("courier delivered: short collection stays partial with the amount still owed", async () => {
+  const { applyCourierDeliveredPayment } = await import("../storecraft-admin/lib/codRemaining.js");
+  const o = structuredClone(order753);
+  const r = applyCourierDeliveredPayment(o, { collected: 7150, source: "PostEx" });
+  assert.equal(r.short, 4000);
+  assert.equal(o.paymentStatus, "partial");
+  assert.equal(o.payment.paidAmount, 7750);
+  assert.equal(o.payment.remainingCod, 4000);
+  const full = { paymentStatus: "unpaid", paymentMethod: "cod", payment: {}, pricing: { total: 7749 } };
+  applyCourierDeliveredPayment(full, { collected: null, source: "Run Courier" });
+  assert.equal(full.paymentStatus, "paid");
+  assert.equal(full.payment.paidAmount, 7749);
+});
+
+test("courier-reported delivery is never blocked by the unpaid advance check", async () => {
+  const { assertCodAdvanceAllowsStatus } = await import("../storecraft-admin/lib/codAdvanceGate.js");
+  const o = { paymentMethod: "cod", paymentStatus: "unpaid", payment: { advanceRequired: 600, advanceMode: "booking", advancePolicyVersion: 2, paidAmount: 0 }, pricing: { total: 7749 } };
+  assert.equal(assertCodAdvanceAllowsStatus(o, "delivered", { courierReported: true }).ok, true);
+  for (const f of ["storecraft-admin/app/api/orders/sync-live/route.js", "storecraft-admin/app/api/runcourier/track-bulk/route.js", "storecraft-admin/app/api/postex/track-bulk/route.js", "storecraft-admin/lib/postexWebhook.js", "storecraft-admin/lib/runcourierWebhook.js"]) {
+    const src = read(f);
+    assert.match(src, /assertCodAdvanceAllowsStatus\(order, mapped, \{ courierReported: true \}\)/, f);
+    assert.match(src, /applyCourierDeliveredPayment\(/, f);
+  }
+});
+
+test("courier sync loads history before adding to it (no wiped timelines)", () => {
+  for (const f of ["storecraft-admin/app/api/orders/sync-live/route.js", "storecraft-admin/app/api/runcourier/track-bulk/route.js", "storecraft-admin/app/api/postex/track-bulk/route.js"]) {
+    const src = read(f);
+    const sel = src.match(/\.select\(\s*(?:\/\/[^\n]*\n\s*)?"([^"]+)"/)[1];
+    for (const k of ["statusHistory", "timeline", "payment", "pricing"]) assert.ok(sel.split(" ").includes(k), `${f} ${k}`);
+  }
+});

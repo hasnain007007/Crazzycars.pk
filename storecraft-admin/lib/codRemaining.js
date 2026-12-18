@@ -32,3 +32,61 @@ export function codAmountMismatch(requested, due) {
       `Rs. ${d.toLocaleString()} (order total minus advance).`,
   };
 }
+
+/**
+ * Courier says "Delivered" on a COD order: record what was really collected.
+ * advance + collected >= total → paid; otherwise partial with the shortfall still owed
+ * (never trusts the saved remainingCod, which can be from before items were added).
+ * `collected` = amount the courier was booked to collect, or null when unknown
+ * (then we assume the full amount still owed was collected).
+ */
+export function applyCourierDeliveredPayment(order, { collected = null, actor = "Courier", source = "courier" } = {}) {
+  if (String(order?.paymentStatus || "").toLowerCase() === "paid") return { changed: false };
+  const total = Math.max(0, Math.round(Number(order?.pricing?.total ?? order?.total) || 0));
+  const advance = advancePaid(order);
+  const owed = Math.max(0, total - advance);
+  const got =
+    collected != null && Number.isFinite(Number(collected))
+      ? Math.max(0, Math.round(Number(collected)))
+      : owed;
+  const paidNow = advance + got;
+  if (!order.payment || typeof order.payment !== "object") order.payment = {};
+  order.payment.paidAt = new Date();
+  order.payment.paidAmount = paidNow;
+  order.payment.amount = paidNow;
+  const short = Math.max(0, total - paidNow);
+  order.payment.remainingCod = short;
+  order.paymentStatus = short > 0 ? "partial" : "paid";
+  order.markModified?.("payment");
+  if (!Array.isArray(order.statusHistory)) order.statusHistory = [];
+  order.statusHistory.push({
+    status: order.paymentStatus,
+    changedBy: actor,
+    changedAt: new Date(),
+    note:
+      short > 0
+        ? `Delivered via ${source}: courier collected Rs. ${got}, Rs. ${short} still owed by customer`
+        : `Delivered via ${source}: COD collected, payment marked Paid`,
+  });
+  if (short > 0) {
+    if (!Array.isArray(order.timeline)) order.timeline = [];
+    order.timeline.push({
+      status: "cod_short",
+      title: "Courier collected less than owed",
+      description: `Total Rs. ${total}, advance Rs. ${advance}, courier collected Rs. ${got}. Customer still owes Rs. ${short}.`,
+      timestamp: new Date(),
+      by: "system",
+    });
+    order.markModified?.("timeline");
+  }
+  return { changed: true, short, paidNow };
+}
+
+/** Amount PostEx was booked to collect: saved at booking, else what PostEx tracking reports. */
+export function postexCollectedAmount(order, live) {
+  const saved = order?.postexCodAmount;
+  if (saved != null && Number.isFinite(Number(saved))) return Math.round(Number(saved));
+  const fromLive = live?.invoicePayment;
+  if (fromLive != null && Number.isFinite(Number(fromLive))) return Math.round(Number(fromLive));
+  return null;
+}

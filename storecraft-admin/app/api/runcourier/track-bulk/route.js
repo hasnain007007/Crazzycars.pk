@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { applyCourierDeliveredPayment } from "@/lib/codRemaining";
 import mongoose from "mongoose";
 import { dbConnect } from "@/lib/db";
 import { getRequestUser } from "@/lib/getRequestUser";
@@ -45,7 +46,8 @@ export async function POST(request) {
 
     const orders = await Order.find({ _id: { $in: orderIds } })
       .select(
-        "orderNumber orderStatus trackingNumber courier tracking paymentStatus paymentMethod runCourierApi runCourierLabel"
+        // statusHistory + timeline must be loaded, or saving the pushed entry wipes the old history.
+        "orderNumber orderStatus trackingNumber courier tracking paymentStatus paymentMethod payment pricing total statusHistory timeline deliveredAt runCourierApi runCourierLabel"
       )
       .exec();
 
@@ -124,7 +126,7 @@ export async function POST(request) {
         const mapped = syncOrderStatus ? mapRunCourierStatusToOrderStatus(live.status) : null;
         if (mapped && order.orderStatus !== mapped) {
           if (!(order.orderStatus === "delivered" && mapped === "shipped")) {
-            const gate = assertCodAdvanceAllowsStatus(order, mapped);
+            const gate = assertCodAdvanceAllowsStatus(order, mapped, { courierReported: true });
             if (!gate.ok) {
               await order.save({ validateModifiedOnly: true });
               results.push({
@@ -166,10 +168,7 @@ export async function POST(request) {
             if (isRunCourierDeliveredStatus(live.status)) {
               if (!order.deliveredAt) order.deliveredAt = new Date();
               if (isCodPaymentMethod(order.paymentMethod) && order.paymentStatus !== "paid") {
-                order.paymentStatus = "paid";
-                if (!order.payment || typeof order.payment !== "object") order.payment = {};
-                order.payment.paidAt = new Date();
-                order.markModified("payment");
+                applyCourierDeliveredPayment(order, { actor: "Run Courier sync", source: "Run Courier" });
               }
             }
           }

@@ -5,6 +5,7 @@
  * Body (optional): { limit?: number } — max orders to process (default 120, max 200).
  */
 import { NextResponse } from "next/server";
+import { applyCourierDeliveredPayment, postexCollectedAmount } from "@/lib/codRemaining";
 import { dbConnect } from "@/lib/db";
 import { getRequestUser } from "@/lib/getRequestUser";
 import { denyUnlessCapability } from "@/lib/denyCapability";
@@ -117,7 +118,7 @@ async function syncOneOrder(order, { settings, userName }) {
   if (mapped && order.orderStatus !== mapped) {
     // Never demote delivered → shipped
     if (!(order.orderStatus === "delivered" && mapped === "shipped")) {
-      const gate = assertCodAdvanceAllowsStatus(order, mapped);
+      const gate = assertCodAdvanceAllowsStatus(order, mapped, { courierReported: true });
       if (!gate.ok) {
         // Still persist tracking fields below; only block fulfillment status change.
         await order.save();
@@ -157,10 +158,11 @@ async function syncOneOrder(order, { settings, userName }) {
       if (mapped === "delivered" || isRunCourierDeliveredStatus(live.status)) {
         if (!order.deliveredAt) order.deliveredAt = new Date();
         if (isCodPaymentMethod(order.paymentMethod) && order.paymentStatus !== "paid") {
-          order.paymentStatus = "paid";
-          if (!order.payment || typeof order.payment !== "object") order.payment = {};
-          order.payment.paidAt = new Date();
-          order.markModified("payment");
+          applyCourierDeliveredPayment(order, {
+            collected: source === "postex" ? postexCollectedAmount(order, live) : null,
+            actor: userName || "Admin",
+            source: source === "postex" ? "PostEx" : "Run Courier",
+          });
         }
       }
 
@@ -209,7 +211,8 @@ export async function POST(request) {
       })
     )
       .select(
-        "orderNumber orderStatus trackingNumber courier tracking paymentStatus paymentMethod runCourierApi runCourierLabel deliveredAt payment"
+        // statusHistory + timeline must be loaded, or saving the pushed entry wipes the old history.
+        "orderNumber orderStatus trackingNumber courier tracking paymentStatus paymentMethod runCourierApi runCourierLabel deliveredAt payment pricing total postexCodAmount statusHistory timeline"
       )
       .sort({ shippedAt: -1, updatedAt: -1 })
       .limit(limit)

@@ -12,6 +12,7 @@ import { storefrontTrackingUrl } from "@/lib/postex";
 import { ORDER_STATUS_TIMELINE_TITLES } from "@/lib/orderStatusTimeline";
 import { assertCodAdvanceAllowsStatus } from "@/lib/codAdvanceGate";
 import { isCodPaymentMethod } from "@/lib/pakistaniPaymentMethods";
+import { applyCourierDeliveredPayment, postexCollectedAmount } from "@/lib/codRemaining";
 
 export const POSTEX_WEBHOOK_HEADER = "x-webhook-secret";
 export const RAW_PAYLOAD_LOG_LIMIT = 20;
@@ -126,7 +127,7 @@ export function applyPostexStatusToOrder(order, parsed) {
   if (mapped && order.orderStatus !== mapped) {
     // Never move backwards from delivered → shipped via webhook noise
     if (!(order.orderStatus === "delivered" && mapped === "shipped")) {
-      const gate = assertCodAdvanceAllowsStatus(order, mapped);
+      const gate = assertCodAdvanceAllowsStatus(order, mapped, { courierReported: true });
       if (!gate.ok) {
         notes.push(`Blocked status → ${mapped}: ${gate.error}`);
       } else {
@@ -165,27 +166,10 @@ export function applyPostexStatusToOrder(order, parsed) {
       changed = true;
     }
     if (isCodPaymentMethod(order.paymentMethod) && order.paymentStatus !== "paid") {
-      order.paymentStatus = "paid";
-      if (!order.payment || typeof order.payment !== "object") {
-        order.payment = {};
-      }
-      order.payment.paidAt = new Date();
-      const remaining = Math.max(0, Number(order.payment.remainingCod) || 0);
-      if (remaining > 0) {
-        order.payment.paidAmount = Math.max(0, Number(order.payment.paidAmount) || 0) + remaining;
-        order.payment.remainingCod = 0;
-      }
-      order.markModified?.("payment");
-      if (!Array.isArray(order.statusHistory)) order.statusHistory = [];
-      order.statusHistory.push({
-        status: "paid",
-        changedBy: actor,
-        changedAt: new Date(),
-        note: `Order #${order.orderNumber}: COD delivery confirmed via Postex webhook, payment status auto-updated to Paid`,
-      });
-      codMarkedPaid = true;
+      const r = applyCourierDeliveredPayment(order, { collected: postexCollectedAmount(order, parsed), actor, source: "Postex" });
+      codMarkedPaid = order.paymentStatus === "paid";
       changed = true;
-      notes.push("COD paymentStatus → paid");
+      notes.push(r.short > 0 ? `COD short by Rs. ${r.short} → partial` : "COD paymentStatus → paid");
     }
   }
 

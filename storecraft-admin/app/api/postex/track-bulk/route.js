@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { applyCourierDeliveredPayment, postexCollectedAmount } from "@/lib/codRemaining";
+import { isCodPaymentMethod } from "@/lib/pakistaniPaymentMethods";
 import mongoose from "mongoose";
 import { dbConnect } from "@/lib/db";
 import { getRequestUser } from "@/lib/getRequestUser";
@@ -53,7 +55,7 @@ export async function POST(request) {
 
     const orders = await Order.find({ _id: { $in: orderIds } })
       .select(
-        "orderNumber orderStatus trackingNumber courier tracking paymentStatus paymentMethod runCourierApi runCourierLabel"
+        "orderNumber orderStatus trackingNumber courier tracking paymentStatus paymentMethod payment pricing total postexCodAmount statusHistory timeline deliveredAt runCourierApi runCourierLabel"
       )
       .exec();
 
@@ -129,7 +131,7 @@ export async function POST(request) {
         let orderStatusSynced = null;
         const mapped = syncOrderStatus ? mapPostexToOrderStatus(live.status) : null;
         if (mapped && order.orderStatus !== mapped) {
-          const gate = assertCodAdvanceAllowsStatus(order, mapped);
+          const gate = assertCodAdvanceAllowsStatus(order, mapped, { courierReported: true });
           if (!gate.ok) {
             await order.save({ validateModifiedOnly: true });
             results.push({
@@ -164,6 +166,17 @@ export async function POST(request) {
           order.markModified("timeline");
           if (mapped === "delivered" && !order.deliveredAt) {
             order.deliveredAt = new Date();
+          }
+          if (
+            mapped === "delivered" &&
+            isCodPaymentMethod(order.paymentMethod) &&
+            order.paymentStatus !== "paid"
+          ) {
+            applyCourierDeliveredPayment(order, {
+              collected: postexCollectedAmount(order, live),
+              actor: "PostEx sync",
+              source: "PostEx",
+            });
           }
           orderStatusSynced = { from: prev, to: mapped };
           syncedCount += 1;
