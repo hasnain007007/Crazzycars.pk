@@ -401,10 +401,7 @@ function BookingTab({ cities, courier, onToast, onDownload }) {
         ""
     ).trim();
 
-    const res = await fetch("/api/postex/create-shipment", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    const sendBody = {
         orderId: order.id,
         handling: extra.handling || courier.defaultHandling || "Normal",
         type: extra.type || row.type || courier.defaultShipperType || "Normal",
@@ -421,7 +418,8 @@ function BookingTab({ cities, courier, onToast, onDownload }) {
           )
         ),
         weight: Number(extra.weight || row.weight) || 0.5,
-        pieces: Number(extra.pieces || row.pieces) || 1,
+        // Left empty, the server counts the order's items (was always 1).
+        pieces: Number(extra.pieces || row.pieces) || undefined,
         invoiceDivision: Number(extra.invoiceDivision) || 1,
         remarks: extra.remarks || courier.shipperRemarks || "",
         paymentMethod: extra.paymentMethod || order.paymentMethod || "manual",
@@ -435,9 +433,24 @@ function BookingTab({ cities, courier, onToast, onDownload }) {
           phone,
           city: mappedCity || "",
         },
-      }),
-    });
-    const json = await res.json();
+      };
+    const send = (b) =>
+      fetch("/api/postex/create-shipment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(b),
+      }).then((r) => r.json());
+    let json = await send(sendBody);
+    if (!json.success && json.code === "COD_AMOUNT_MISMATCH") {
+      const proceed = window.confirm(
+        `${order.orderNumber || "Order"}: ${json.error}\n\nOK = book with Rs. ${Number(json.requested || 0).toLocaleString()} on purpose.\nCancel = do not book; fix the COD amount first.`
+      );
+      if (!proceed) {
+        patchRow(order.id, { cod: json.due });
+        throw new Error(`COD changed to Rs. ${Number(json.due || 0).toLocaleString()} — check and book again.`);
+      }
+      json = await send({ ...sendBody, confirmCodDifference: true });
+    }
     if (!json.success) {
       const suggest =
         Array.isArray(json.suggestions) && json.suggestions.length
@@ -445,6 +458,7 @@ function BookingTab({ cities, courier, onToast, onDownload }) {
           : "";
       throw new Error(`${json.error || "Booking failed"}${suggest}`);
     }
+    if (json.codWarning) onToast(`${order.orderNumber || ""} ${json.codWarning}`.trim());
     if (json.labelDownloadUrl) onDownload(json.labelDownloadUrl);
     return json;
   }

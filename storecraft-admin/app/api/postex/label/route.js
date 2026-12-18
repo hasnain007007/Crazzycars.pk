@@ -10,23 +10,36 @@ import {
 import { fetchPostexTracking } from "@/lib/postex";
 
 /**
- * Shipment type for the airbill "Order Type" box. Saved at booking since Nov 2026; older
- * bookings ask PostEx (track-order returns the type it has on file). Falls back to "Normal".
+ * What PostEx has on file for this parcel: shipment type, COD amount and pieces, so our
+ * airbill prints exactly what the rider will collect. Saved at booking (type since Nov 2026,
+ * amount and pieces since Dec 2026); older bookings ask PostEx (4 s cap).
  */
-async function postexShipTypeFor(order, trackingNumber, settingsCourier) {
-  const saved = String(order?.postexShipType || "").trim();
-  if (saved) return saved;
+async function postexBookedInfo(order, trackingNumber, settingsCourier) {
+  const savedType = String(order?.postexShipType || "").trim();
+  const savedCod = order?.postexCodAmount;
+  const hasSavedCod = savedCod != null && Number.isFinite(Number(savedCod));
+  const info = {
+    type: savedType,
+    cod: hasSavedCod ? Math.round(Number(savedCod)) : null,
+    pieces: Number(order?.postexPieces) || null,
+  };
+  if (savedType && hasSavedCod) return info;
   const carrier = String(order?.courier || order?.tracking?.carrier || "Postex");
-  if (!/postex/i.test(carrier)) return "";
+  if (!/postex/i.test(carrier)) return info;
   try {
     const res = await Promise.race([
       fetchPostexTracking(trackingNumber, { settingsCourier }),
       new Promise((resolve) => setTimeout(() => resolve(null), 4000)),
     ]);
-    return String(res?.orderType || "").trim();
+    if (!info.type) info.type = String(res?.orderType || "").trim();
+    if (info.cod == null && res?.invoicePayment != null && Number.isFinite(res.invoicePayment)) {
+      info.cod = res.invoicePayment;
+      if (!info.pieces && Number(res.pieces) > 0) info.pieces = Number(res.pieces);
+    }
   } catch {
-    return "";
+    /* keep what we have */
   }
+  return info;
 }
 
 export const dynamic = "force-dynamic";
@@ -118,17 +131,21 @@ export async function GET(request) {
     for (let i = 0; i < withOrders.length; i += 8) {
       const chunk = withOrders.slice(i, i + 8);
       const types = await Promise.all(
-        chunk.map((tn) => postexShipTypeFor(byTracking.get(tn), tn, settings.courier || {}))
+        chunk.map((tn) => postexBookedInfo(byTracking.get(tn), tn, settings.courier || {}))
       );
       chunk.forEach((tn, j) => shipTypes.set(tn, types[j]));
     }
     for (const tn of withOrders) {
       const order = byTracking.get(tn);
+      const booked = shipTypes.get(tn) || {};
       const fields = airbillFieldsFromOrder(order, {
         trackingNumber: tn,
         courier: order.courier || order.tracking?.carrier || "PostEx",
         settingsCourier: settings.courier || {},
-        orderType: shipTypes.get(tn) || "Normal",
+        orderType: booked.type || "Normal",
+        // Print the amount and pieces PostEx actually has, never a fresh guess.
+        ...(booked.cod != null ? { bookingOptions: { codAmount: booked.cod } } : {}),
+        ...(booked.pieces ? { pieces: booked.pieces } : {}),
       });
       items.push({ fields, orderNumber: order.orderNumber || fields.orderId });
     }

@@ -17,13 +17,12 @@ import {
 import RunCourierCitySelect from "@/components/runcourier/RunCourierCitySelect";
 import { isCodAdvanceUnpaid } from "@/lib/codAdvanceGate";
 import { formatAdminPrice, roundRupees } from "@/lib/currency";
+import { partialRemainingCod } from "@/lib/codRemaining";
 
 function defaultCod(order, orderTotal) {
   const status = String(order?.paymentStatus || "").toLowerCase();
-  if (status === "partial") {
-    const remaining = Number(order?.payment?.remainingCod);
-    if (Number.isFinite(remaining) && remaining >= 0) return Math.round(remaining);
-  }
+  // Fresh total minus advance — the saved remainingCod can be from before items were added.
+  if (status === "partial") return partialRemainingCod(order, orderTotal);
   if (status === "paid") return 0;
   return Math.max(0, Math.round(Number(orderTotal) || 0));
 }
@@ -248,11 +247,7 @@ export default function RunCourierBookingPanel({
     setSuccess("");
     try {
       const cod = Math.max(0, Math.round(Number(codAmount) || 0));
-      const res = await fetch("/api/runcourier/create-shipment", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const sendBody = {
           orderId: order.id || order._id,
           rebook,
           selectedApi: pickRunCourierSelectApi(selectedApi, carriers),
@@ -268,9 +263,29 @@ export default function RunCourierBookingPanel({
           cityName: dest,
           paymentMethod: cod > 0 ? "COD" : "Prepaid",
           allowWithoutAdvance: advanceUnpaid && allowWithoutAdvance,
-        }),
-      });
-      const data = await res.json();
+        };
+      const send = (b) =>
+        fetch("/api/runcourier/create-shipment", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(b),
+        }).then((r) => r.json());
+      let data = await send(sendBody);
+      if (!data.success && data.code === "COD_AMOUNT_MISMATCH") {
+        const due = Math.round(Number(data.due) || 0);
+        const proceed = window.confirm(
+          `${data.error}\n\nOK = book with Rs. ${Number(data.requested || 0).toLocaleString()} on purpose.\n` +
+            `Cancel = change the amount to Rs. ${due.toLocaleString()} and check again.`
+        );
+        if (!proceed) {
+          codManual.current = false;
+          setCodAmount(due);
+          setError(`Amount changed to Rs. ${due.toLocaleString()} (order total minus advance). Check it and book again.`);
+          return;
+        }
+        data = await send({ ...sendBody, confirmCodDifference: true });
+      }
       if (!data.success) {
         const covered = Array.isArray(data.coveredBy) && data.coveredBy.length
           ? ` Also covers: ${data.coveredBy.map((c) => c.title || c).join(", ")}.`

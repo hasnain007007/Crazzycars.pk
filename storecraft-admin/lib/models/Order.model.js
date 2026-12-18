@@ -225,6 +225,9 @@ const orderSchema = new mongoose.Schema(
     postexLabel: { type: String, default: "", trim: true },
     /** PostEx shipment type used at booking (Normal / Reversed / Replacement / Overland). */
     postexShipType: { type: String, default: "", trim: true },
+    /** Exact COD amount and pieces sent to PostEx at booking, so our airbill prints the same. */
+    postexCodAmount: { type: Number, default: null },
+    postexPieces: { type: Number, default: null },
     /** Cached Run Courier label (base64 PDF) — separate from postexLabel. */
     runCourierLabel: { type: String, default: "", trim: true },
     /** Select API used for Run Courier booking (Trax, TCS, Auto, …). */

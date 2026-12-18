@@ -14,11 +14,13 @@ import {
   fetchPostexLabel,
   buildCleanStreetAddress,
   isPrepaidOrder,
+  resolvePostexCodAmount,
   storefrontTrackingUrl,
   POSTEX_CITY_PERSIST_REASONS,
 } from "@/lib/postex";
 import { assertCodAdvanceAllowsDispatch } from "@/lib/codAdvanceGate";
 import { archiveCurrentTracking } from "@/lib/previousTrackings";
+import { codAmountMismatch } from "@/lib/codRemaining";
 
 function requestIp(request) {
   return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "";
@@ -147,6 +149,13 @@ export async function POST(request) {
       (await Settings.findOne({}).lean()) ||
       {};
 
+    // What the customer still owes right now, worked out fresh (ignores the booking box).
+    const freshDue = resolvePostexCodAmount(order.toObject(), {}, settings.courier || {});
+    if (!body.confirmCodDifference) {
+      const mismatch = codAmountMismatch(body.codAmount, freshDue);
+      if (mismatch) return NextResponse.json(mismatch, { status: 409 });
+    }
+
     const adminName = user.name || "Admin";
     if (advanceGate.overridden) {
       if (!Array.isArray(order.timeline)) order.timeline = [];
@@ -271,6 +280,27 @@ export async function POST(request) {
       shipType: result.orderType || body.type,
     });
 
+    const bookedCod = Number.isFinite(Number(result.invoicePayment))
+      ? Math.round(Number(result.invoicePayment))
+      : null;
+    order.postexCodAmount = bookedCod;
+    order.postexPieces = Number(result.pieces) || null;
+    let codWarning = "";
+    if (bookedCod != null && bookedCod !== freshDue) {
+      codWarning =
+        `PostEx will collect Rs. ${bookedCod.toLocaleString()} but this order still owes ` +
+        `Rs. ${freshDue.toLocaleString()}. If that is wrong, cancel and rebook with the right amount.`;
+      if (!Array.isArray(order.timeline)) order.timeline = [];
+      order.timeline.push({
+        status: "postex_cod_mismatch",
+        title: "PostEx amount differs from amount due",
+        description: `${adminName} booked COD Rs. ${bookedCod} — order total minus advance is Rs. ${freshDue}.`,
+        timestamp: new Date(),
+        by: "admin",
+      });
+      order.markModified("timeline");
+    }
+
     await order.save();
 
     let emailSummary = { trackingEmail: "none", trackingEmailOk: false, trackingEmailError: "" };
@@ -312,6 +342,9 @@ export async function POST(request) {
       trackingNumber: result.trackingNumber,
       orderReference: result.orderReference || "",
       trackingUrl: order.trackingUrl,
+      codAmount: bookedCod,
+      amountDue: freshDue,
+      codWarning,
       matchedCity: matchedCity || "",
       cityResolvedFrom: result.cityResolvedFrom || "",
       label: label ? true : false,

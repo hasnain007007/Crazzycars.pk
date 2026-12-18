@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { codAmountMismatch } from "@/lib/codRemaining";
 import mongoose from "mongoose";
 import { logActivity } from "@/lib/auth";
 import { dbConnect } from "@/lib/db";
@@ -17,6 +18,7 @@ import {
   isRunCourierServiceRefusal,
   resolveBookingSelectApi,
   RUN_COURIER_DEFAULT_API,
+  resolveRunCourierCodAmount,
   storefrontTrackingUrl,
 } from "@/lib/runcourier";
 import {
@@ -270,6 +272,13 @@ export async function POST(request) {
     const allowCourierFallback =
       body.autoSwitchCourier === true ||
       (!lockCourier && body.allowCourierFallback !== false);
+    // Hard stop: booking box amount must equal what the customer still owes.
+    if (!body.confirmCodDifference) {
+      const freshDue = resolveRunCourierCodAmount(order.toObject(), {}, settings?.courier || {});
+      const mismatch = codAmountMismatch(body.codAmount, freshDue);
+      if (mismatch) return NextResponse.json(mismatch, { status: 409 });
+    }
+
     const bookingOptions = {
       selectedApi: resolveBookingSelectApi(
         rawSelectedApi,

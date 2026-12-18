@@ -48,6 +48,7 @@ import {
   getOrderShippedWhatsAppMessage,
 } from "@/lib/whatsappTemplates";
 import { isCodPaymentMethod } from "@/lib/pakistaniPaymentMethods";
+import { partialRemainingCod } from "@/lib/codRemaining";
 
 function orderItemCount(order) {
   const items = Array.isArray(order?.items) ? order.items : [];
@@ -84,10 +85,8 @@ function formatCurrencyAmount(order, amount) {
 
 function defaultPostexCodAmount(order, orderTotal, prepaid) {
   const status = String(order?.paymentStatus || "").toLowerCase();
-  if (status === "partial") {
-    const remaining = Number(order?.payment?.remainingCod);
-    if (Number.isFinite(remaining) && remaining >= 0) return Math.round(remaining);
-  }
+  // Fresh total minus advance — the saved remainingCod can be from before items were added.
+  if (status === "partial") return partialRemainingCod(order, orderTotal);
   if (prepaid || status === "paid") return 0;
   return Math.max(0, Math.round(Number(orderTotal) || 0));
 }
@@ -1345,6 +1344,29 @@ export function OrderDetail({ orderId }) {
           body: JSON.stringify({ ...payload, allowWithoutAdvance: true }),
         });
         data = await res.json();
+        payload.allowWithoutAdvance = true;
+      }
+      if (!data.success && data.code === "COD_AMOUNT_MISMATCH") {
+        const due = Math.round(Number(data.due) || 0);
+        const proceed = window.confirm(
+          `${data.error}\n\nOK = book with Rs. ${Number(data.requested || 0).toLocaleString()} on purpose.\n` +
+            `Cancel = change the amount to Rs. ${due.toLocaleString()} and check again.`
+        );
+        if (!proceed) {
+          postexCodManual.current = false;
+          setPostexCodAmount(due);
+          setPostexError(
+            `Amount changed to Rs. ${due.toLocaleString()} (order total minus advance). Check it and book again.`
+          );
+          return;
+        }
+        res = await fetch("/api/postex/create-shipment", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...payload, confirmCodDifference: true }),
+        });
+        data = await res.json();
       }
       if (data.success) {
         setPostexSuccess(`Booked with PostEx. Tracking: ${data.trackingNumber}`);
@@ -1355,6 +1377,7 @@ export function OrderDetail({ orderId }) {
         setTrackingUrl(data.trackingUrl || postexPublicTrackingUrl(data.trackingNumber));
         setHasLabel(Boolean(data.hasLabel));
         toast.success(`Booked with Postex: ${data.trackingNumber}`);
+        if (data.codWarning) toast.error(data.codWarning, { duration: 15000 });
         if (data.trackingEmail === "sent") {
           toast.success("Tracking email sent to customer");
         } else if (data.trackingEmail === "failed") {

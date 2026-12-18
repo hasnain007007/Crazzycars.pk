@@ -47,6 +47,8 @@ const POSTEX = {
       type: input.type || input.shipType || input.orderType || undefined,
     };
     if (num(input.codAmount) !== undefined) body.codAmount = num(input.codAmount);
+    // A different amount from what the order owes is refused unless confirmed on purpose.
+    if (input.confirmCodDifference === true) body.confirmCodDifference = true;
     const res = await callAdminRoute(req, postexBook, { path: "/api/postex/create-shipment", method: "POST", body, by: input.by });
     return { res, data: await readJson(res), carrierName: "PostEx" };
   },

@@ -167,6 +167,11 @@ export function parsePostexOrderDetail(json, trackingNumber) {
     pieces: Number(dist.items ?? dist.pieces ?? dist.itemCount) || 1,
     /** Shipment type PostEx has on file (Normal / Reversed / Replacement / Overland). */
     orderType: pick(dist, "orderType", "orderTypeName", "shipmentType"),
+    /** COD amount PostEx will collect (what the rider asks the customer for). */
+    invoicePayment:
+      dist.invoicePayment != null && dist.invoicePayment !== ""
+        ? Math.round(Number(dist.invoicePayment))
+        : null,
   };
 }
 
@@ -1098,6 +1103,8 @@ export async function createPostexShipment(orderData, options = {}) {
           ...parsed,
           matchedCity: payload.cityName,
           orderType: payload.orderType,
+          invoicePayment: payload.invoicePayment,
+          pieces: payload.pieces,
           cityResolvedFrom: cityCheck.original || "",
           cityMatchReason: cityCheck.reason || "",
         };

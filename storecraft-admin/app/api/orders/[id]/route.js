@@ -13,6 +13,7 @@ import Invoice from "@/lib/models/Invoice.model";
 import Product from "@/lib/models/Product.model";
 import { orderGrandTotal, orderPricing } from "@/lib/orderFormat";
 import { roundRupees } from "@/lib/currency";
+import { partialRemainingCod } from "@/lib/codRemaining";
 import { ORDER_STATUS_TIMELINE_TITLES } from "@/lib/orderStatusTimeline";
 import { isCustomerWaCancelled } from "@/lib/orderUi";
 import { postexPublicTrackingUrl, storefrontTrackingUrl } from "@/lib/postex";
@@ -731,6 +732,21 @@ export async function PUT(request, context) {
       updates.push(
         body.discount !== undefined ? `discount → ${discount}` : `shipping → ${shippingCost}`
       );
+    }
+
+    // Items, discount or delivery changed after an advance: keep the saved remaining COD
+    // in step with the new total (ORD-2026-00753 was booked with the old remaining).
+    if (
+      String(order.paymentStatus || "").toLowerCase() === "partial" &&
+      order.payment &&
+      typeof order.payment === "object"
+    ) {
+      const freshRemaining = partialRemainingCod(order, order.pricing?.total ?? order.total);
+      if (Number(order.payment.remainingCod) !== freshRemaining) {
+        order.payment.remainingCod = freshRemaining;
+        order.markModified("payment");
+        updates.push(`remaining COD → ${freshRemaining}`);
+      }
     }
 
     if (body.shippingAddress && typeof body.shippingAddress === "object") {
