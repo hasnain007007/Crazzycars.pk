@@ -1,3 +1,4 @@
+import { PageJsonLd } from "@/components/seo/PageJsonLd";
 import Link from "next/link";
 import { STORE_CONTACT } from "@/config/store-policy";
 import { buildBrandedAbsoluteTitle } from "@/lib/seo/brandedTitle";
@@ -114,6 +115,7 @@ export default function CashOnDeliveryPage() {
 
   return (
     <section className="mx-auto max-w-3xl px-4 py-8 md:px-6 md:py-16">
+      <PageJsonLd path="/cash-on-delivery" name="Cash on Delivery" />
       {ld ? (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(ld) }} />
       ) : null}

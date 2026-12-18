@@ -9,7 +9,7 @@ import {
   cityPath,
   mergeCityLanding,
 } from "@/lib/cityLandingPages";
-import { breadcrumbJsonLd, organizationJsonLd } from "@/lib/seo/jsonld";
+import { breadcrumbJsonLd, webPageJsonLd } from "@/lib/seo/jsonld";
 import { faqPageJsonLd } from "@/lib/seo/keywordStrategyFaqs";
 import { FaqSection } from "@/components/store/FaqSection";
 import { DetailNeighborNav } from "@/components/store/DetailNeighborNav";
@@ -123,23 +123,14 @@ export default async function CityAccessoriesPage({ params }) {
   const faqLd = faqPageJsonLd(city.faq);
   const introHtml = sanitizeCategoryHtml(city.introHtml);
 
-  let localBusinessLd = null;
-  if (city.emitLocalBusiness) {
-    const g = settings?.general || {};
-    // NAP forced from STORE_NAP inside organizationJsonLd.
-    localBusinessLd = organizationJsonLd({
-      name: BRAND_NAME,
-      email: g.email,
-      whatsapp: g.whatsapp || g.phone,
-      mapUrl: g.mapUrl,
-      priceRange: g.priceRange,
-    });
-    // Gujranwala landing only — sitewide AutoPartsStore stays in root layout.
-    if (localBusinessLd) {
-      localBusinessLd["@type"] = ["LocalBusiness", "AutoPartsStore"];
-      localBusinessLd["@id"] = `${SITE}${cityPath(city.slug)}#localbusiness`;
-    }
-  }
+  // The shop is one business in Gujranwala: its single AutoPartsStore node lives in the
+  // root layout. City pages describe themselves as a WebPage about that store (no second
+  // LocalBusiness with another @id, no fake branch per city) — SEO plan 2.2 / 2.5.
+  const cityPageLd = webPageJsonLd({
+    path: cityPath(city.slug),
+    name: city.h1 || `Car accessories ${city.name}`,
+    description: city.metaDescription,
+  });
 
   return (
     <div style={{ background: "#fff", minHeight: "100vh" }}>
@@ -153,12 +144,10 @@ export default async function CityAccessoriesPage({ params }) {
           dangerouslySetInnerHTML={{ __html: safeJsonLd(faqLd) }}
         />
       ) : null}
-      {localBusinessLd ? (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: safeJsonLd(localBusinessLd) }}
-        />
-      ) : null}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(cityPageLd) }}
+      />
 
       <section
         style={{

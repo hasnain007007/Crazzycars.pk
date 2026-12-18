@@ -15,6 +15,7 @@ import { loadBlogNeighbors } from "@/lib/storeNeighborLoaders";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { withSafeMetadata, isNextNavigationError } from "@/lib/safeMetadata";
 import { safeJsonLd } from "@/lib/safeJsonLd";
+import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { sanitizeBlogHtml } from "@/lib/sanitizeHtml";
 import { recordBlogPostPageView } from "@/lib/blogEngagement";
 import { blogContentModifiedAt } from "@/lib/blogContentDate";
@@ -215,7 +216,7 @@ export default async function BlogPostPage({ params }) {
     const modified = blogContentModifiedAt(post);
     const jsonLd = {
       "@context": "https://schema.org",
-      "@type": ["Article", "BlogPosting"],
+      "@type": "BlogPosting",
       headline: post.title,
       description: post.excerpt || post.title,
       image: post.featuredImage?.url || "",
@@ -240,6 +241,13 @@ export default async function BlogPostPage({ params }) {
       ...(keywords.length ? { keywords: keywords.join(", ") } : {}),
     };
 
+    // Home > Blog > Post (SEO plan 2.4) — matches the visible blog breadcrumb.
+    const breadcrumbLd = breadcrumbJsonLd([
+      { name: "Home", url: "/" },
+      { name: "Blog", url: "/blogs" },
+      { name: post.title, url: `/blogs/${post.slug}` },
+    ]);
+
     const faqItems = (Array.isArray(post.faq) ? post.faq : [])
       .map((f) => ({
         question: String(f?.question || "").trim(),
@@ -254,13 +262,15 @@ export default async function BlogPostPage({ params }) {
         ? {
             ...post,
             author: resolveBlogAuthor(post.author),
+            contentModifiedAt: modified,
             content: stripEmbeddedFaqHtml(String(post.content || "")),
           }
-        : { ...post, author: resolveBlogAuthor(post.author) };
+        : { ...post, author: resolveBlogAuthor(post.author), contentModifiedAt: modified };
 
     return (
       <div style={{ background: "#FFFFFF", minHeight: "100vh" }}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbLd) }} />
         {faqLd ? (
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(faqLd) }} />
         ) : null}

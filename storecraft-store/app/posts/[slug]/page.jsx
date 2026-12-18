@@ -146,7 +146,7 @@ export default async function BlogPostPage({ params }) {
     const modified = blogContentModifiedAt(post);
     const jsonLd = {
       "@context": "https://schema.org",
-      "@type": ["Article", "BlogPosting"],
+      "@type": "BlogPosting",
       headline: post.title,
       description: post.excerpt || post.title,
       image: post.featuredImage?.url || "",

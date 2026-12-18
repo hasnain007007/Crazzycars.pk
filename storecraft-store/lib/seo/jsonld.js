@@ -656,7 +656,38 @@ export function collectionPageJsonLd({
   return ld;
 }
 
-const DEFAULT_SAME_AS = [...STORE_NAP.sameAs];
+// Social profiles + the Google Business Profile, so Google/AI link the site to the GBP listing.
+const DEFAULT_SAME_AS = [...new Set([...STORE_NAP.sameAs, STORE_NAP.mapUrl].filter(Boolean))];
+
+/** Spellings people search for (GSC: "crazy cars", "crazzy cars", "crazycars"). */
+export const ORG_ALTERNATE_NAMES = ["CrazzyCars", "Crazzy Cars", "CrazzyCars.pk", "Crazy Cars PK"];
+
+/** Brand disambiguation (GEO): double z, Gujranwala, Pakistan — not other "Crazy Cars" businesses. */
+export const ORG_DESCRIPTION =
+  "CrazzyCars.pk (double z) is an online car accessories store based in Gujranwala, Pakistan, founded in 2023. " +
+  "It sells body kits, splitters, side skirts, spoilers, carbon fiber interior trims, LED lighting, floor mats and gadgets " +
+  "for Pakistani-market cars, with Cash on Delivery across Pakistan. Not related to \"Crazy Cars\" businesses in other countries.";
+
+export const ORG_KNOWS_ABOUT = [
+  "Car body kits",
+  "Front splitters and side skirts",
+  "LED car lighting",
+  "Carbon fiber interior trims",
+  "Car accessories for Pakistani-market cars",
+];
+
+function mergeNames(list) {
+  const out = [];
+  const seen = new Set();
+  for (const n of list) {
+    const v = String(n || "").trim();
+    if (v && !seen.has(v.toLowerCase())) {
+      seen.add(v.toLowerCase());
+      out.push(v);
+    }
+  }
+  return out;
+}
 
 /**
  * AutoPartsStore — root layout once.
@@ -690,9 +721,11 @@ export function organizationJsonLd(overrides = {}) {
     "@type": "AutoPartsStore",
     "@id": orgId,
     name: overrides.name || STORE_NAP.businessName || "CrazzyCars.pk",
-    alternateName: Array.isArray(overrides.alternateName)
-      ? overrides.alternateName.map((n) => String(n || "").trim()).filter(Boolean)
-      : ["CrazzyCars", "Crazzy Cars"],
+    alternateName: mergeNames([
+      ...ORG_ALTERNATE_NAMES,
+      ...(Array.isArray(overrides.alternateName) ? overrides.alternateName : []),
+    ]),
+    description: ORG_DESCRIPTION,
     // Match homepage <link rel="canonical"> (no trailing slash).
     url: String(SITE || "").replace(/\/+$/, "") || SITE,
     logo: {
@@ -733,7 +766,8 @@ export function organizationJsonLd(overrides = {}) {
       closes: h.closes,
     })),
     sameAs: DEFAULT_SAME_AS,
-    areaServed: "PK",
+    areaServed: { "@type": "Country", name: "Pakistan" },
+    knowsAbout: ORG_KNOWS_ABOUT,
     paymentAccepted: "Cash, JazzCash, Bank transfer",
   };
 
@@ -762,6 +796,31 @@ export function organizationJsonLd(overrides = {}) {
 }
 
 /**
+ * WebPage (or AboutPage / ContactPage / FAQPage-host page …) node for info pages
+ * (SEO plan 2.5). Points at the one store entity (#org) and the WebSite (#website)
+ * instead of repeating the store node.
+ * @param {{ type?: string | string[], path: string, name: string, description?: string }} opts
+ */
+export function webPageJsonLd({ type = "WebPage", path, name, description } = {}) {
+  const SITE = String(site() || "").replace(/\/+$/, "");
+  const p = String(path || "/").startsWith("/") ? String(path || "/") : `/${path}`;
+  const url = p === "/" ? SITE : `${SITE}${p}`;
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": type,
+    "@id": `${url}#webpage`,
+    url,
+    name: String(name || "").trim(),
+    inLanguage: "en-PK",
+    isPartOf: { "@id": `${SITE}/#website` },
+    about: { "@id": `${SITE}/#org` },
+  };
+  const d = String(description || "").trim();
+  if (d) ld.description = d;
+  return ld;
+}
+
+/**
  * WebSite + SearchAction — emit on the homepage only (see app/page.jsx).
  * name/alternateName tell Google the site brand for sitelinks / Images source labels.
  */
@@ -772,12 +831,15 @@ export function websiteJsonLd(overrides = {}) {
     ? overrides.sameAs.map((u) => String(u || "").trim()).filter(Boolean)
     : [];
   const sameAs = fromOverride.length ? fromOverride : DEFAULT_SAME_AS;
-  const alternateName = Array.isArray(overrides.alternateName)
-    ? overrides.alternateName.map((n) => String(n || "").trim()).filter(Boolean)
-    : ["CrazzyCars", "Crazzy Cars"];
+  const alternateName = mergeNames([
+    ...ORG_ALTERNATE_NAMES,
+    ...(Array.isArray(overrides.alternateName) ? overrides.alternateName : []),
+  ]);
   const ld = {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": `${String(SITE || "").replace(/\/+$/, "")}/#website`,
+    publisher: { "@id": `${String(SITE || "").replace(/\/+$/, "")}/#org` },
     name: overrides.name || "CrazzyCars.pk",
     alternateName,
     url: siteUrl,

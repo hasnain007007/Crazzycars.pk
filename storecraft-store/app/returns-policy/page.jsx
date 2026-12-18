@@ -13,6 +13,7 @@ export default function ReturnsPolicyPage() {
   const page = getReturnsPage();
   return (
     <LegalPolicyPage
+      path="/returns-policy"
       title="Returns & Refunds Policy"
       path="/returns-policy"
       intro={page.intro}

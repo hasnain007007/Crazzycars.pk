@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { PageJsonLd } from "@/components/seo/PageJsonLd";
 
-export function LegalPolicyPage({ title, intro, sections = [], relatedLinks = [] }) {
+export function LegalPolicyPage({ title, intro, sections = [], relatedLinks = [], path = "" }) {
   return (
     <article className="mx-auto max-w-3xl px-4 py-8 md:px-6 md:py-16">
+      {path ? <PageJsonLd path={path} name={title} description={intro} /> : null}
       <nav className="mb-6 text-sm text-zinc-500">
         <Link href="/" className="hover:text-zinc-800">
           Home

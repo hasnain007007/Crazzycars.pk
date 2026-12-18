@@ -1,3 +1,4 @@
+import { PageJsonLd } from "@/components/seo/PageJsonLd";
 import BlogListView from "@/components/store/BlogListView";
 import { dbConnect } from "@/lib/db";
 import { loadBlogIndexBootstrap } from "@/lib/storeBlogData";
@@ -52,8 +53,29 @@ export default async function BlogPage({ searchParams }) {
     }
   }
 
+  // Blog + ItemList of the posts on this page + breadcrumb (SEO plan 2.5).
+  const SITE_URL = "https://crazzycars.pk";
+  const blogItemList = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    itemListElement: (initial?.posts || [])
+      .filter((p) => p?.slug)
+      .map((p, i) => ({
+        "@type": "ListItem",
+        position: (page - 1) * limit + i + 1,
+        url: `${SITE_URL}/blogs/${p.slug}`,
+        name: String(p.title || p.slug),
+      })),
+  };
+
   return (
     <div style={{ background: "#fff", minHeight: "100vh" }}>
+      <PageJsonLd
+        type="Blog"
+        path="/blogs"
+        name="CrazzyCars.pk car accessories guides"
+        extra={blogItemList.itemListElement.length ? [blogItemList] : []}
+      />
       <BlogListView
         page={page}
         limit={limit}

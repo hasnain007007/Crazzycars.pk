@@ -1,4 +1,5 @@
 import ContactPageView from "@/components/store/ContactPageView";
+import { PageJsonLd } from "@/components/seo/PageJsonLd";
 import { getServerStoreSettings } from "@/lib/serverSettings";
 import { buildPageMetadata, DEFAULT_OG_IMAGE_PATH } from "@/lib/pageMetadata";
 import { withSafeMetadata } from "@/lib/safeMetadata";
@@ -60,18 +61,15 @@ export default async function ContactPage() {
 
   const baseUrl = getSiteUrl();
   const logoUrl = resolveStoreLogoUrl(settings) || `${baseUrl}/logo.png`;
-  const orgLd = buildOrgLd({
-    name: BRAND_NAME,
-    logo: logoUrl,
-    image: absoluteUrl(DEFAULT_OG_IMAGE_PATH),
-    mapUrl: localBusiness.mapUrl,
-  });
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLd(orgLd) }}
+      {/* One store node lives in the root layout; this page points at it (SEO plan 2.2/2.5). */}
+      <PageJsonLd
+        type="ContactPage"
+        path="/contact"
+        name={`Contact ${BRAND_NAME}`}
+        description={`Phone ${BUSINESS_FACTS.telephoneDisplay}, WhatsApp ${BUSINESS_FACTS.whatsapp.display}, ${BUSINESS_FACTS.hours.walkInDisplay}.`}
       />
       <ContactPageView
         contactPage={settings?.contactPage}

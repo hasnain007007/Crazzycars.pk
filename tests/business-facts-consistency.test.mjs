@@ -161,3 +161,38 @@ describe("business facts — delivery", () => {
     assert.equal(publicShippingRatePkr(250, false), 250);
   });
 });
+
+describe("no stray phone numbers in storefront code (SEO plan Phase 2.1, 19 Dec 2026)", () => {
+  it("every Pakistani mobile number written in store code is the shop line or the WhatsApp line", async () => {
+    const { readdirSync, statSync } = await import("node:fs");
+    const allowed = new Set(
+      [BUSINESS_FACTS.telephone, BUSINESS_FACTS.whatsapp.e164].map((n) => String(n).replace(/\D/g, "").slice(-10))
+    );
+    const dirs = ["storecraft-store/app", "storecraft-store/components", "storecraft-store/lib", "storecraft-store/config"];
+    const stray = [];
+    const walk = (dir) => {
+      for (const name of readdirSync(path.join(root, dir))) {
+        const rel = `${dir}/${name}`;
+        const st = statSync(path.join(root, rel));
+        if (st.isDirectory()) {
+          if (name === "node_modules" || name.startsWith(".")) continue;
+          walk(rel);
+        } else if (
+          /\.(m?js|jsx|ts|tsx)$/.test(name) &&
+          !/\.test\./.test(name) &&
+          // JazzCash/Raast payment account behind the QR — a payment account, not a contact number.
+          rel !== "storecraft-store/config/payment-qr.js"
+        ) {
+          const text = readFileSync(path.join(root, rel), "utf8");
+          // 03xx xxxxxxx, 03xx-xxxxxxx, +92 3xx xxxxxxx, 923xxxxxxxxx
+          for (const m of text.matchAll(/(?:\+?92[\s-]?|\b0)(3\d{2})[\s-]?(\d{7})\b/g)) {
+            const ten = `${m[1]}${m[2]}`;
+            if (!allowed.has(ten)) stray.push(`${rel}: ${m[0]}`);
+          }
+        }
+      }
+    };
+    for (const d of dirs) walk(d);
+    assert.deepEqual(stray, [], `numbers not in config/business-facts.js:\n${stray.join("\n")}`);
+  });
+});

@@ -112,9 +112,30 @@ export default function BlogPostView({ initialPost, initialRecent = [] }) {
               color: "#666",
             }}
           >
-            <span>{post.author?.name || `${process.env.NEXT_PUBLIC_STORE_NAME || 'CrazzyCars.pk'}`}</span>
+            <span>
+              {post.author?.url ? (
+                <Link href={post.author.url} rel="author" style={{ color: "inherit", fontWeight: 600 }}>
+                  {post.author.name}
+                </Link>
+              ) : (
+                post.author?.name || `${process.env.NEXT_PUBLIC_STORE_NAME || 'CrazzyCars.pk'}`
+              )}
+            </span>
             <span>·</span>
             <span>{formatDate(post.publishedAt || post.createdAt)}</span>
+            {(() => {
+              // Visible "Updated" date (SEO plan 2.4) when the content changed on a later day.
+              const pub = new Date(post.publishedAt || post.createdAt || 0);
+              const mod = new Date(post.contentModifiedAt || 0);
+              // Compare in the same fixed zone as formatDate so server and browser agree (hydration).
+              if (!(mod > pub) || formatDate(mod) === formatDate(pub)) return null;
+              return (
+                <>
+                  <span>·</span>
+                  <span>Updated {formatDate(post.contentModifiedAt)}</span>
+                </>
+              );
+            })()}
             <span>·</span>
             <span>{post.readTime || 3} min read</span>
             {post.categories?.[0] ? (

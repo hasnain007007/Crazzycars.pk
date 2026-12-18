@@ -13,6 +13,7 @@ export const metadata = buildPageMetadata({
 export default function AccountDeletionPage() {
   return (
     <LegalPolicyPage
+      path="/account-deletion"
       title={page.title}
       path={page.path}
       intro={page.intro}

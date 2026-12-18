@@ -1,3 +1,4 @@
+import { PageJsonLd } from "@/components/seo/PageJsonLd";
 import Link from "next/link";
 import { ownerTitleNote } from "@/lib/paymentOwnerNote";
 import WhyBookingAdvance from "@/components/store/WhyBookingAdvance";
@@ -138,6 +139,7 @@ export default async function AdvancePaymentPage() {
 
   return (
     <div className="adv-page">
+      <PageJsonLd path="/advance-payment" name="Advance payment for Cash on Delivery" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(howToLd) }} />
       <nav className="adv-crumbs" aria-label="Breadcrumb">

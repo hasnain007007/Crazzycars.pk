@@ -1,3 +1,4 @@
+import { PageJsonLd } from "@/components/seo/PageJsonLd";
 import { PRODUCT_CHOICE_SELECT } from "@/lib/productChoiceSelect";
 import { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -991,6 +992,11 @@ export default async function ProductPage({ params, searchParams }) {
     };
     return (
       <>
+        <PageJsonLd
+          path={`/${slugStr}`}
+          name={String(content.data?.title || slugStr)}
+          description={String(content.data?.seo?.metaDescription || content.data?.excerpt || "")}
+        />
         <PageView page={safePage} slug={slugStr} />
         <DetailNeighborNav {...pageNeighbors} />
       </>

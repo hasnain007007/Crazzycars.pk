@@ -16,6 +16,7 @@ export const metadata = buildPageMetadata({
 export default function ShippingPolicyPage() {
   return (
     <LegalPolicyPage
+      path="/shipping-policy"
       title="Shipping Policy"
       path="/shipping-policy"
       intro={SHIPPING_POLICY_INTRO}

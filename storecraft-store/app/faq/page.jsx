@@ -1,3 +1,4 @@
+import { PageJsonLd } from "@/components/seo/PageJsonLd";
 import Link from "next/link";
 import { PREPAID_DISCOUNT_PERCENT } from "@/config/checkout-money";
 import { dbConnect } from "@/lib/db";
@@ -46,6 +47,7 @@ export default async function FaqPage() {
   };
   return (
     <section className="mx-auto max-w-3xl px-4 py-8 md:px-6 md:py-16">
+      <PageJsonLd path="/faq" name="Frequently asked questions" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(ld) }} />
       <h1 className="text-2xl font-bold md:text-3xl">Frequently Asked Questions</h1>
       <p className="mt-3 text-gray-600">

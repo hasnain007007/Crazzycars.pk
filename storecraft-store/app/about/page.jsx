@@ -1,4 +1,5 @@
 import AboutPageView from "@/components/store/AboutPageView";
+import { PageJsonLd } from "@/components/seo/PageJsonLd";
 import { getServerStoreSettings } from "@/lib/serverSettings";
 import { buildPageMetadata } from "@/lib/pageMetadata";
 import { withSafeMetadata } from "@/lib/safeMetadata";
@@ -42,11 +43,14 @@ export default async function AboutPage() {
     settings?.general?.googleReviewUrl || settings?.googleReviewUrl || ""
   ).trim();
   return (
+    <>
+    <PageJsonLd type="AboutPage" path="/about" name="About CrazzyCars.pk" />
     <AboutPageView
       aboutPage={{
         ...(settings?.aboutPage || {}),
         googleReviewUrl,
       }}
     />
+    </>
   );
 }
