@@ -21,6 +21,8 @@ import { effectiveUnitPrice } from "@/lib/storePricing";
 import { BRAND_NAME, withBrandTitleSuffix } from "@/lib/brand";
 import { loadCityNeighbors } from "@/lib/storeNeighborLoaders";
 import { cardImageUrl } from "@/lib/cloudinaryImage";
+import { cityIsIndexable, getCityStats, roundedDownLabel, CITY_MIN_DELIVERED_90D } from "@/lib/cityStats";
+import { cityRuleFaqs } from "@/lib/cityRuleFaqs";
 
 export const revalidate = 3600;
 
@@ -89,7 +91,10 @@ export const generateMetadata = withSafeMetadata(async function cityMeta({ param
   if (!data) return { title: "Not Found", robots: { index: false, follow: false } };
   const { city } = data;
   const canonical = `${SITE}${cityPath(city.slug)}`;
+  const stats = await getCityStats(city.name);
+  const indexable = cityIsIndexable(stats);
   return {
+    ...(indexable ? {} : { robots: { index: false, follow: true } }),
     title: { absolute: withBrandTitleSuffix(city.metaTitle) },
     description: city.metaDescription,
     alternates: { canonical },
@@ -120,7 +125,11 @@ export default async function CityAccessoriesPage({ params }) {
     { name: `Car accessories ${city.name}`, url: cityPath(city.slug) },
   ];
   const breadcrumbLd = breadcrumbJsonLd(crumbs);
-  const faqLd = faqPageJsonLd(city.faq);
+  const stats = await getCityStats(city.name);
+  const ruleFaqs = cityRuleFaqs(city);
+  const seenQ = new Set(ruleFaqs.map((f) => f.question.toLowerCase()));
+  const cityFaqs = [...ruleFaqs, ...(city.faq || []).filter((f) => !seenQ.has(String(f.question || "").toLowerCase()))];
+  const faqLd = faqPageJsonLd(cityFaqs);
   const introHtml = sanitizeCategoryHtml(city.introHtml);
 
   // The shop is one business in Gujranwala: its single AutoPartsStore node lives in the
@@ -193,6 +202,56 @@ export default async function CityAccessoriesPage({ params }) {
         style={{ padding: "28px 16px 8px", maxWidth: 920 }}
         dangerouslySetInnerHTML={{ __html: introHtml }}
       />
+
+      {stats ? (
+        <section className="store-container" aria-label={`CrazzyCars.pk orders in ${city.name}`} style={{ padding: "12px 16px 4px", maxWidth: 920 }}>
+          <h2 style={{ margin: "0 0 10px", fontSize: 20, fontWeight: 700 }}>Ordering to {city.name}: the facts</h2>
+          <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.8, fontSize: 15, color: "#374151" }}>
+            {stats.deliveredCount90 >= CITY_MIN_DELIVERED_90D ? (
+              <li>
+                <strong>{roundedDownLabel(stats.deliveredCount90)} orders</strong> delivered to {city.name} in the last 90 days.
+              </li>
+            ) : null}
+            <li>
+              Delivery charge: Rs 250 per order, Rs 500 with bulky items. Body kits: you pay the courier's freight on collection.
+            </li>
+            {city.deliveryDays ? <li>Delivery time: {city.deliveryDays}</li> : null}
+            {stats.topCourier ? <li>Most {city.name} orders go by {stats.topCourier}.</li> : null}
+          </ul>
+          {stats.topProducts.length ? (
+            <>
+              <h3 style={{ margin: "16px 0 6px", fontSize: 16, fontWeight: 700 }}>Most ordered from {city.name} (last 90 days)</h3>
+              <ol style={{ margin: 0, paddingLeft: 20, lineHeight: 1.8, fontSize: 15 }}>
+                {stats.topProducts.map((p) => (
+                  <li key={p.slug}>
+                    <Link href={`/${p.slug}`}>{p.name}</Link>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : null}
+          {stats.reviews.length ? (
+            <>
+              <h3 style={{ margin: "16px 0 6px", fontSize: 16, fontWeight: 700 }}>What {city.name} customers say</h3>
+              {stats.reviews.map((r, i) => (
+                <blockquote key={i} style={{ margin: "0 0 10px", padding: "8px 12px", borderLeft: "3px solid #E5E7EB", fontSize: 14, color: "#374151" }}>
+                  <span aria-label={`${r.rating} out of 5 stars`}>{"★".repeat(r.rating)}</span> {r.body}
+                  <footer style={{ fontSize: 12, color: "#6B7280", marginTop: 4 }}>
+                    {r.name}, {city.name}
+                    {r.productSlug ? (
+                      <>
+                        {" · "}
+                        <Link href={`/${r.productSlug}`}>{r.productName || "product"}</Link>
+                      </>
+                    ) : null}
+                  </footer>
+                </blockquote>
+              ))}
+            </>
+          ) : null}
+          <p style={{ margin: "10px 0 0", fontSize: 12, color: "#6B7280" }}>Figures update daily from our order records.</p>
+        </section>
+      ) : null}
 
       {categories.length ? (
         <section className="store-container" style={{ padding: "20px 16px" }}>
@@ -275,7 +334,7 @@ export default async function CityAccessoriesPage({ params }) {
         </section>
       ) : null}
 
-      <FaqSection title={`FAQs — car accessories in ${city.name}`} items={city.faq} />
+      <FaqSection title={`FAQs — car accessories in ${city.name}`} items={cityFaqs} />
 
       <DetailNeighborNav {...loadCityNeighbors(city.slug)} />
 

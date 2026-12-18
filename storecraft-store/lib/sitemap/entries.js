@@ -13,7 +13,8 @@ import {
   SITEMAP_LISTING_EXTRA,
   STOREFRONT_PRODUCT_FILTER,
 } from "@/lib/productVisibility";
-import { CITY_LANDING_SLUGS, cityPath } from "@/lib/cityLandingPages";
+import { CITY_LANDING_DEFAULTS, CITY_LANDING_SLUGS, cityPath } from "@/lib/cityLandingPages";
+import { cityIsIndexable, getCityStats } from "@/lib/cityStats";
 import { isRedirectSourcePath } from "@/lib/deletedUrlRedirects.mjs";
 import { PRODUCT_SITEMAP_FORCE } from "@/config/productIndexOverrides";
 import {
@@ -355,7 +356,15 @@ export async function fetchSitemapContext(headers) {
       return toEntry(headers, `/cars/${v.slug}`, lastmod, "weekly", 0.8);
     });
 
-  const staticPageEntries = STATIC_PAGE_PATHS.filter((path) => !isRedirectSourcePath(path)).map((path) =>
+  // City pages with fewer than 10 delivered orders in 90 days are noindex: keep them out.
+  const hiddenCityPaths = new Set();
+  await Promise.all(
+    CITY_LANDING_SLUGS.map(async (slug) => {
+      const name = CITY_LANDING_DEFAULTS[slug]?.name || slug;
+      if (!cityIsIndexable(await getCityStats(name))) hiddenCityPaths.add(cityPath(slug));
+    })
+  );
+  const staticPageEntries = STATIC_PAGE_PATHS.filter((path) => !isRedirectSourcePath(path) && !hiddenCityPaths.has(path)).map((path) =>
     toEntry(
       headers,
       path,
