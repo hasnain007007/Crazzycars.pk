@@ -21,3 +21,20 @@ test("suggested reply fits the rating and never promises things we can't keep", 
   assert.match(bad, /7-day return/);
   assert.doesNotMatch(bad + good, /refund guaranteed|free replacement/i);
 });
+
+test("GA4 admin purchase: tagged order_source=admin, keyed by order number, PKR", async () => {
+  const { buildAdminPurchasePayload } = await import("../storecraft-admin/lib/ga4MeasurementProtocol.js");
+  const p = buildAdminPurchasePayload({
+    _id: "abc123",
+    orderNumber: "ORD-2026-00900",
+    pricing: { total: 5249, shippingCost: 250 },
+    items: [{ productId: "p1", name: "LED bulbs", unitPrice: 4999, quantity: 1 }],
+  });
+  const ev = p.events[0];
+  assert.equal(ev.name, "purchase");
+  assert.equal(ev.params.transaction_id, "ORD-2026-00900");
+  assert.equal(ev.params.order_source, "admin");
+  assert.equal(ev.params.currency, "PKR");
+  assert.equal(ev.params.value, 5249);
+  assert.equal(p.client_id, "admin.abc123");
+});

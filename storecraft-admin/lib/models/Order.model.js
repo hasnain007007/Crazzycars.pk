@@ -356,6 +356,8 @@ const orderSchema = new mongoose.Schema(
     orderSource: { type: String, default: "", trim: true },
     /** When we last asked for a review after delivery (automatic email or staff on WhatsApp). */
     reviewRequestedAt: { type: Date, default: null },
+    /** Admin-typed order sent to GA4 via Measurement Protocol (once). */
+    ga4ServerPurchaseAt: { type: Date, default: null },
     /** Details of that request; see lib/reviewRequests.js. Absent until the first one. */
     reviewRequest: {
       emailAt: { type: Date },

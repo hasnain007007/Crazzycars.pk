@@ -3,6 +3,7 @@
  * POST creates an admin invoice / walk-in sale.
  */
 import { NextResponse } from "next/server";
+import { sendAdminPurchaseToGa4 } from "@/lib/ga4MeasurementProtocol";
 import mongoose from "mongoose";
 import { logActivity } from "@/lib/auth";
 import { dbConnect } from "@/lib/db";
@@ -728,6 +729,11 @@ export async function POST(request) {
       details: { orderNumber, total, itemCount: normalizedItems.length },
       type: "create",
       ip: requestIp(request),
+    });
+
+    // GA4 counts website purchases in the browser; admin-typed sales are sent from here (once).
+    sendAdminPurchaseToGa4(order).then((r) => {
+      if (r.startsWith("failed")) console.error("[ga4] admin purchase:", r);
     });
 
     try {
