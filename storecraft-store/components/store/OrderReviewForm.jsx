@@ -3,6 +3,28 @@
 import { useEffect, useRef, useState } from "react";
 import GoogleReviewCard from "@/components/store/GoogleReviewCard";
 
+/** Shrinks a phone photo to a JPEG (longest side 1280px) so it uploads fast on mobile data. */
+function shrinkPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.8));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("bad image"));
+    };
+    img.src = url;
+  });
+}
+
 const RATING_WORDS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
 
 const field = {
@@ -41,6 +63,7 @@ export function OrderReviewForm({
   const [name, setName] = useState(defaultName);
   const [rating, setRating] = useState(defaultRating);
   const [body, setBody] = useState("");
+  const [photo, setPhoto] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -55,6 +78,7 @@ export function OrderReviewForm({
     setIndex((i) => i + 1);
     setRating(0);
     setBody("");
+    setPhoto("");
     setError("");
   }
 
@@ -83,6 +107,7 @@ export function OrderReviewForm({
           location: defaultLocation,
           rating,
           body,
+          ...(photo ? { photo } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -196,6 +221,31 @@ export function OrderReviewForm({
           placeholder="Did it fit? How is the quality?"
           style={{ ...field, resize: "vertical" }}
         />
+      </label>
+
+      <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 600, color: "#111" }}>
+        <span>
+          Photo of the part fitted <span style={{ fontWeight: 400, color: "#555" }}>(optional)</span>
+        </span>
+        <input
+          type="file"
+          accept="image/*"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return setPhoto("");
+            try {
+              setPhoto(await shrinkPhoto(file));
+            } catch {
+              setPhoto("");
+              setError("That photo could not be read. Try another one, or send the review without it.");
+            }
+          }}
+          style={{ fontSize: 14 }}
+        />
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo} alt="Your photo" style={{ width: 96, height: 96, objectFit: "cover", borderRadius: 8, border: "1px solid #e5e7eb" }} />
+        ) : null}
       </label>
 
       <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 600, color: "#111" }}>

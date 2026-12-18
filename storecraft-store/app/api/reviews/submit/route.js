@@ -15,6 +15,7 @@ import { parseStaffNotificationEmails, sendEmail } from "@/lib/email";
 import { EMAIL_BRAND, wrapEmailLayout } from "@/lib/emailLayout";
 import { requestIp } from "@/lib/requestIp";
 import { verifyReviewRequestToken } from "@/lib/reviewRequestToken";
+import { saveReviewPhoto } from "@/lib/reviewPhoto";
 
 const REVIEW_RATE = { maxAttempts: 3, windowMs: 60 * 60 * 1000 };
 
@@ -83,6 +84,7 @@ export async function POST(req) {
       body: reviewBody,
       orderId,
       token,
+      photo,
     } = body;
 
     if (!name?.trim()) {
@@ -209,6 +211,9 @@ export async function POST(req) {
     }
     await recordActionAttempt(reviewLimitKey, REVIEW_RATE);
 
+    // Photos only from a checked delivered-order link, never from the open product form.
+    const savedPhoto = verifiedOrderId && photo ? await saveReviewPhoto(photo) : null;
+
     const created = await Review.create({
       product: product._id,
       productName: product.name || "",
@@ -225,6 +230,7 @@ export async function POST(req) {
       status: "pending",
       source: "customer",
       ...(verifiedOrderId ? { orderId: verifiedOrderId } : {}),
+      ...(savedPhoto ? { images: [savedPhoto] } : {}),
       isSeed: false,
     });
     recalcProductRating(created.product).catch(() => {});

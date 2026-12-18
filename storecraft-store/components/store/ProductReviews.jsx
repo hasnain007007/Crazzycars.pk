@@ -189,7 +189,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                     <span className="font-bold text-zinc-900">{review.reviewer?.name}</span>
                     {review.reviewer?.verified ? (
                       <span className="rounded-full border border-[rgba(16,185,129,0.3)] bg-[rgba(16,185,129,0.08)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#059669]">
-                        ✓ Verified
+                        ✓ Verified buyer
                       </span>
                     ) : null}
                   </div>
@@ -213,6 +213,25 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
 
               {review.title ? <p className="mb-2 text-sm font-bold text-zinc-900">{review.title}</p> : null}
               {review.body ? <p className="text-sm leading-relaxed text-zinc-700">{review.body}</p> : null}
+              {Array.isArray(review.images) && review.images.some((im) => im?.url) ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {review.images
+                    .filter((im) => im?.url)
+                    .slice(0, 3)
+                    .map((im) => (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        key={im.url}
+                        src={im.url}
+                        alt={`Customer photo: ${review.productName || "fitted part"}`}
+                        width={96}
+                        height={96}
+                        loading="lazy"
+                        className="h-24 w-24 rounded-md border border-zinc-200 object-cover"
+                      />
+                    ))}
+                </div>
+              ) : null}
 
               {review.adminReply?.text ? (
                 <div className="mt-4 rounded-r-lg border-l-[3px] border-[#D72323] bg-[rgba(201,168,76,0.05)] px-3.5 py-3">

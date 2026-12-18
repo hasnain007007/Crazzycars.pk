@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { AdminPage, PageHeader, Segmented } from "@/components/ui/AdminPage";
 import { CsvImportExportBar } from "@/components/ui/CsvImportExportBar";
 import { ReviewRequestsCard } from "@/components/reviews/ReviewRequestsCard";
+import { suggestedReply } from "@/lib/reviewSuggestedReply";
 
 function StarDisplay({ rating, size = 16 }) {
   const r = Number(rating) || 0;
@@ -1078,6 +1079,36 @@ export function ReviewsPage() {
                     ) : null}
 
                     <p style={{ fontSize: 14, color: "#374151", lineHeight: 1.7, margin: 0 }}>{review.body}</p>
+
+                    {Array.isArray(review.images) && review.images.some((im) => im?.url) ? (
+                      <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+                        {review.images
+                          .filter((im) => im?.url)
+                          .map((im) => (
+                            <a key={im.url} href={im.url} target="_blank" rel="noreferrer" title="Customer photo">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={im.url} alt="Customer photo of the fitted part" width={88} height={88} style={{ width: 88, height: 88, objectFit: "cover", borderRadius: 6, border: "1px solid #e5e7eb" }} />
+                            </a>
+                          ))}
+                      </div>
+                    ) : null}
+
+                    {!review.adminReply?.text && replyingTo !== rid ? (
+                      <div style={{ marginTop: 10, padding: "8px 12px", background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: 6 }}>
+                        <p style={{ fontSize: 12, color: "#6b7280", margin: "0 0 4px", fontWeight: 600 }}>Suggested reply (edit before saving)</p>
+                        <p style={{ fontSize: 13, color: "#374151", margin: 0, lineHeight: 1.6 }}>{suggestedReply(review)}</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReplyingTo(rid);
+                            setReplyText(suggestedReply(review));
+                          }}
+                          style={{ marginTop: 6, background: "none", border: "none", padding: 0, color: "#009688", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+                        >
+                          Use this reply
+                        </button>
+                      </div>
+                    ) : null}
 
                     {review.adminReply?.text ? (
                       <div

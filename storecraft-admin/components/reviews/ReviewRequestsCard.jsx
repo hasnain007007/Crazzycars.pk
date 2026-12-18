@@ -16,7 +16,7 @@ const day = (d) =>
   d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Karachi" }) : "";
 
 const EMPTY = {
-  whatsapp: "Nobody to ask right now.",
+  whatsapp: "Every delivered order has been asked.",
   scheduled: "No emails waiting to go out.",
   asked: "Nobody is waiting to reply.",
   reviewed: "No reviews from delivered orders yet.",
@@ -202,7 +202,7 @@ export function ReviewRequestsCard() {
               setShown(PAGE);
             }}
             options={[
-              { value: "whatsapp", label: "Ask on WhatsApp", count: counts.whatsapp },
+              { value: "whatsapp", label: "Delivered, not yet asked", count: counts.whatsapp },
               { value: "scheduled", label: "Email going out", count: counts.scheduled },
               { value: "asked", label: "Asked, no review yet", count: counts.asked },
               { value: "reviewed", label: "Reviewed", count: counts.reviewed },
