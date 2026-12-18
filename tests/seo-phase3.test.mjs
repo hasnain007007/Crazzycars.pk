@@ -33,3 +33,12 @@ test("footer city links match the city pages", () => {
   const cities = m[1].match(/"([^"]+)"/g).map((s) => s.slice(1, -1).toLowerCase());
   assert.deepEqual(cities, CITY_LANDING_SLUGS);
 });
+
+test("near-repeat headings count as repeats (starts with, or >80% the same)", async () => {
+  const { isNearDuplicateHeading } = await import("../storecraft-store/lib/seo/headings.js");
+  const h1 = "Toyota Corolla 2014-2026 Interior Door Handle Carbon Fiber Trims 4PCS";
+  assert.equal(isNearDuplicateHeading(h1, "Toyota Corolla 2014-2026 Interior Door Handle Carbon Fiber Trims — 4 Piece Set"), true);
+  assert.equal(isNearDuplicateHeading("Honda City Buttons", "Honda City Buttons for 2009-2021 models"), true);
+  assert.equal(isNearDuplicateHeading(h1, "Key Features"), false);
+  assert.equal(isNearDuplicateHeading(h1, "Why add carbon trims?"), false);
+});

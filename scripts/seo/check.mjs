@@ -60,6 +60,19 @@ if (crawlJson) {
   const slashOnly = (r) => r.hops === 2 && /\/$/.test(r.url) && String(r.chain).split(" > ")[0].endsWith(r.url.replace(/\/$/, ""));
   const chains = redirects.filter((r) => r.hops > 1 && !slashOnly(r));
   const ldErrors = rows.filter((r) => Number(r.ldErrors) > 0);
+  const { isNearDuplicateHeading } = await import("../../storecraft-store/lib/seo/headings.js");
+  const indexable = rows.filter((r) => r.status === 200 && !r.hops && !r.noindex && r.h1);
+  // Legal pages edited in Admin → Pages are allowed to repeat their title.
+  const LEGAL = new Set(["/privacy-policy", "/terms-conditions"]);
+  const nearDup = indexable.filter((r) => {
+    if (LEGAL.has(r.url)) return false;
+    const firstH2 = String(r.h2 || "").split(" | ")[0];
+    return firstH2 && isNearDuplicateHeading(r.h1, firstH2);
+  });
+  const blogNoFaq = indexable.filter(
+    (r) => r.url.startsWith("/blogs/") && /(^| \| )(FAQs?|Frequently asked questions)( \||$)/i.test(String(r.h2 || "")) && !/FAQPage/.test(String(r.ldTypes || ""))
+  );
+  const cityInSitemapNoindex = rows.filter((r) => /^\/car-accessories-/.test(r.url) && String(r.source || "").startsWith("sitemap") && r.noindex);
   console.log(`• Crawl ${crawlJson}: ${rows.length} URLs, ${sitemap.length} in sitemaps`);
   const report = (label, list, fmt) => {
     console.log(`  ${list.length ? "✖" : "✓"} ${label}: ${list.length}`);
@@ -70,6 +83,9 @@ if (crawlJson) {
   report("Redirects ending on an error or hidden page", badRedirects, (r) => `${r.url} — ${r.chain}`);
   report("Redirects taking more than one step", chains, (r) => `${r.url} — ${r.chain}`);
   report("Pages with structured-data errors", ldErrors, (r) => r.url);
+  report("Pages whose first sub-heading repeats the main heading", nearDup, (r) => `${r.url} — ${r.h1}`);
+  report("Blog posts with a visible FAQ but no FAQ schema", blogNoFaq, (r) => r.url);
+  report("Hidden city pages still in the sitemap", cityInSitemapNoindex, (r) => r.url);
 
   console.log("• Checking structured data…");
   const v = spawnSync(process.execPath, ["scripts/seo/validate-jsonld.mjs", "--from", crawlJson, "--tag", "seo-check"], {
