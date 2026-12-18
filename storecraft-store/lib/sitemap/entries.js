@@ -66,8 +66,9 @@ function isSitemapEligibleProduct(p) {
   if (!productHasRealImage(p)) return false;
   if (productHasExternalCanonical(p)) return false;
   if (p?.seo?.excludeFromSitemap === true) return false;
-  // Car-tier SEO: tier 3 always; tier 2 (Batman + other R3 safe) out of sitemaps.
-  if (shouldDelistFromDiscovery(p)) return false;
+  // Car-tier SEO: tier 3 always; tier 2 (Batman + other R3 safe) out of sitemaps —
+  // except pages the owner listed in PRODUCT_SITEMAP_FORCE (19 Dec 2026).
+  if (shouldDelistFromDiscovery(p) && !PRODUCT_SITEMAP_FORCE.includes(p.slug)) return false;
   return true;
 }
 
