@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { flushMetaPixelQueue, mirrorMetaCapi, newMetaEventId, trackPageView } from "@/lib/metaPixel";
 import { trackSnapPageView } from "@/lib/snapPixel";
+import { ga4Event } from "@/lib/ga4";
 import { useDeferredThirdParty } from "@/lib/useDeferredThirdParty";
 
 /** One PageView per App Router location (survives Strict Mode remounts). */
@@ -132,6 +133,35 @@ function SnapPixelPageViews() {
   return null;
 }
 
+/** WhatsApp / call clicks and site searches → GA4 (generate_lead, search). No personal data. */
+function Ga4LeadAndSearchEvents() {
+  useEffect(() => {
+    function onClick(e) {
+      const a = e.target?.closest?.("a[href]");
+      if (!a) return;
+      const href = String(a.getAttribute("href") || "");
+      let method = "";
+      if (/^(https?:\/\/)?(wa\.me|api\.whatsapp\.com|web\.whatsapp\.com)\b|^whatsapp:/i.test(href)) method = "whatsapp";
+      else if (/^tel:/i.test(href)) method = "phone";
+      if (method) ga4Event("generate_lead", { method, page_path: window.location.pathname });
+    }
+    function onSubmit(e) {
+      const form = e.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      const input = form.querySelector('input[type="search"], input[name="q"]');
+      const term = String(input?.value || "").trim().slice(0, 100);
+      if (term) ga4Event("search", { search_term: term });
+    }
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("submit", onSubmit, true);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("submit", onSubmit, true);
+    };
+  }, []);
+  return null;
+}
+
 export default function AnalyticsScripts({ settings }) {
   const gaId = String(settings?.seo?.googleAnalyticsId || "").trim();
   const fbPixelId = String(settings?.seo?.facebookPixelId || "").trim();
@@ -161,6 +191,7 @@ export default function AnalyticsScripts({ settings }) {
               gtag('config', '${gaId.replace(/'/g, "\\'")}');
             `}
           </Script>
+          <Ga4LeadAndSearchEvents />
         </>
       ) : null}
       {fbPixelId ? <MetaServerPageViews /> : null}

@@ -29,7 +29,7 @@ test("product title: stored metaTitle → code override → template", () => {
     "Corolla Floor Mats Price in Pakistan | CrazzyCars.pk"
   );
   assert.equal(productSeoTitle({ name: "x", metaTitle: "", override }), override.title);
-  assert.equal(productSeoTitle({ name: "Floor Mats", metaTitle: "" }), "Floor Mats | CrazzyCars.pk");
+  assert.equal(productSeoTitle({ name: "Floor Mats", metaTitle: "" }), "Floor Mats Price in Pakistan | CrazzyCars.pk");
   const stored = "Corolla 2014-2026 TPE floor mats price in Pakistan. Raised edges, fitted per model year.";
   assert.equal(productSeoDescription({ metaDescription: stored, override }), stored);
   assert.equal(productSeoDescription({ metaDescription: " ", override }), "override meta");

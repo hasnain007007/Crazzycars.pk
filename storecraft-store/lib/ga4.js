@@ -14,13 +14,48 @@ export function isGa4Ready() {
  * @param {string} name
  * @param {Record<string, unknown>} [params]
  */
-export function ga4Event(name, params = {}) {
-  if (!isGa4Ready()) return;
+/** Events fired before GA4 has loaded (it loads late on purpose, for speed). */
+const pending = [];
+let pendingTimer = null;
+const WAIT_MS = 250;
+const MAX_TRIES = 80; // about 20 seconds
+
+function send(name, params) {
   try {
     window.gtag("event", name, params);
   } catch {
     /* ignore */
   }
+}
+
+function flushWhenReady() {
+  if (pendingTimer || typeof window === "undefined") return;
+  let tries = 0;
+  pendingTimer = window.setInterval(() => {
+    tries += 1;
+    if (isGa4Ready()) {
+      while (pending.length) {
+        const [n, p] = pending.shift();
+        send(n, p);
+      }
+    }
+    if (!pending.length || tries >= MAX_TRIES) {
+      window.clearInterval(pendingTimer);
+      pendingTimer = null;
+      pending.length = 0;
+    }
+  }, WAIT_MS);
+}
+
+export function ga4Event(name, params = {}) {
+  if (typeof window === "undefined") return;
+  if (isGa4Ready()) {
+    send(name, params);
+    return;
+  }
+  // Keep it until gtag is there, so a purchase on a fast thank-you page is not lost.
+  pending.push([name, params]);
+  flushWhenReady();
 }
 
 /**

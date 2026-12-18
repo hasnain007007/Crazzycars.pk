@@ -1,4 +1,8 @@
 {
+  "scripts": {
+    "seo:check": "node scripts/seo/check.mjs",
+    "seo:check:live": "node scripts/seo/check.mjs --live"
+  },
   "devDependencies": {
     "sharp": "^0.35.4"
   }

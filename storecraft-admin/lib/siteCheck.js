@@ -64,7 +64,7 @@ export function visibleText(html) {
  * Problems found in one page's HTML. `inSitemap` pages must be indexable.
  * @returns {{ level: "error" | "warn", check: string, detail: string }[]}
  */
-export function analysePageHtml(html, { inSitemap = false } = {}) {
+export function analysePageHtml(html, { inSitemap = false, url = "" } = {}) {
   const issues = [];
   const add = (level, check, detail) => issues.push({ level, check, detail });
   const text = visibleText(html);
@@ -74,6 +74,26 @@ export function analysePageHtml(html, { inSitemap = false } = {}) {
   if (inSitemap && h1 !== 1) add("warn", "Heading", `${h1} main headings (<h1>); Google expects 1.`);
   const robots = (String(html).match(/<meta name="robots" content="([^"]*)"/i) || [])[1] || "";
   if (inSitemap && /noindex/i.test(robots)) add("error", "Hidden from Google", "Listed in the sitemap but marked noindex.");
+  if (inSitemap) {
+    const cleanTitle = title.replace(/&amp;/g, "&").trim();
+    if (cleanTitle.length > 65) add("warn", "Long title", `Title is ${cleanTitle.length} characters; Google shows about 60.`);
+    const desc = (String(html).match(/<meta name="description" content="([^"]*)"/i) || [])[1] || "";
+    if (!desc.trim()) add("warn", "No description", "No meta description for Google to show.");
+    const canonical = (String(html).match(/<link rel="canonical" href="([^"]*)"/i) || [])[1] || "";
+    if (!canonical) add("warn", "No canonical", "The page does not say which address is the main one.");
+    else if (url) {
+      const norm = (u) => String(u).replace(/[?#].*$/, "").replace(/\/+$/, "").toLowerCase();
+      if (norm(canonical) !== norm(url)) add("warn", "Canonical points elsewhere", `Main address is set to ${canonical}.`);
+    }
+  }
+  for (const m of String(html).matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      JSON.parse(m[1]);
+    } catch {
+      add("error", "Broken structured data", "A JSON-LD block for Google cannot be read.");
+      break;
+    }
+  }
   const placeholder = text.match(/\{[a-zA-Z][a-zA-Z0-9_]*\}/);
   if (placeholder) add("error", "Unfilled placeholder", `Shows "${placeholder[0]}" to shoppers.`);
   const junk = text.match(/\b(NaN|undefined|\[object Object\])\b|Rs\.?\s*NaN/);
@@ -101,7 +121,7 @@ export async function checkPage(url, { inSitemap = false, timeoutMs = 20000 } = 
       return { url, status: res.status, ms, issues };
     }
     const html = await res.text();
-    issues.push(...analysePageHtml(html, { inSitemap }));
+    issues.push(...analysePageHtml(html, { inSitemap, url: res.url || url }));
     if (ms > 8000) issues.push({ level: "warn", check: "Slow page", detail: `Took ${(ms / 1000).toFixed(1)} s to load.` });
     return { url, status: 200, ms, issues };
   } catch (e) {

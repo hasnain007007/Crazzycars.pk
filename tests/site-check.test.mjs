@@ -7,7 +7,7 @@ const { analysePageHtml, analyseProducts, sitemapLocs, absoluteMediaUrl } = awai
 );
 
 test("page analysis flags placeholders, broken values and noindex sitemap pages", () => {
-  const good = '<title>Floor mats</title><meta name="robots" content="index, follow"><h1>Floor mats</h1><p>Rs 1,999</p>';
+  const good = '<title>Floor mats</title><meta name="robots" content="index, follow"><meta name="description" content="Mats"><link rel="canonical" href="https://crazzycars.pk/floor-mats"><h1>Floor mats</h1><p>Rs 1,999</p>';
   assert.deepEqual(analysePageHtml(good, { inSitemap: true }), []);
   const bad =
     '<title>x</title><meta name="robots" content="noindex"><h1>a</h1><h1>b</h1><p>Hi {customerName}, total Rs NaN</p><script>var a={x}</script>';
@@ -48,4 +48,16 @@ test("sitemap and media URL helpers", () => {
   ]);
   assert.equal(absoluteMediaUrl("/media/p.webp", "https://x.pk"), "https://x.pk/media/p.webp");
   assert.equal(absoluteMediaUrl("https://cdn/p.webp", "https://x.pk"), "https://cdn/p.webp");
+});
+
+test("website check flags SEO problems on sitemap pages", async () => {
+  const { analysePageHtml } = await import("../storecraft-admin/lib/siteCheck.js");
+  const good = `<title>Short title</title><meta name="description" content="x"/><link rel="canonical" href="https://crazzycars.pk/shop"/><h1>Shop</h1>`;
+  assert.deepEqual(analysePageHtml(good, { inSitemap: true, url: "https://crazzycars.pk/shop/" }), []);
+  const bad = `<title>${"x".repeat(70)}</title><link rel="canonical" href="https://crazzycars.pk/other"/><h1>a</h1><script type="application/ld+json">{bad</script>`;
+  const checks = analysePageHtml(bad, { inSitemap: true, url: "https://crazzycars.pk/shop" }).map((i) => i.check);
+  assert.ok(checks.includes("Long title"));
+  assert.ok(checks.includes("No description"));
+  assert.ok(checks.includes("Canonical points elsewhere"));
+  assert.ok(checks.includes("Broken structured data"));
 });

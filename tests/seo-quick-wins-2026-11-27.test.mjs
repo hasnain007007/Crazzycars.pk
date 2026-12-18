@@ -34,7 +34,7 @@ describe("product titles keep the product type", () => {
     assert.equal(productFirstTitle("Honda City GD · 2003–2006 Carbon-look side skirts"), "");
     assert.equal(
       productSeoTitle({ name: "Floor Mats", metaTitle: "" }),
-      "Floor Mats | CrazzyCars.pk"
+      "Floor Mats Price in Pakistan | CrazzyCars.pk"
     );
   });
 
