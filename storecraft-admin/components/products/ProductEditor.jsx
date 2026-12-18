@@ -189,6 +189,10 @@ function emptyForm() {
     productType: "",
     vendor: "",
     genuineBrand: "",
+    installSteps: [],
+    inTheBox: [],
+    fitmentNotes: "",
+    searchSynonyms: [],
     collections: [],
     tags: [],
   };
@@ -351,6 +355,10 @@ function productToForm(p) {
     productType: p.productType || "",
     vendor: p.vendor || "",
     genuineBrand: p.genuineBrand || "",
+    installSteps: Array.isArray(p.installSteps) ? p.installSteps : [],
+    inTheBox: Array.isArray(p.inTheBox) ? p.inTheBox : [],
+    fitmentNotes: p.fitmentNotes || "",
+    searchSynonyms: Array.isArray(p.searchSynonyms) ? p.searchSynonyms : [],
     collections: Array.isArray(p.collections) ? [...p.collections] : [],
     tags: Array.isArray(p.tags) ? [...p.tags] : [],
   };
@@ -455,6 +463,10 @@ function buildApiPayload(form) {
     productType: String(form.productType || "").trim(),
     vendor: String(form.vendor || "").trim(),
     genuineBrand: String(form.genuineBrand || "").trim(),
+    installSteps: form.installSteps || [],
+    inTheBox: form.inTheBox || [],
+    fitmentNotes: String(form.fitmentNotes || ""),
+    searchSynonyms: form.searchSynonyms || [],
     collections: Array.isArray(form.collections) ? form.collections.map((s) => String(s || "").trim()).filter(Boolean) : [],
     tags: Array.isArray(form.tags) ? form.tags.map((s) => String(s || "").trim()).filter(Boolean) : [],
   };

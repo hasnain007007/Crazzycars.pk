@@ -324,6 +324,11 @@ const productSchema = new mongoose.Schema(
     vendor: { type: String, default: "", trim: true },
     /** Real manufacturer (e.g. Osram) only for genuine branded parts. Empty = CrazzyCars.pk. */
     genuineBrand: { type: String, default: "", trim: true },
+    /** Owner content (each shows on the product page only when filled). */
+    installSteps: { type: [String], default: [] },
+    inTheBox: { type: [String], default: [] },
+    fitmentNotes: { type: String, default: "", trim: true },
+    searchSynonyms: { type: [String], default: [] },
     collections: [{ type: String, trim: true }],
     tags: [{ type: String, trim: true }],
     rating: { type: Number, default: 0 },

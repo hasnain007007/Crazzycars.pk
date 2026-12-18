@@ -2,6 +2,7 @@
  * Single product: read, update (inventory triggers stock alerts), delete.
  */
 import { NextResponse } from "next/server";
+import { cleanLongText, cleanStringList } from "@/lib/seoContentClean";
 import mongoose from "mongoose";
 import { logActivity } from "@/lib/auth";
 import { dbConnect } from "@/lib/db";
@@ -419,6 +420,10 @@ export async function PUT(request, context) {
     if (body.vendor !== undefined) {
       existing.vendor = normalizeProductOrganisation({ vendor: body.vendor }).vendor;
     }
+    if (body.installSteps !== undefined) existing.installSteps = cleanStringList(body.installSteps, 400, 20);
+    if (body.inTheBox !== undefined) existing.inTheBox = cleanStringList(body.inTheBox, 200, 20);
+    if (body.fitmentNotes !== undefined) existing.fitmentNotes = cleanLongText(body.fitmentNotes, 1500);
+    if (body.searchSynonyms !== undefined) existing.searchSynonyms = cleanStringList(body.searchSynonyms, 80, 20);
     if (body.genuineBrand !== undefined) {
       existing.genuineBrand = normalizeProductOrganisation({ genuineBrand: body.genuineBrand }).genuineBrand;
     }

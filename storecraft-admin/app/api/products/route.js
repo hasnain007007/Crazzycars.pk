@@ -2,6 +2,7 @@
  * Products: list (filters + stats) and create.
  */
 import { NextResponse } from "next/server";
+import { cleanLongText, cleanStringList } from "@/lib/seoContentClean";
 import mongoose from "mongoose";
 import { logActivity } from "@/lib/auth";
 import { dbConnect } from "@/lib/db";
@@ -327,6 +328,10 @@ export async function POST(request) {
       productType: org.productType,
       vendor: org.vendor,
       genuineBrand: org.genuineBrand,
+      installSteps: cleanStringList(body.installSteps, 400, 20),
+      inTheBox: cleanStringList(body.inTheBox, 200, 20),
+      fitmentNotes: cleanLongText(body.fitmentNotes, 1500),
+      searchSynonyms: cleanStringList(body.searchSynonyms, 80, 20),
       collections: org.collections,
       tags: org.tags,
       vehicleCompatibility: fitPayload.vehicleCompatibility,

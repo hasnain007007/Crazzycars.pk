@@ -8,7 +8,7 @@ import { STOREFRONT_PRODUCT_FILTER } from "@/lib/productVisibility";
 import { buildCatalogIndex, searchCatalogIndex } from "@/lib/catalogSearch";
 
 const INDEX_FIELDS =
-  "name slug tags articleNo categories featured isFeatured createdAt compatibleCars.make compatibleCars.model compatibleCars.yearFrom compatibleCars.yearTo vehicleCompatibility.vehicles";
+  "name slug tags searchSynonyms articleNo categories featured isFeatured createdAt compatibleCars.make compatibleCars.model compatibleCars.yearFrom compatibleCars.yearTo vehicleCompatibility.vehicles";
 /** A new or renamed product is searchable within this long. */
 const INDEX_TTL_MS = 2 * 60 * 1000;
 

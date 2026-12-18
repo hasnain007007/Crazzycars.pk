@@ -1,6 +1,7 @@
 "use client";
 
 import { TagInput } from "@/components/ui/TagInput";
+import { StringListEditor, TextAreaField } from "@/components/seo-content/ContentFieldEditors";
 import { CategoryPicker } from "./TabBasicInfo";
 import { editorFieldClass, editorLabelClass } from "./EditorCard";
 
@@ -54,6 +55,33 @@ export function TabOrganisation({ form, setForm, categories }) {
           className={editorFieldClass}
         />
         <p className="mt-1 text-xs text-gray-500">Google sees this as the brand. Empty means CrazzyCars.pk.</p>
+      </div>
+      <div className="sm:col-span-2">
+        <StringListEditor
+          label="Install steps (numbered)"
+          help="Shown as a numbered list on the product page. Leave empty to hide."
+          numbered
+          value={form.installSteps}
+          onChange={(v) => setForm((f) => ({ ...f, installSteps: v }))}
+        />
+        <StringListEditor
+          label="What's in the box"
+          value={form.inTheBox}
+          onChange={(v) => setForm((f) => ({ ...f, inTheBox: v }))}
+        />
+        <TextAreaField
+          label="Fitment notes"
+          help="Only what you have checked (e.g. 'Fits Altis and Grande, not GLi')."
+          rows={2}
+          value={form.fitmentNotes}
+          onChange={(v) => setForm((f) => ({ ...f, fitmentNotes: v }))}
+        />
+        <StringListEditor
+          label="Search synonyms"
+          help="Other words shoppers type (e.g. 'quarter glass' for louvers). Used by the site search, not shown."
+          value={form.searchSynonyms}
+          onChange={(v) => setForm((f) => ({ ...f, searchSynonyms: v }))}
+        />
       </div>
       <div>
         <span className={editorLabelClass}>Collections</span>

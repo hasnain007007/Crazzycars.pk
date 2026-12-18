@@ -19,6 +19,7 @@ export function buildProductRegexOr(q) {
     { articleNo: rx },
     { shortDescription: rx },
     { tags: rx },
+    { searchSynonyms: rx },
     { "compatibleCars.make": rx },
     { "compatibleCars.model": rx },
     { "vehicleCompatibility.vehicles.make": rx },
@@ -78,6 +79,7 @@ export async function queryProductsWithSearch(Product, baseFilter, q, opts) {
     );
     const extra = [];
     if (!parts.includes("tags")) extra.push("tags");
+    if (!parts.includes("searchSynonyms")) extra.push("searchSynonyms");
     if (!parts.includes("articleNo")) extra.push("articleNo");
     if (!parts.includes("shortDescription")) extra.push("shortDescription");
     // Avoid Mongo path collision: don't add compatibleCars.make when compatibleCars is already selected.

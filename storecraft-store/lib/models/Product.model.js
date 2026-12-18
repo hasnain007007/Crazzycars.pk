@@ -340,6 +340,11 @@ const productSchema = new mongoose.Schema(
     productType: { type: String, default: "", trim: true },
     vendor: { type: String, default: "", trim: true },
     genuineBrand: { type: String, default: "", trim: true },
+    /** Owner content (each shows on the product page only when filled). */
+    installSteps: { type: [String], default: [] },
+    inTheBox: { type: [String], default: [] },
+    fitmentNotes: { type: String, default: "", trim: true },
+    searchSynonyms: { type: [String], default: [] },
     collections: [{ type: String, trim: true }],
     tags: [{ type: String, trim: true }],
     rating: { type: Number, default: 0 },

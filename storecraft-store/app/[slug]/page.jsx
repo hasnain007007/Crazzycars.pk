@@ -1,4 +1,6 @@
 import { PageJsonLd } from "@/components/seo/PageJsonLd";
+import { ProductExtras } from "@/components/store/ProductExtras";
+import { getPublicStoreSettings } from "@/lib/serverSettings";
 import { PRODUCT_CHOICE_SELECT } from "@/lib/productChoiceSelect";
 import { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -959,6 +961,16 @@ export default async function ProductPage({ params, searchParams }) {
             }
           />
         </div>
+        <ProductExtras
+          product={content.data}
+          price={(() => {
+            const pr = content.data?.pricing || {};
+            const sale = Number(pr.salePrice) || 0;
+            const reg = Number(pr.regularPrice) || Number(content.data?.price) || 0;
+            return sale > 0 && (!reg || sale < reg) ? sale : reg;
+          })()}
+          storePayment={(await getPublicStoreSettings().catch(() => null))?.storePayment || null}
+        />
         <FaqSection
           title="Frequently asked questions"
           items={productFaqItems}

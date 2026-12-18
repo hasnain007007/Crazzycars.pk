@@ -315,7 +315,10 @@ export function buildTextSearchString(parsed) {
 }
 
 function haystackOf(doc) {
-  const tags = Array.isArray(doc.tags) ? doc.tags.join(" ") : "";
+  const tags = [
+    ...(Array.isArray(doc.tags) ? doc.tags : []),
+    ...(Array.isArray(doc.searchSynonyms) ? doc.searchSynonyms : []),
+  ].join(" ");
   const cars = Array.isArray(doc.compatibleCars)
     ? doc.compatibleCars
         .map((c) => `${c?.make || ""} ${c?.model || ""} ${c?.year || ""}`)
@@ -438,6 +441,7 @@ function nameRegexForToken(token) {
       { name: new RegExp(escapeRegex(a), "i") },
       { slug: new RegExp(escapeRegex(a).replace(/\s+/g, "[-\\s]+"), "i") },
       { tags: new RegExp(escapeRegex(a), "i") },
+      { searchSynonyms: new RegExp(escapeRegex(a), "i") },
     ]),
   };
 }
@@ -602,12 +606,14 @@ export async function queryProductsSmart(Product, baseFilter, q, opts = {}) {
       { name: new RegExp(escapeRegex(t), "i") },
       { slug: new RegExp(escapeRegex(t), "i") },
       { tags: new RegExp(escapeRegex(t), "i") },
+      { searchSynonyms: new RegExp(escapeRegex(t), "i") },
     ]);
     const regexOr = [
       { name: rx },
       { slug: rx },
       { articleNo: rx },
       { tags: rx },
+      { searchSynonyms: rx },
       { shortDescription: rx },
       { "compatibleCars.make": rx },
       { "compatibleCars.model": rx },
