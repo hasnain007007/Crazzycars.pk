@@ -1,5 +1,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { pingIndexNow } from "@/lib/seo/indexNow";
+import { getSiteUrl } from "@/lib/siteUrl";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +46,12 @@ export async function POST(request) {
     }
     revalidatePath("/", "layout");
     revalidatePath("/shop", "layout");
+
+    // Tell Bing/IndexNow about changed pages after the response is sent.
+    after(async () => {
+      const r = await pingIndexNow(paths, { siteUrl: getSiteUrl() });
+      if (r && r.ok === false) console.warn("[indexnow]", r);
+    });
 
     return NextResponse.json({
       success: true,

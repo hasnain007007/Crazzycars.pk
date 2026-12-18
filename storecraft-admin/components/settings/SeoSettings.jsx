@@ -14,6 +14,7 @@ const DEFAULT_FORM = {
   ogImage: "",
   googleAnalyticsId: "",
   googleSearchConsoleId: "",
+  bingSiteVerification: "",
   facebookPixelId: "",
   snapchatPixelId: "",
   metaCapiAccessToken: "",
@@ -90,6 +91,7 @@ export default function SeoSettings() {
       ogImage: String(form.ogImage || "").trim(),
       googleAnalyticsId: String(form.googleAnalyticsId || "").trim(),
       googleSearchConsoleId: String(form.googleSearchConsoleId || "").trim(),
+      bingSiteVerification: String(form.bingSiteVerification || "").trim(),
       facebookPixelId: String(form.facebookPixelId || "").trim(),
       snapchatPixelId: String(form.snapchatPixelId || "").trim(),
       metaCapiAccessToken: String(form.metaCapiAccessToken || "").trim(),
@@ -471,6 +473,24 @@ export default function SeoSettings() {
           />
           <p style={{ fontSize: 11, color: "#9ca3af", margin: "4px 0 0" }}>
             Paste only the content value from the verification meta tag
+          </p>
+        </div>
+
+        <div style={{ marginBottom: 16 }}>
+          <label style={labelStyle}>
+            Bing Webmaster Tools
+            <span style={{ fontSize: 11, color: "#9ca3af", fontWeight: 400, marginLeft: 6 }}>
+              (msvalidate.01 code)
+            </span>
+          </label>
+          <input
+            style={inputStyle}
+            placeholder="Paste the code from Bing"
+            value={form.bingSiteVerification || ""}
+            onChange={(e) => setForm((f) => ({ ...f, bingSiteVerification: e.target.value }))}
+          />
+          <p style={{ fontSize: 11, color: "#9ca3af", margin: "4px 0 0" }}>
+            Bing also feeds ChatGPT search. Paste only the content value of the msvalidate.01 tag.
           </p>
         </div>
 

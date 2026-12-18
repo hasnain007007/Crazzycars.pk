@@ -131,7 +131,11 @@ export const generateMetadata = withSafeMetadata(async function rootMetadata() {
     const ogImageUrl = ogSafe || absoluteUrl("/crazzycars-og-banner.jpg");
 
     const gsc = seo.googleSearchConsoleId?.trim();
-    const verification = gsc ? { google: gsc } : {};
+    const bing = String(seo.bingSiteVerification || "").trim();
+    const verification = {
+      ...(gsc ? { google: gsc } : {}),
+      ...(bing ? { other: { "msvalidate.01": bing } } : {}),
+    };
 
     const icons = buildFaviconMetadata(general);
 

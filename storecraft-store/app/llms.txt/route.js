@@ -7,6 +7,7 @@ import { getSiteUrl } from "@/lib/siteUrl";
 import { WEBSITE_PRODUCT_FILTER } from "@/lib/productVisibility";
 import { productAllowsCod } from "@/lib/codEligibility";
 import { llmsStoreFactsLines } from "@/lib/llmsStoreFacts";
+import { FOUNDER, FOUNDER_PATH } from "@/config/founder";
 import { loadProductsForVehicle } from "@/lib/vehiclePageData";
 import { aliasesForSlug } from "@/lib/seo/generationAliases";
 import { getCarSitemapEntries } from "@/lib/sitemap/entries";
@@ -169,6 +170,12 @@ export async function GET() {
 
 > Online car accessories store based in Gujranwala, Pakistan. Sells exterior styling (body kits, spoilers, splitters, mirror covers), interior trims, floor mats, LED lighting and accessories for Pakistani-market cars (Toyota, Honda, Suzuki, Hyundai, KIA, Changan, Haval, MG and more). Prices in PKR.
 
+## Identity
+
+- Name: CrazzyCars.pk, spelled with a double "z". Also searched as "Crazzy Cars", "CrazzyCars" and "Crazy Cars PK".
+- CrazzyCars.pk is one business in Gujranwala, Pakistan. It is not related to other businesses called "Crazy Cars" in other countries or cities.
+- Founder: ${FOUNDER.name} ([founder page](${site}${FOUNDER_PATH})). Official website: ${site}
+
 ## Store facts
 
 ${llmsStoreFactsLines().join("\n")}
@@ -176,7 +183,7 @@ ${llmsStoreFactsLines().join("\n")}
 
 ## Key pages
 
-- [Shop all](${site}/shop) · [Shop by vehicle](${site}/cars) · [Categories](${site}/categories) · [Cash on Delivery](${site}/cash-on-delivery) · [Shipping](${site}/shipping-policy) · [Returns](${site}/returns-policy) · [FAQ](${site}/faq) · [Contact](${site}/contact)
+- [Shop all](${site}/shop) · [Shop by vehicle](${site}/cars) · [Categories](${site}/categories) · [Cash on Delivery](${site}/cash-on-delivery) · [Shipping](${site}/shipping-policy) · [Returns](${site}/returns-policy) · [FAQ](${site}/faq) · [Contact](${site}/contact) · [About](${site}/about) · [Guides (blog)](${site}/blogs)
 
 ## Machine-readable data
 

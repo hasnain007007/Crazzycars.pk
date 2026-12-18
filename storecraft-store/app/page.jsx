@@ -25,7 +25,7 @@ export const revalidate = 600;
 const HOME_TITLE_DEFAULT = "CrazzyCars.pk | Car Accessories in Pakistan";
 const homeSeo = getPageSeoOverride("/") || {};
 const HOME_TITLE = homeSeo.title || HOME_TITLE_DEFAULT;
-export const metadata = buildPageMetadata({
+const homeMetadataBase = buildPageMetadata({
   // absoluteTitle: brand already leading — do not append "| CrazzyCars.pk" again.
   title: HOME_TITLE,
   description:
@@ -34,6 +34,14 @@ export const metadata = buildPageMetadata({
   path: "/",
   absoluteTitle: true,
 });
+// Point AI tools at the plain-text store summary (/llms.txt).
+export const metadata = {
+  ...homeMetadataBase,
+  alternates: {
+    ...(homeMetadataBase.alternates || {}),
+    types: { ...(homeMetadataBase.alternates?.types || {}), "text/markdown": "/llms.txt" },
+  },
+};
 
 export default async function Page() {
   const shopify = isShopifyEnabled();

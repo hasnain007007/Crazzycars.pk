@@ -229,6 +229,7 @@ const settingsSchema = new mongoose.Schema(
       ogImage: { type: String, default: "" },
       googleAnalyticsId: { type: String, default: "" },
       googleSearchConsoleId: { type: String, default: "" },
+      bingSiteVerification: { type: String, default: "" },
       facebookPixelId: { type: String, default: "" },
       /** Snapchat Ads Pixel ID (UUID). */
       snapchatPixelId: { type: String, default: "" },

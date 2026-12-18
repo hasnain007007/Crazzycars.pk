@@ -221,6 +221,16 @@ export default function AboutPageView({ aboutPage }) {
           <p className="mt-3 text-[15px] leading-relaxed text-[#444444]">{wholeText(promise.paragraph2)}</p>
         </div>
 
+        <div className="mt-12">
+          <h2 className="font-heading text-xl font-bold text-[#111111]">About the name</h2>
+          <p className="mt-3 text-[15px] leading-relaxed text-[#444444]">
+            CrazzyCars.pk is spelled with a double &ldquo;z&rdquo;. We are one car accessories business,
+            based in Citi Housing, Gujranwala, selling across Pakistan since 2023. We are not related to other
+            businesses called &ldquo;Crazy Cars&rdquo; in other cities or countries. Our only website is
+            crazzycars.pk.
+          </p>
+        </div>
+
         {faq.length ? (
           <div className="mt-12">
             <h2 className="font-heading text-xl font-bold text-[#111111]">FAQ</h2>
