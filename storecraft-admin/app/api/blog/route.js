@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cleanFaq, cleanLongText, cleanStringList, cleanTable } from "@/lib/seoContentClean";
 import { dbConnect } from "@/lib/db";
 import { getRequestUser } from "@/lib/getRequestUser";
 import { denyUnlessCapability } from "@/lib/denyCapability";
@@ -113,6 +114,11 @@ export async function POST(request) {
       allowComments: body.allowComments !== false,
       isFeatured: Boolean(body.isFeatured),
       relatedProducts: Array.isArray(body.relatedProducts) ? body.relatedProducts : [],
+      faq: cleanFaq(body.faq),
+      quickAnswer: cleanLongText(body.quickAnswer, 800),
+      comparisonTable: cleanTable(body.comparisonTable),
+      relatedCars: cleanStringList(body.relatedCars, 120, 12),
+      relatedCategories: cleanStringList(body.relatedCategories, 120, 12),
     });
     return NextResponse.json({ success: true, post: doc.toObject() });
   } catch (error) {

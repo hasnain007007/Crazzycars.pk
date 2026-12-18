@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ComparisonTable, QuickAnswerBox, RelatedPageLinks } from "@/components/seo/ContentBlocks";
 import Link from "next/link";
 import { cardImageUrl } from "@/lib/cloudinaryImage";
 
@@ -170,7 +171,10 @@ export default function BlogPostView({ initialPost, initialRecent = [] }) {
 
       <div style={{ maxWidth: 820, margin: "0 auto", padding: "44px 20px", background: "#FFFFFF", color: "#222", fontSize: 18, lineHeight: 1.9 }}>
         {/* content is sanitized on the server (blogs/[slug]/page, storeBlogData) before SSR */}
+        <QuickAnswerBox text={post.quickAnswer} />
         <div className="article-content" dangerouslySetInnerHTML={{ __html: String(post.content || "") }} />
+        <ComparisonTable table={post.comparisonTable} />
+        <RelatedPageLinks cars={post.relatedCars} categories={post.relatedCategories} title="Related cars and categories" />
 
         {Array.isArray(post.relatedProducts) && post.relatedProducts.length > 0 ? (
           <div

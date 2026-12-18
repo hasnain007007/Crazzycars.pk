@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cleanFaq, cleanLongText, cleanStringList, cleanTable } from "@/lib/seoContentClean";
 import mongoose from "mongoose";
 import { dbConnect } from "@/lib/db";
 import { getRequestUser } from "@/lib/getRequestUser";
@@ -96,6 +97,26 @@ export async function PUT(request, context) {
     if (body.allowComments !== undefined) doc.allowComments = Boolean(body.allowComments);
     if (body.isFeatured !== undefined) doc.isFeatured = Boolean(body.isFeatured);
     if (body.relatedProducts !== undefined) doc.relatedProducts = Array.isArray(body.relatedProducts) ? body.relatedProducts : [];
+    if (body.faq !== undefined) doc.faq = cleanFaq(body.faq);
+    if (body.quickAnswer !== undefined) doc.quickAnswer = cleanLongText(body.quickAnswer, 800);
+    if (body.comparisonTable !== undefined) doc.comparisonTable = cleanTable(body.comparisonTable);
+    if (body.relatedCars !== undefined) doc.relatedCars = cleanStringList(body.relatedCars, 120, 12);
+    if (body.relatedCategories !== undefined) doc.relatedCategories = cleanStringList(body.relatedCategories, 120, 12);
+    if (body.draftRevision !== undefined) {
+      const r = body.draftRevision || {};
+      doc.draftRevision = r && (r.content || r.quickAnswer || (r.faq || []).length)
+        ? {
+            content: sanitizeBlogHtml(String(r.content || "")),
+            excerpt: cleanLongText(r.excerpt, 600),
+            quickAnswer: cleanLongText(r.quickAnswer, 800),
+            faq: cleanFaq(r.faq),
+            comparisonTable: cleanTable(r.comparisonTable),
+            seo: { metaTitle: cleanLongText(r.seo?.metaTitle, 120), metaDescription: cleanLongText(r.seo?.metaDescription, 200) },
+            note: cleanLongText(r.note, 300),
+            savedAt: new Date(),
+          }
+        : { content: "", savedAt: null };
+    }
     if (body.seo !== undefined) {
       doc.seo = {
         metaTitle: String(body.seo?.metaTitle || ""),

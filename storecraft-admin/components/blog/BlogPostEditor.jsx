@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { ImageUploader } from "@/components/ui/ImageUploader";
+import { FaqListEditor, StringListEditor, TableEditor, TextAreaField } from "@/components/seo-content/ContentFieldEditors";
 
 const TinyEditor = dynamic(() => import("@/components/ui/TinyEditor"), {
   ssr: false,
@@ -79,6 +80,12 @@ export default function BlogPostEditor({ postId = null }) {
     isFeatured: false,
     sortOrder: 0,
     relatedProducts: [],
+    quickAnswer: "",
+    faq: [],
+    comparisonTable: { caption: "", columns: [], rows: [] },
+    relatedCars: [],
+    relatedCategories: [],
+    draftRevision: null,
   });
 
   useEffect(() => {
@@ -139,6 +146,12 @@ export default function BlogPostEditor({ postId = null }) {
             isFeatured: Boolean(p.isFeatured),
             sortOrder: Number(p.sortOrder || 0),
             relatedProducts: (p.relatedProducts || []).map((rp) => rp._id || rp),
+            quickAnswer: p.quickAnswer || "",
+            faq: Array.isArray(p.faq) ? p.faq.map((f) => ({ question: f.question || "", answer: f.answer || "" })) : [],
+            comparisonTable: p.comparisonTable || { caption: "", columns: [], rows: [] },
+            relatedCars: Array.isArray(p.relatedCars) ? p.relatedCars : [],
+            relatedCategories: Array.isArray(p.relatedCategories) ? p.relatedCategories : [],
+            draftRevision: p.draftRevision?.savedAt ? p.draftRevision : null,
           });
           setSlugEdited(true);
         }
@@ -288,6 +301,62 @@ export default function BlogPostEditor({ postId = null }) {
           />
           <p style={{ margin: "6px 0 0", fontSize: 12, color: "#6b7280" }}>{form.excerpt.length}/300 chars</p>
           <p style={{ margin: "4px 0 0", fontSize: 12, color: "#6b7280" }}>Shown in blog listings and social shares</p>
+        </div>
+
+        {form.draftRevision ? (
+          <div style={{ ...card, borderColor: "#f59e0b", background: "#fffbeb" }}>
+            <h3 style={h3}>A draft update is waiting</h3>
+            <p style={{ margin: "0 0 8px", fontSize: 13, color: "#92400e" }}>
+              {form.draftRevision.note || "A longer version of this post was prepared."} Saved{" "}
+              {new Date(form.draftRevision.savedAt).toLocaleDateString("en-PK")}. Check any [[OWNER: …]] notes before publishing.
+            </p>
+            <button
+              type="button"
+              style={outlineBtn}
+              onClick={() => {
+                const r = form.draftRevision;
+                setForm((f) => ({
+                  ...f,
+                  content: r.content || f.content,
+                  excerpt: r.excerpt || f.excerpt,
+                  quickAnswer: r.quickAnswer || f.quickAnswer,
+                  faq: (r.faq || []).length ? r.faq : f.faq,
+                  comparisonTable: (r.comparisonTable?.columns || []).length ? r.comparisonTable : f.comparisonTable,
+                  seo: { ...f.seo, metaTitle: r.seo?.metaTitle || f.seo.metaTitle, metaDescription: r.seo?.metaDescription || f.seo.metaDescription },
+                  draftRevision: null,
+                  clearDraftRevision: true,
+                }));
+                toast.success("Draft loaded into the editor. Review it, then save.");
+              }}
+            >
+              Load draft into editor
+            </button>
+          </div>
+        ) : null}
+
+        <div style={card}>
+          <h3 style={h3}>Answer box, FAQ and table</h3>
+          <TextAreaField
+            label="Quick answer"
+            help="2–3 sentences shown at the top of the post. Answer the main question directly."
+            rows={3}
+            value={form.quickAnswer}
+            onChange={(v) => setForm((f) => ({ ...f, quickAnswer: v }))}
+          />
+          <FaqListEditor value={form.faq} onChange={(v) => setForm((f) => ({ ...f, faq: v }))} />
+          <TableEditor value={form.comparisonTable} onChange={(v) => setForm((f) => ({ ...f, comparisonTable: v }))} />
+          <StringListEditor
+            label="Related car pages"
+            help="Car page addresses, e.g. toyota-corolla-e170-2014-2026"
+            value={form.relatedCars}
+            onChange={(v) => setForm((f) => ({ ...f, relatedCars: v }))}
+          />
+          <StringListEditor
+            label="Related categories"
+            help="Category addresses, e.g. floor-mats"
+            value={form.relatedCategories}
+            onChange={(v) => setForm((f) => ({ ...f, relatedCategories: v }))}
+          />
         </div>
 
         <div style={card}>
@@ -515,6 +584,12 @@ function buildPayload(form, readTime, draftAutosave) {
     isFeatured: form.isFeatured,
     sortOrder: form.sortOrder || 0,
     relatedProducts: form.relatedProducts,
+    quickAnswer: form.quickAnswer,
+    faq: form.faq,
+    comparisonTable: form.comparisonTable,
+    relatedCars: form.relatedCars,
+    relatedCategories: form.relatedCategories,
+    ...(form.clearDraftRevision && !draftAutosave ? { draftRevision: null } : {}),
   };
 }
 
