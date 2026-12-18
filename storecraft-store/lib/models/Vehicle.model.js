@@ -27,6 +27,12 @@ const vehicleSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true, index: true },
     /** Bumped when admin edits car SEO/copy — used for sitemap lastmod. */
     contentUpdatedAt: { type: Date, default: null },
+    /** Owner-written car page content (each shows only when filled). */
+    pageIntro: { type: String, default: "" },
+    buyingGuide: { type: String, default: "" },
+    faq: { type: [{ question: String, answer: String }], default: [] },
+    variantsNote: { type: String, default: "" },
+    popularUpgrades: { type: [String], default: [] },
   },
   { timestamps: true }
 );

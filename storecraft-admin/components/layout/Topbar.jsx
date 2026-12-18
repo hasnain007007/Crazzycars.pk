@@ -29,6 +29,7 @@ const PATH_TITLES = [
   { prefix: "/coupons", title: "Coupons" },
   { prefix: "/blog-manager/new", title: "New blog post" },
   { prefix: "/blog-manager", title: "Blog" },
+  { prefix: "/car-pages", title: "Car pages" },
   { prefix: "/social", title: "Social posts" },
   { prefix: "/pages-manager", title: "Pages" },
   { prefix: "/pages", title: "Pages" },

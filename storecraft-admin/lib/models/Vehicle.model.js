@@ -26,6 +26,21 @@ const vehicleSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true, index: true },
     /** Bumped when admin edits car SEO/copy — sitemap lastmod. */
     contentUpdatedAt: { type: Date, default: null },
+    /** Owner-written car page content (each shows only when filled). */
+    pageIntro: { type: String, default: "" },
+    buyingGuide: { type: String, default: "" },
+    faq: { type: [{ question: String, answer: String }], default: [] },
+    variantsNote: { type: String, default: "" },
+    popularUpgrades: { type: [String], default: [] },
+    /** Waiting draft text (owner loads it into the editor to publish). Never shown on the website. */
+    seoDraft: {
+      pageIntro: { type: String, default: "" },
+      buyingGuide: { type: String, default: "" },
+      faq: { type: [{ question: String, answer: String }], default: [] },
+      variantsNote: { type: String, default: "" },
+      note: { type: String, default: "" },
+      savedAt: { type: Date, default: null },
+    },
   },
   { timestamps: true }
 );

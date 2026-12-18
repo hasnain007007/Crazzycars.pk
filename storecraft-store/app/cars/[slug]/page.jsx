@@ -40,7 +40,7 @@ import { blogsForCar } from "@/lib/seo/blogInternalLinks.mjs";
 import { FaqSection } from "@/components/store/FaqSection";
 import { VehicleSplitterLinks } from "@/components/store/VehicleSplitterLinks";
 import { vehicleBatmanCandidateSlugs } from "@/lib/seo/batmanInternalLinks";
-import { allowInternalSeoLink } from "@/lib/seo/carTierPolicy";
+import { allowInternalSeoLink, shouldDelistFromDiscovery } from "@/lib/seo/carTierPolicy";
 import { WEBSITE_PRODUCT_FILTER } from "@/lib/productVisibility";
 
 export const revalidate = 600;
@@ -281,10 +281,23 @@ export default async function VehicleSlugPage({ params, searchParams }) {
     : [];
   const vehicleSplitterLinks = batmanRows.filter((p) => allowInternalSeoLink(p));
   const faqExtras = VEHICLE_FAQ_OVERRIDES[vehicle.slug] || [];
+  const ownerFaqs = (Array.isArray(vehicle.faq) ? vehicle.faq : []).filter((f) => f?.question && f?.answer);
+  const seenFaq = new Set(ownerFaqs.map((f) => String(f.question).toLowerCase()));
   const faqItems = [
-    ...buildVehicleKeywordFaqs(vehicle, { hasSplitterProducts }),
-    ...faqExtras,
+    ...ownerFaqs.map((f) => ({ question: String(f.question), answer: String(f.answer) })),
+    ...[...buildVehicleKeywordFaqs(vehicle, { hasSplitterProducts }), ...faqExtras].filter(
+      (f) => !seenFaq.has(String(f.question || "").toLowerCase())
+    ),
   ];
+  // D5: page 2+ is indexable, so owner text shows on page 1 only.
+  const carFirstPage = (Number(listingForUi?.page) || 1) <= 1;
+  const upgradeSlugs = (Array.isArray(vehicle.popularUpgrades) ? vehicle.popularUpgrades : []).filter(Boolean).slice(0, 8);
+  const upgradeRows = upgradeSlugs.length
+    ? await Product.find({ ...WEBSITE_PRODUCT_FILTER, slug: { $in: upgradeSlugs } }).select("name slug").lean()
+    : [];
+  const popularUpgrades = upgradeSlugs
+    .map((sl) => upgradeRows.find((p) => p.slug === sl))
+    .filter((p) => p && !shouldDelistFromDiscovery(p));
   const faqLd = faqPageJsonLd(faqItems);
   const introText = buildVehicleIntro(vehicle, {
     products: allProducts,
@@ -565,6 +578,16 @@ export default async function VehicleSlugPage({ params, searchParams }) {
         ) : null}
       </div>
 
+      {carFirstPage && String(vehicle.pageIntro || "").trim() ? (
+        <section className="store-container" aria-label={`About ${vehicle.displayName} accessories`} style={{ padding: "20px 16px 0" }}>
+          <div
+            className="prose prose-neutral max-w-none"
+            style={{ maxWidth: 760, fontSize: 15, lineHeight: 1.7, color: "#374151" }}
+            dangerouslySetInnerHTML={{ __html: sanitizeCategoryHtml(String(vehicle.pageIntro)) }}
+          />
+        </section>
+      ) : null}
+
       <section id="compatible-products" className="store-container py-8 md:py-10">
         <ProductListingSection
           layout="embedded"
@@ -601,6 +624,36 @@ export default async function VehicleSlugPage({ params, searchParams }) {
       ) : null}
 
       <VehicleSplitterLinks items={vehicleSplitterLinks} />
+
+      {String(vehicle.variantsNote || "").trim() ? (
+        <section className="store-container" style={{ padding: "20px 16px 0" }}>
+          <h2 style={{ fontSize: 18, margin: "0 0 6px" }}>Variants these parts fit</h2>
+          <p style={{ margin: 0, maxWidth: 760, fontSize: 15, lineHeight: 1.7, color: "#374151" }}>{String(vehicle.variantsNote)}</p>
+        </section>
+      ) : null}
+
+      {popularUpgrades.length ? (
+        <nav className="store-container" aria-label="Popular upgrades" style={{ padding: "20px 16px 0" }}>
+          <h2 style={{ fontSize: 18, margin: "0 0 6px" }}>Popular upgrades for the {vehicle.displayName}</h2>
+          <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.8 }}>
+            {popularUpgrades.map((p) => (
+              <li key={p.slug}>
+                <Link href={`/${p.slug}`}>{p.name}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
+
+      {carFirstPage && String(vehicle.buyingGuide || "").trim() ? (
+        <section className="store-container" aria-label={`${vehicle.displayName} buying guide`} style={{ padding: "24px 16px 0" }}>
+          <div
+            className="prose prose-neutral max-w-none"
+            style={{ maxWidth: 760 }}
+            dangerouslySetInnerHTML={{ __html: sanitizeCategoryHtml(String(vehicle.buyingGuide)) }}
+          />
+        </section>
+      ) : null}
 
       <FaqSection
         title={`Frequently asked questions about ${vehicle.displayName}`}

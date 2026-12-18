@@ -293,8 +293,12 @@ export async function loadVehicleBySlug(slugStr) {
   const slug = String(slugStr || "").trim().toLowerCase();
   if (!slug) return null;
 
-  const withCopy = (vehicle) =>
-    vehicle ? enrichVehicleCatalogCopy(vehicle, { preferredSlug: slug }) : null;
+  const withCopy = (vehicle) => {
+    if (!vehicle) return null;
+    // Draft text waiting for the owner must never reach the page.
+    const { seoDraft: _draft, ...live } = vehicle;
+    return enrichVehicleCatalogCopy(live, { preferredSlug: slug });
+  };
 
   let vehicle = await Vehicle.findOne({ slug, isActive: true }).lean();
   if (vehicle) return withCopy(vehicle);

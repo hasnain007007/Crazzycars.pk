@@ -43,6 +43,7 @@ const NAV = [
     label: "Content",
     items: [
       { href: "/blog-manager", label: "Blog", icon: "doc", cap: "canManageContent" },
+      { href: "/car-pages", label: "Car pages", icon: "page", cap: "canManageContent" },
       { href: "/pages", label: "Pages", icon: "page", cap: "canManageContent" },
       { href: "/featured-media", label: "Featured media", icon: "playCircle", cap: "canManageContent" },
       { href: "/banners", label: "Banners", icon: "image", cap: "canManageContent" },
