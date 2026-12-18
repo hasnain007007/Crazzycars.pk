@@ -40,7 +40,7 @@ export const DEC10_REDIRECTS = {
   "/honda-civic-rebirth-2012-2015-carbon-fiber-steering-trim-kit": "/honda-civic-rebirth-2012-2015-carbon-fiber-steering-trim",
   "/honda-civic-reborn-2007-2011-forged-carbon-gear-knob-cover": "/honda-civic-reborn-2007-2011-carbon-gear-knob-cover",
   "/honda-civic-reborn-2007-2011-forged-carbon-gear-knob-cover-crazzycars-pk": "/honda-civic-reborn-2007-2011-carbon-gear-knob-cover",
-  "/blogs/match-year-variant-order-car-accessories-online-pakistan": "/blogs/car-accessories-returns-wrong-item-pakistan",
+  "/blogs/match-year-variant-order-car-accessories-online-pakistan": "/cars",
   "/blogs/news/follow-crazzycars-pk-on-tiktok-instagram-and-facebook": "/contact",
 };
 

@@ -32,3 +32,4 @@ scripts/opa-mode-b-export/fixtures/out/
 
 # Product research photo binaries (keep SHA256SUMS + catalogue in git)
 ops/handoffs/product-research-refs-2026-12/images/*.png
+.seo-data/
