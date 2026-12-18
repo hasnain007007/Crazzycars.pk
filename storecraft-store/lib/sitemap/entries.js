@@ -12,7 +12,6 @@ import {
   STOREFRONT_PRODUCT_FILTER,
   WEBSITE_PRODUCT_FILTER,
   SITEMAP_LISTING_EXTRA,
-  STOREFRONT_PRODUCT_FILTER,
 } from "@/lib/productVisibility";
 import { CITY_LANDING_DEFAULTS, CITY_LANDING_SLUGS, cityPath } from "@/lib/cityLandingPages";
 import { cityIsIndexable, getCityStats } from "@/lib/cityStats";
