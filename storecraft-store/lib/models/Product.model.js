@@ -339,6 +339,7 @@ const productSchema = new mongoose.Schema(
     advancePercentRequired: { type: Number, default: 0, min: 0, max: 100 },
     productType: { type: String, default: "", trim: true },
     vendor: { type: String, default: "", trim: true },
+    genuineBrand: { type: String, default: "", trim: true },
     collections: [{ type: String, trim: true }],
     tags: [{ type: String, trim: true }],
     rating: { type: Number, default: 0 },

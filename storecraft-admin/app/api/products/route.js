@@ -326,6 +326,7 @@ export async function POST(request) {
       })(),
       productType: org.productType,
       vendor: org.vendor,
+      genuineBrand: org.genuineBrand,
       collections: org.collections,
       tags: org.tags,
       vehicleCompatibility: fitPayload.vehicleCompatibility,

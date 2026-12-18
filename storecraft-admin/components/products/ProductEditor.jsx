@@ -188,6 +188,7 @@ function emptyForm() {
     vehicleCompatibility: emptyVehicleCompatibility(),
     productType: "",
     vendor: "",
+    genuineBrand: "",
     collections: [],
     tags: [],
   };
@@ -349,6 +350,7 @@ function productToForm(p) {
     })(),
     productType: p.productType || "",
     vendor: p.vendor || "",
+    genuineBrand: p.genuineBrand || "",
     collections: Array.isArray(p.collections) ? [...p.collections] : [],
     tags: Array.isArray(p.tags) ? [...p.tags] : [],
   };
@@ -452,6 +454,7 @@ function buildApiPayload(form) {
     ...buildVehicleCompatibilityPayload(form.vehicleCompatibility || emptyVehicleCompatibility()),
     productType: String(form.productType || "").trim(),
     vendor: String(form.vendor || "").trim(),
+    genuineBrand: String(form.genuineBrand || "").trim(),
     collections: Array.isArray(form.collections) ? form.collections.map((s) => String(s || "").trim()).filter(Boolean) : [],
     tags: Array.isArray(form.tags) ? form.tags.map((s) => String(s || "").trim()).filter(Boolean) : [],
   };

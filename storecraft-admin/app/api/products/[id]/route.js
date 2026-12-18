@@ -419,6 +419,9 @@ export async function PUT(request, context) {
     if (body.vendor !== undefined) {
       existing.vendor = normalizeProductOrganisation({ vendor: body.vendor }).vendor;
     }
+    if (body.genuineBrand !== undefined) {
+      existing.genuineBrand = normalizeProductOrganisation({ genuineBrand: body.genuineBrand }).genuineBrand;
+    }
     if (body.collections !== undefined) {
       existing.collections = normalizeProductOrganisation({ collections: body.collections }).collections;
       existing.markModified("collections");

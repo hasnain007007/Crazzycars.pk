@@ -4,6 +4,7 @@
  * and share attribution-tagged buy URLs so orders show up in AI analytics.
  */
 import { productAllowsCod, isBodyKitProduct } from "@/lib/codEligibility";
+import { productBrandName } from "@/lib/seo/jsonld";
 import { productIsBulkyForShipping, productIsShopPaidFreight } from "@/lib/bulkyShipping";
 import { getShippingRate } from "@/lib/shippingFee";
 import { STORE_POLICY } from "@/config/store-policy";
@@ -207,7 +208,7 @@ export function productToAiCatalogItem(p, opts = {}) {
       : isBodyKitProduct(p)
         ? "Body kit — prepaid (JazzCash / bank) required; COD not available."
         : "Prepaid payment required for this item.",
-    brand: String(p?.vendor || "CrazzyCars.pk").trim() || "CrazzyCars.pk",
+    brand: productBrandName(p),
     categories: categoryNames(p),
     short_description: String(p?.shortDescription || "")
       .replace(/<[^>]+>/g, " ")

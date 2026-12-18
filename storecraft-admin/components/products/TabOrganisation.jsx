@@ -42,6 +42,20 @@ export function TabOrganisation({ form, setForm, categories }) {
         />
       </div>
       <div>
+        <label htmlFor="p-genuine-brand" className={editorLabelClass}>
+          Genuine manufacturer brand
+        </label>
+        <input
+          id="p-genuine-brand"
+          type="text"
+          value={form.genuineBrand ?? ""}
+          onChange={(e) => setForm((f) => ({ ...f, genuineBrand: e.target.value }))}
+          placeholder="Leave empty unless it is a genuine branded part (e.g. Osram)"
+          className={editorFieldClass}
+        />
+        <p className="mt-1 text-xs text-gray-500">Google sees this as the brand. Empty means CrazzyCars.pk.</p>
+      </div>
+      <div>
         <span className={editorLabelClass}>Collections</span>
         <TagInput
           value={Array.isArray(form.collections) ? form.collections : []}

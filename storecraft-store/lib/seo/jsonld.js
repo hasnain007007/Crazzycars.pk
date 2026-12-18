@@ -155,6 +155,11 @@ function resolveProductDescription(p, slug = "") {
   return cleaned.slice(0, 5000);
 }
 
+/** Brand for schema and feeds: the genuine maker when the owner set one, else CrazzyCars.pk. */
+export function productBrandName(p) {
+  return String(p?.genuineBrand || "").trim() || "CrazzyCars.pk";
+}
+
 /** Always emit sku so merchant listings have a stable identifier with brand. */
 function resolveProductSku(p, slug = "") {
   const sku = String(p?.sku || p?.articleNo || p?.inventory?.sku || "").trim();
@@ -376,7 +381,7 @@ function buildCollectionProductNode(p) {
     "@id": `${itemUrl}#product`,
     name: displayProductName(p.name) || slug,
     url: itemUrl,
-    brand: { "@type": "Brand", name: String(p.brand || p.vendor || "CrazzyCars.pk").trim() || "CrazzyCars.pk" },
+    brand: { "@type": "Brand", name: productBrandName(p) },
     description: resolveProductDescription(p, slug),
     sku: resolveProductSku(p, slug),
   };
@@ -455,7 +460,7 @@ export function productJsonLd(p) {
     url,
     description: resolveProductDescription(p, slug),
     sku: resolveProductSku(p, slug),
-    brand: { "@type": "Brand", name: String(p.brand || p.vendor || "CrazzyCars.pk").trim() || "CrazzyCars.pk" },
+    brand: { "@type": "Brand", name: productBrandName(p) },
   };
 
   // Google Product / Merchant need a real photo — omit placeholder images from JSON-LD.

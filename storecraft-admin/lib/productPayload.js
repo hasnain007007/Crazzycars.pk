@@ -320,6 +320,7 @@ export function normalizeProductOrganisation(body) {
   return {
     productType: String(body?.productType ?? "").trim().slice(0, 120),
     vendor: String(body?.vendor ?? "").trim().slice(0, 200),
+    genuineBrand: String(body?.genuineBrand ?? "").trim().slice(0, 80),
     collections,
     tags,
   };

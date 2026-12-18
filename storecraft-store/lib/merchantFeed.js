@@ -3,6 +3,7 @@
  * Spec: https://support.google.com/merchants/answer/7052112
  */
 import { getSiteUrl } from "@/lib/siteUrl";
+import { productBrandName } from "@/lib/seo/jsonld";
 import { toPlainText } from "@/lib/sanitizeHtml";
 import { productAllowsCod } from "@/lib/codEligibility";
 import { productIsBulkyForShipping, productIsShopPaidFreight } from "@/lib/bulkyShipping";
@@ -210,7 +211,7 @@ export function productToMerchantItem(product, opts = {}) {
     .slice(0, 150);
   const link = `${site}/${product.slug}`;
   const imageLink = primaryImage(product, site);
-  const brand = String(product.vendor || "CrazzyCars.pk").trim() || "CrazzyCars.pk";
+  const brand = productBrandName(product);
   const gtin = String(product.ean || "").replace(/\D/g, "");
   const mpn = String(product.partNumber || product.articleNo || "").trim();
   const cats = Array.isArray(product.categories)
