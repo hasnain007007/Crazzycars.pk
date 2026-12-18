@@ -38,6 +38,15 @@ test("empty category goes to its parent shelf, else /categories", () => {
     "/categories/gadgets"
   );
   assert.equal(emptyCategoryRedirectTarget({ category: { slug: "x" }, breadcrumbs: [{ slug: "x" }] }), "/categories");
+  // Parent merged into another category → go straight to the final one (one hop).
+  assert.equal(
+    emptyCategoryRedirectTarget({
+      category: { slug: "dashboard-perfumes" },
+      breadcrumbs: [{ slug: "fragrances" }, { slug: "dashboard-perfumes" }],
+    }),
+    resolveDeletedPath("/categories/fragrances")
+  );
+  assert.notEqual(resolveDeletedPath("/categories/fragrances"), null);
   assert.equal(emptyCategoryRedirectTarget(null), "/categories");
 });
 

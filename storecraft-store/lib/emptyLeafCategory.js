@@ -1,3 +1,5 @@
+import { resolveDeletedPath } from "./deletedUrlRedirects.mjs";
+
 /**
  * Zero products on this shelf and every descendant.
  * A 200 + “No products found” page is a Google Soft 404, even with noindex.
@@ -17,9 +19,20 @@ export function emptyCategoryRedirectTarget(detail) {
   const self = String(detail?.category?.slug || crumbs[crumbs.length - 1]?.slug || "");
   for (let i = crumbs.length - 2; i >= 0; i--) {
     const slug = String(crumbs[i]?.slug || "").trim();
-    if (slug && slug !== self) return `/categories/${slug}`;
+    if (slug && slug !== self) return finalCategoryPath(`/categories/${slug}`);
   }
   return "/categories";
+}
+
+/** Follow merged-category redirects so the empty shelf reaches its target in ONE hop. */
+function finalCategoryPath(path) {
+  let cur = path;
+  for (let i = 0; i < 4; i++) {
+    const next = resolveDeletedPath(cur);
+    if (!next || next === cur) break;
+    cur = next;
+  }
+  return cur;
 }
 
 /** @deprecated use {@link isEmptyCategoryTree} */
