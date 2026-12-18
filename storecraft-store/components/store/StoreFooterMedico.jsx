@@ -365,6 +365,10 @@ export default function StoreFooterMedico({ settings, initialCategoryTree = null
   if (!helpLinks.some((l) => String(l.href || "").split("?")[0] === FOUNDER_PATH)) {
     helpLinks.push({ label: "Meet the Founder", href: FOUNDER_PATH })
   }
+  // Original order-data page: linked only after the owner publishes it.
+  if (settings?.seo?.insightsPublished === true) {
+    helpLinks.push({ label: "Pakistan car accessories 2026 data", href: "/insights/car-accessories-pakistan-2026" })
+  }
   const legalLinks = resolvedCustomerCareLinks.filter((l) => l.href && isLegalLink(l))
 
   return (

@@ -648,6 +648,7 @@ export function toPublicClientSettings(full = {}, opts = {}) {
       : redactPakistaniPaymentAccounts(methods),
     seo: {
       googleAnalyticsId: full.seo?.googleAnalyticsId || "",
+      insightsPublished: full.seo?.insightsPublished === true,
       facebookPixelId: full.seo?.facebookPixelId || "",
       snapchatPixelId: full.seo?.snapchatPixelId || "",
       metaTitle: full.seo?.metaTitle || "",

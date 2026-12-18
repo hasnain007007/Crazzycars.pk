@@ -228,6 +228,8 @@ const settingsSchema = new mongoose.Schema(
       ogDescription: { type: String, default: "" },
       ogImage: { type: String, default: "" },
       googleAnalyticsId: { type: String, default: "" },
+      /** /insights/car-accessories-pakistan-2026 goes public only once the owner publishes it. */
+      insightsPublished: { type: Boolean, default: false },
       googleSearchConsoleId: { type: String, default: "" },
       bingSiteVerification: { type: String, default: "" },
       facebookPixelId: { type: String, default: "" },

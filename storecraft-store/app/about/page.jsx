@@ -1,3 +1,4 @@
+import Link from "next/link";
 import AboutPageView from "@/components/store/AboutPageView";
 import { PageJsonLd } from "@/components/seo/PageJsonLd";
 import { getServerStoreSettings } from "@/lib/serverSettings";
@@ -51,6 +52,12 @@ export default async function AboutPage() {
         googleReviewUrl,
       }}
     />
+    {settings?.seo?.insightsPublished === true ? (
+      <p className="store-container py-6 text-sm text-zinc-600">
+        See what Pakistani car owners ordered in 2026 in our{" "}
+        <Link href="/insights/car-accessories-pakistan-2026" className="underline">car accessories data report</Link>.
+      </p>
+    ) : null}
     </>
   );
 }

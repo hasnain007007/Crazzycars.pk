@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { INSIGHTS_PATH, insightsPublished } from "@/lib/insights/loadInsights";
 import { dbConnect } from "@/lib/db";
 import Category from "@/lib/models/Category.model";
 import Product from "@/lib/models/Product.model";
@@ -29,6 +30,7 @@ export async function GET() {
   let categoryLinks = [];
   let productLinks = [];
   let vehicleLinks = [];
+  const showInsights = await insightsPublished();
   try {
     await dbConnect();
 
@@ -174,7 +176,7 @@ export async function GET() {
 
 - Name: CrazzyCars.pk, spelled with a double "z". Also searched as "Crazzy Cars", "CrazzyCars" and "Crazy Cars PK".
 - CrazzyCars.pk is one business in Gujranwala, Pakistan. It is not related to other businesses called "Crazy Cars" in other countries or cities.
-- Founder: ${FOUNDER.name} ([founder page](${site}${FOUNDER_PATH})). Official website: ${site}
+- Founder: ${FOUNDER.name} ([founder page](${site}${FOUNDER_PATH})). Official website: ${site}${showInsights ? `\n- Original data: [Car accessories in Pakistan 2026](${site}${INSIGHTS_PATH}) — anonymised order figures by car, product type, province and city.` : ""}
 
 ## Store facts
 

@@ -1,4 +1,5 @@
 import { dbConnect } from "@/lib/db";
+import { INSIGHTS_PATH, insightsPublished } from "@/lib/insights/loadInsights";
 import Product from "@/lib/models/Product.model";
 import Category from "@/lib/models/Category.model";
 import Vehicle from "@/lib/models/Vehicle.model";
@@ -388,6 +389,10 @@ export async function fetchSitemapContext(headers) {
       toEntry(headers, `/${page.slug}`, safeLastModDate(page.updatedAt, page.createdAt), "monthly", 0.5)
     );
 
+  // Original data page: only once the owner has published it.
+  if (await insightsPublished()) {
+    staticPageEntries.push(toEntry(headers, INSIGHTS_PATH, new Date().toISOString(), "weekly", 0.7));
+  }
   const pageEntries = [...staticPageEntries, ...cmsPageEntries];
 
   const blogEntries = blogPosts
