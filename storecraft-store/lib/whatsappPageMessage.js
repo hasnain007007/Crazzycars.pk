@@ -7,8 +7,9 @@ const PRIVATE_PAGE = /^\/(account|checkout|order-confirmation|review)(\/|$)/;
  * The shop's WhatsApp text plus the page the customer is on, so the team knows what they are asking about.
  * Only the search words stay in the link; ad tags and tokens are dropped.
  * The contact page says nothing about the question, so there the last product they opened is added.
+ * On the track order page the number they typed is added.
  */
-export function whatsappPageMessage({ message, heading, title, url, lastProduct }) {
+export function whatsappPageMessage({ message, heading, title, url, lastProduct, orderNumber }) {
   const { origin, pathname, searchParams } = new URL(url);
   const clean = (s) => String(s || "").replace(/\s+/g, " ").trim();
   const name =
@@ -22,8 +23,10 @@ export function whatsappPageMessage({ message, heading, title, url, lastProduct 
     pathname === "/contact" && lastProduct?.slug && lastProduct?.name
       ? `Last product I looked at:\n*${clean(lastProduct.name).replace(/\*/g, "")}*\n${origin}/${lastProduct.slug}`
       : "";
+  const number = pathname === "/track-order" ? clean(orderNumber).slice(0, 40) : "";
+  const order = number && `My order or tracking number: ${number}`;
   // WhatsApp's short link turns emoji into broken symbols, so they are left out.
-  return [clean(message), page, last].filter(Boolean).join("\n\n").replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "");
+  return [clean(message), page, last, order].filter(Boolean).join("\n\n").replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "");
 }
 
 /**
@@ -41,6 +44,7 @@ export function addPageToWhatsappLink(event, message) {
     title: document.title,
     url: window.location.href,
     lastProduct: readViewed()[0],
+    orderNumber: document.querySelector(".cc-track__input")?.value,
   });
   link.href = `${chat}?text=${encodeURIComponent(text)}`;
 }

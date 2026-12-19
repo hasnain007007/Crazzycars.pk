@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { addPageToWhatsappLink, whatsappPageMessage } from "../storecraft-store/lib/whatsappPageMessage.js";
 
 const message = "Hi! I have a question.";
@@ -35,6 +36,18 @@ test("contact page adds the last product; other pages and first-time visitors do
   );
   assert.match(whatsappPageMessage(contact), /\/contact$/);
   assert.doesNotMatch(whatsappPageMessage({ ...contact, lastProduct, url: "https://crazzycars.pk/faq" }), /Last product/);
+});
+
+test("track order page adds the number the customer typed, and nothing when the box is empty", () => {
+  const track = { message, heading: "Track your order", url: "https://crazzycars.pk/track-order?tracking=ORD-2026-00577" };
+  assert.match(
+    whatsappPageMessage({ ...track, orderNumber: " ORD-2026-00577 " }),
+    /\/track-order\n\nMy order or tracking number: ORD-2026-00577$/
+  );
+  assert.match(whatsappPageMessage({ ...track, orderNumber: " " }), /\/track-order$/);
+  assert.doesNotMatch(whatsappPageMessage({ ...track, orderNumber: "1", url: "https://crazzycars.pk/faq" }), /tracking number/);
+  const view = readFileSync(new URL("../storecraft-store/components/store/OrderTrackingView.jsx", import.meta.url), "utf8");
+  assert.match(view, /className="cc-track__input"/, "the message reads the number from this box");
 });
 
 test("emoji are left out because WhatsApp's link breaks them", () => {
