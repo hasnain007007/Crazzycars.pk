@@ -483,8 +483,8 @@ export function buildPostexCreatePayload(order, settings = {}, bookingOptions = 
   const pricing = order.pricing || {};
   const invoicePayment = resolvePostexCodAmount(order, opts, courier);
   const items = Array.isArray(order.items) ? order.items : [];
-  const itemCount = items.reduce((s, i) => s + Math.max(1, Number(i.quantity) || 1), 0) || 1;
-  const pieces = Math.max(1, Math.round(Number(opts.pieces) || itemCount));
+  // Pieces = boxes the rider collects, not items. One unless staff typed another number.
+  const pieces = Math.max(1, Math.round(Number(opts.pieces) || 1));
   const quantity = pieces;
   const orderDetail =
     items.map((i) => `${i.quantity}x ${i.name}`).join(", ").slice(0, 500) || "Order items";

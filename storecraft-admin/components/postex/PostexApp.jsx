@@ -418,7 +418,7 @@ function BookingTab({ cities, courier, onToast, onDownload }) {
           )
         ),
         weight: Number(extra.weight || row.weight) || 0.5,
-        // Left empty, the server counts the order's items (was always 1).
+        // Left empty, the server books 1 piece (one box).
         pieces: Number(extra.pieces || row.pieces) || undefined,
         invoiceDivision: Number(extra.invoiceDivision) || 1,
         remarks: extra.remarks || courier.shipperRemarks || "",
@@ -1586,7 +1586,6 @@ function SettingsTab({ courier, settings, setSettings, onToast }) {
         <Toggle label="Print Item Details" keyName="printItemDetails" />
         <Toggle label="Auto Calculate Weight" keyName="autoCalculateWeight" />
         <Toggle label="Print Item Details with SKU" keyName="printItemDetailsSku" />
-        <Toggle label="Auto Calculate Pieces" keyName="autoCalculatePieces" />
         <p className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           Manual booking only — auto-book is not enabled. Ship orders from Order Detail.
         </p>

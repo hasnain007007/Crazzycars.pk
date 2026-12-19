@@ -50,11 +50,6 @@ import {
 import { isCodPaymentMethod } from "@/lib/pakistaniPaymentMethods";
 import { partialRemainingCod } from "@/lib/codRemaining";
 
-function orderItemCount(order) {
-  const items = Array.isArray(order?.items) ? order.items : [];
-  return items.reduce((s, i) => s + Math.max(1, Number(i.quantity) || 1), 0) || 1;
-}
-
 function formatMoney(n) {
   return formatAdminPrice(n);
 }
@@ -975,7 +970,9 @@ export function OrderDetail({ orderId }) {
   const [postexCodAmount, setPostexCodAmount] = useState(0);
   const postexCodManual = useRef(false);
   const [postexWeight, setPostexWeight] = useState(0.5);
+  // Pieces = boxes, not items: one parcel unless staff change it (owner, 19 Dec 2026).
   const [postexPieces, setPostexPieces] = useState(1);
+  useEffect(() => setPostexPieces(1), [orderId]);
   const [postexRemarks, setPostexRemarks] = useState(
     "Call customer before delivery. Do not leave parcel unattended."
   );
@@ -1086,7 +1083,6 @@ export function OrderDetail({ orderId }) {
       if (!postexCodManual.current) {
         setPostexCodAmount(defaultPostexCodAmount(order, total, prepaid));
       }
-      setPostexPieces(order.items?.length || orderItemCount(order) || 1);
       const grams = Number(order.pricing?.totalWeightGrams) || 0;
       const weightKg = grams > 0 ? Math.round((grams / 1000) * 100) / 100 : 0.5;
       setPostexWeight(Math.max(0.5, weightKg));

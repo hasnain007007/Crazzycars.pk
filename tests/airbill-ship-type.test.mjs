@@ -50,3 +50,10 @@ test("PostEx payload keeps the chosen type; track parser exposes PostEx orderTyp
   const t = parsePostexOrderDetail({ dist: { trackingNumber: "T1", orderType: "Replacement", transactionStatus: "Unbooked" } }, "T1");
   assert.equal(t.orderType, "Replacement");
 });
+
+test("PostEx books 1 piece unless staff type another number, whatever the item count", () => {
+  assert.equal(buildPostexCreatePayload(order, { courier: { autoCalculatePieces: true } }, {}).pieces, 1);
+  assert.equal(buildPostexCreatePayload(order, { courier: {} }, { pieces: 3 }).pieces, 3);
+  // The item list on the parcel still names every item.
+  assert.match(buildPostexCreatePayload(order, { courier: {} }, {}).orderDetail, /Footwell/);
+});
