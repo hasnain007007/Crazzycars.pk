@@ -52,8 +52,14 @@ export async function PUT(request, context) {
           }
         : { pageIntro: "", buyingGuide: "", faq: [], variantsNote: "", note: "", savedAt: null };
   }
-  doc.contentUpdatedAt = new Date();
-  await doc.save();
-  await revalidateStorefront([`/cars/${doc.slug}`]).catch(() => null);
+  // Saving only a draft changes nothing visitors see, so the page's dates must not move.
+  const draftOnly = Object.keys(body).every((key) => key === "seoDraft");
+  if (draftOnly) {
+    await doc.save({ timestamps: false });
+  } else {
+    doc.contentUpdatedAt = new Date();
+    await doc.save();
+    await revalidateStorefront([`/cars/${doc.slug}`]).catch(() => null);
+  }
   return NextResponse.json({ success: true, data: doc.toObject() });
 }

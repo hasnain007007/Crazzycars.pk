@@ -131,9 +131,15 @@ export async function PUT(request, context) {
       }
     }
 
-    const slugInput = body.slug !== undefined && body.slug !== null ? String(body.slug).trim() : "";
+    // A save that doesn't mention the slug must never change the live URL.
+    const slugInput =
+      body.slug !== undefined && body.slug !== null ? String(body.slug).trim() : String(existing.slug || "");
     const baseSlug = slugInput || name;
     const slug = await uniqueSlugExcludingId(baseSlug || "category", existing._id);
+
+    // Saving only a draft changes nothing visitors see, so the sitemap date must not move.
+    const draftOnly =
+      slug === existing.slug && Object.keys(body).every((key) => key === "seoDraft" || key === "slug");
 
     existing.name = name;
     existing.slug = slug;
@@ -192,7 +198,7 @@ export async function PUT(request, context) {
       };
     }
 
-    await existing.save();
+    await existing.save(draftOnly ? { timestamps: false } : undefined);
     await refreshDescendants(existing._id);
     const updated = await Category.findById(existing._id).populate("parentCategory", "name").lean();
     return NextResponse.json({ success: true, category: updated, data: updated });
