@@ -15,8 +15,8 @@ export const QUICK_WIN_SEO = {
     source: { slugPattern: "civic-x|civic-10th|civic-type-r-style", categorySlugs: ["interior"] },
     title: (p) => [`Honda Civic X Interior Accessories from ${p}`, `Civic X Interior Accessories from ${p}`],
     description: (p) => [
-      `Civic X interior accessories in Pakistan from ${p}: carbon fiber trims, door panels and switch covers, plus spoilers and body kits. COD on eligible items.`,
-      `Civic X interior accessories from ${p}: carbon fiber trims, door panels and switch covers. COD on eligible items.`,
+      `Civic X interior accessories in Pakistan from ${p}: carbon-look trims, door panels and switch covers, plus spoilers and body kits. COD on eligible items.`,
+      `Civic X interior accessories from ${p}: carbon-look trims, door panels and switch covers. COD on eligible items.`,
     ],
   },
   "/categories/splitters-side-skirts": {
@@ -63,17 +63,17 @@ export const QUICK_WIN_SEO = {
   "/toyota-corolla-grande-steering-wheel-trim-in-carbon-fiber-multimedia": {
     query: "grande steering wheel",
     source: { productSlugs: ["toyota-corolla-grande-steering-wheel-trim-in-carbon-fiber-multimedia"] },
-    title: (p) => [`Corolla Grande Steering Wheel Carbon Trim: ${p}`, `Grande Steering Wheel Trim: ${p}`],
+    title: (p) => [`Corolla Grande Steering Wheel Carbon-Look Trim: ${p}`, `Grande Steering Wheel Trim: ${p}`],
     description: (p) => [
-      `Toyota Corolla Grande steering wheel carbon fiber trim with multimedia buttons, price in Pakistan ${p}. COD on eligible items.`,
+      `Toyota Corolla Grande steering wheel carbon-look trim with multimedia buttons, price in Pakistan ${p}. COD on eligible items.`,
     ],
   },
   "/toyota-corolla-grande-2014-2018-carbon-fiber-steering-wheel-paddle-shifters-pair": {
     query: "grande paddle shifter",
     source: { productSlugs: ["toyota-corolla-grande-2014-2018-carbon-fiber-steering-wheel-paddle-shifters-pair"] },
-    title: (p) => [`Corolla Grande Paddle Shifters Price: ${p} (Carbon)`, `Grande Paddle Shifters Price: ${p}`],
+    title: (p) => [`Corolla Grande Paddle Shifters Price: ${p} (Carbon-Look)`, `Grande Paddle Shifters Price: ${p}`],
     description: (p) => [
-      `Toyota Corolla Grande 2014-2018 carbon fiber steering wheel paddle shifters (pair), price in Pakistan ${p}. COD on eligible items.`,
+      `Toyota Corolla Grande 2014-2018 carbon-look steering wheel paddle shifters (pair), price in Pakistan ${p}. COD on eligible items.`,
     ],
   },
   "/categories/interior-lights": {

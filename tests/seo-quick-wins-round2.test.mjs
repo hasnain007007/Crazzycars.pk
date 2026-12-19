@@ -26,3 +26,12 @@ test("quick-win title replaces the built title", () => {
   assert.deepEqual(out.title, { absolute: "New" });
   assert.equal(out.openGraph.title, "New");
 });
+
+test("quick-win text never calls carbon-look parts carbon fibre", () => {
+  // The trim page's own FAQ says "Is it real carbon fiber? No."; the paddle shifters are coated ABS.
+  for (const [path, entry] of Object.entries(QUICK_WIN_SEO)) {
+    for (const line of [...entry.title("Rs 1,000"), ...entry.description("Rs 1,000")]) {
+      assert.doesNotMatch(line, /carbon(?![- ]look)/i, path);
+    }
+  }
+});
