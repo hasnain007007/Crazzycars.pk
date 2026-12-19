@@ -111,7 +111,7 @@ All items in the Round 2 list are done and live, except that the new text is sav
 | Structured-data errors | 0 | 0 |
 | Pages whose first sub-heading repeats the main heading (new, stricter rule: near-repeats count too) | 54 | 0 |
 | Blog posts with a visible FAQ but no FAQ schema | 1 | 0 |
-| City pages with too few orders still open to Google | 5 | 0 |
+| City pages with too few orders still open to Google | 5 | 1 (Gujranwala, on purpose) |
 | Civic ES pages in the sitemap | 0 of 3 | 3 of 3 |
 | Content drafts waiting for you | 0 | 43 |
 
@@ -134,10 +134,10 @@ Prices are read from the database, so they follow your price changes.
 ## What changed
 
 1. **Your three answers.** Products have a "genuine manufacturer brand" box; until you fill it, the brand shown to Google is CrazzyCars.pk. The Tucson Hybrid redirects are gone (those URLs answer 404, as your 11 Nov hold asks). The 3 Civic ES pages are in the sitemap. The model-specific diamond-tread side-step pages without orders are hidden from Google; the general SUV page stays open.
-2. **Fixes.** The old "match year" post goes to /cars. FAQs written inside a blog post now get FAQ schema. Near-repeat sub-headings are handled. The Elantra AD 2016–2020 page stays 404: 3 Elantra products are live, but the car is in the lowest tier in `storecraft-store/config/carTiers.js`.
+2. **Fixes.** The old "match year" post goes to /cars. FAQs written inside a blog post now get FAQ schema. Near-repeat sub-headings are handled. The Elantra AD 2016–2020 page is open (owner, 19 Dec). It was 404 because the car record was switched off, not because of its tier as first written here.
 3. **Titles and descriptions** for 11 search queries, on the 9 pages above.
 4. **robots.txt** needed no change. Round 1 already put the 8 crawler names in one group with identical rules.
-5. **City pages** use real order data and fixed-rule FAQs. Cities with fewer than 10 delivered orders in 90 days are hidden from Google: Gujranwala, Faisalabad, Multan, Peshawar and Sialkot. They open by themselves once they reach 10.
+5. **City pages** use real order data and fixed-rule FAQs. Cities with fewer than 10 delivered orders in 90 days are hidden from Google: Faisalabad, Multan, Peshawar and Sialkot. They open by themselves once they reach 10. Gujranwala is always open, because the shop is there (owner, 19 Dec).
 6. **Content fields** in the admin for blogs, categories, car pages and products, each with a place for a waiting draft.
 7. **43 drafts saved**: 16 car pages, 14 categories, 8 updates to existing posts (5 guide expansions, plus ambient lighting, mirror covers and ABS vs carbon) and 5 new posts. Ambient lighting, mirror covers and carbon were added to posts you already have, so two pages do not compete for one search. All prices come from the live database on 19 Dec.
 8. **Insights page** is built from anonymised 2026 orders, and unpublished. Preview and Publish buttons are in [Blog manager](https://admin.crazzycars.pk/blog-manager).
@@ -234,8 +234,6 @@ Each draft also carries a note reminding you to fill in or delete every `[[OWNER
 5. Search Console → request indexing for the 9 pages in the title table, the 3 Civic ES pages, and each page you publish.
 6. Orders → "Delivered, not yet asked": start sending WhatsApp review requests.
 7. GA4 → Admin → Data streams → Measurement Protocol API secrets → Create. Whoever manages hosting adds it as `GA4_API_SECRET` on the admin app. Do not paste it in chat.
-8. Decide: should the Gujranwala page be open to Google even with few orders? I recommend yes, because your shop is there.
-9. Decide: should the Elantra 2016–2020 page be opened?
 
 ## Commits
 
