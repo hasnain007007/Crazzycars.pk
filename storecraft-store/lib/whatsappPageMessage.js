@@ -26,7 +26,10 @@ export function whatsappPageMessage({ message, heading, title, url, lastProduct,
   const number = pathname === "/track-order" ? clean(orderNumber).slice(0, 40) : "";
   const order = number && `My order or tracking number: ${number}`;
   // WhatsApp's short link turns emoji into broken symbols, so they are left out.
-  return [String(message || "").trim(), page, last, order].filter(Boolean).join("\n\n").replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "");
+  const first = String(message || "").trim();
+  // "My order number is:" goes last, so the customer can simply type on.
+  const parts = first.endsWith(":") ? [page, last, order, first] : [first, page, last, order];
+  return parts.filter(Boolean).join("\n\n").replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "");
 }
 
 /** The text each link had before we added the page, so pressing it twice does not add the page twice. */

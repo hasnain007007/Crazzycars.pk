@@ -50,6 +50,11 @@ test("track order page adds the number the customer typed, and nothing when the 
   assert.match(view, /className="cc-track__input"/, "the message reads the number from this box");
 });
 
+test("a text the customer has to finish goes last", () => {
+  const text = whatsappPageMessage({ message: "My order number is: ", heading: "Founder", url: "https://crazzycars.pk/founder" });
+  assert.match(text, /^I am on this page:[\s\S]*\n\nMy order number is:$/);
+});
+
 test("emoji are left out because WhatsApp's link breaks them", () => {
   assert.doesNotMatch(whatsappPageMessage({ message: "Hi 👋", heading: "LED 🔥 Lights", url: "https://crazzycars.pk/led" }), /👋|🔥/u);
 });
