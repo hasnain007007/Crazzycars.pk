@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 
 await import("./admin-alias-loader.mjs");
 const { airbillFieldsFromOrder, buildStoreAirbillsPdf, usesQrLabel } = await import(
@@ -48,4 +49,10 @@ test("PostEx label asks no one for a barcode picture; A4 page with 3 labels unch
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test("the QR link on Run Courier labels fills in the number on the track order page", () => {
+  const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  const param = read("storecraft-admin/lib/runcourierLabelPdf.js").match(/track-order\?(\w+)=/)[1];
+  assert.ok(read("storecraft-store/components/store/OrderTrackingView.jsx").includes(`searchParams.get("${param}")`), param);
 });

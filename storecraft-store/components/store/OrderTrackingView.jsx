@@ -54,7 +54,8 @@ function pipelineStep(status, events = []) {
 
 export default function OrderTrackingView() {
   const searchParams = useSearchParams();
-  const initial = String(searchParams.get("tracking") || "").trim();
+  // "q" is what the QR code on Run Courier labels uses, including the labels already printed.
+  const initial = String(searchParams.get("tracking") || searchParams.get("q") || "").trim();
   const [input, setInput] = useState(initial);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
