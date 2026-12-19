@@ -241,12 +241,16 @@ export function categoryImageUrl(src, width = 360) {
 }
 
 /**
- * Category page hero banner — prefer S7 `-sm.webp` (many `-800.webp` files 404'd and
- * poisoned LCP). LocalMediaImg falls back to master when -sm is missing.
+ * Category page hero banner. Category photos use `-800.webp`: checked on all 36 live categories
+ * (2026-12-20), it is there for each one and usually lighter, while some `-sm` files are only 200px
+ * and looked blurred. Other folders keep `-sm.webp`. LocalMediaImg falls back when a file is missing.
  */
 export function categoryBannerUrl(src) {
   const path = localMediaPath(src) || "";
-  if (path && /\/media\/(categories|uploads|brand)\//i.test(path)) {
+  if (path && /\/media\/categories\//i.test(path)) {
+    return path.replace(/(-(sm|400|800))?\.(webp|jpe?g|png|gif|avif)$/i, "-800.webp");
+  }
+  if (path && /\/media\/(uploads|brand)\//i.test(path)) {
     if (/-(sm|800)\.webp$/i.test(path)) return path.replace(/-800\.webp$/i, "-sm.webp");
     if (/-400\.(webp|jpe?g|png)$/i.test(path)) {
       return path.replace(/-400\.(webp|jpe?g|png)$/i, "-sm.webp");
