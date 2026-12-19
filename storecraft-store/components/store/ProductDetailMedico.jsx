@@ -1075,13 +1075,13 @@ export function ProductDetailMedico({
     : null;
 
   const shipRate = getShippingRate(product);
-  const deliveryFeeText = productIsBulkyForShipping(product)
+  const deliveryFeeText = String(productIsBulkyForShipping(product)
     ? `Delivery Rs. ${shipRate.toLocaleString("en-PK")} (bulky item)`
     : isBodyKitProduct(product)
       ? bodyKitShopPaidFreightLine()
       : deliveryInfo?.deliveryFeeText ||
         deliveryInfo?.freeShippingText ||
-        `Delivery Rs. ${shipRate.toLocaleString("en-PK")}`;
+        `Delivery Rs. ${shipRate.toLocaleString("en-PK")}`).replace(/\.$/, ""); // the page adds the full stop
   const lahoreEtaLine = lahoreEtaStatement();
   const otherCitiesEtaLine =
     deliveryInfo?.otherAreas?.copy || nonLahoreEtaStatement();
