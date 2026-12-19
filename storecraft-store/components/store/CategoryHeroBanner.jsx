@@ -20,7 +20,7 @@ function productImageUrls(products) {
 }
 
 /**
- * Bold category hero — branded carbon/red panel, logo chip, large title, banner visual.
+ * Category hero — flat dark panel, logo chip, large title, banner photo when there is one.
  * Server-safe (no hooks) so the page H1 can SSR outside any useSearchParams island.
  */
 export function CategoryHeroBanner({ category, subcategories, products, brand }) {
@@ -49,25 +49,7 @@ export function CategoryHeroBanner({ category, subcategories, products, brand })
   const bannerSrc = rawBanner ? categoryBannerUrl(rawBanner) : "";
 
   return (
-    <div className="cat-hero cat-hero--brand" aria-label={`${category?.name} — ${storeName}`}>
-      <div className="cat-hero__panel" aria-hidden>
-        <span className="cat-hero__carbon" />
-        <span className="cat-hero__speed" />
-        <span className="cat-hero__flare" />
-        <span className="cat-hero__stripe cat-hero__stripe--1" />
-        <span className="cat-hero__stripe cat-hero__stripe--2" />
-        <svg className="cat-hero__car-mark" viewBox="0 0 120 36" fill="none" aria-hidden>
-          <path
-            d="M8 24c6-10 18-16 34-16 14 0 24 4 34 10 8 5 16 8 28 8h8"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-          <circle cx="34" cy="26" r="5" stroke="currentColor" strokeWidth="2.5" />
-          <circle cx="86" cy="26" r="5" stroke="currentColor" strokeWidth="2.5" />
-        </svg>
-      </div>
-
+    <div className={`cat-hero cat-hero--brand${bannerSrc ? "" : " cat-hero--plain"}`} aria-label={`${category?.name} — ${storeName}`}>
       <div className="cat-hero__stage">
         <div className="cat-hero__copy">
           <div className="cat-hero__brand">
@@ -94,11 +76,6 @@ export function CategoryHeroBanner({ category, subcategories, products, brand })
           </div>
 
           <p className="cat-hero__eyebrow">Shop Collection</p>
-          {category?.name ? (
-            <p className="cat-hero__visual-label" aria-hidden="true">
-              {String(category.name)}
-            </p>
-          ) : null}
           <h1 className="cat-hero__title">{title}</h1>
           <p className="cat-hero__sub">
             Built for real roads — fitment-ready parts from {storeName}
@@ -129,19 +106,8 @@ export function CategoryHeroBanner({ category, subcategories, products, brand })
               </picture>
             </div>
           </div>
-        ) : (
-          <div className="cat-hero__visual cat-hero__visual--empty" aria-hidden>
-            <span className="cat-hero__empty-logo">{storeName}</span>
-          </div>
-        )}
+        ) : null}
       </div>
-
-      <svg className="cat-hero__wave" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden>
-        <path
-          d="M0,22 C180,52 360,4 540,24 C720,44 900,8 1080,26 C1260,44 1350,18 1440,28 L1440,56 L0,56 Z"
-          fill="#ffffff"
-        />
-      </svg>
     </div>
   );
 }

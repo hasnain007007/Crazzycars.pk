@@ -276,6 +276,14 @@ const PaymentLogo = ({ method }) => {
   )
 }
 
+function FooterIcon({ d }) {
+  return (
+    <svg className="footer-contact__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={d} />
+    </svg>
+  )
+}
+
 export default function StoreFooterMedico({ settings, initialCategoryTree = null }) {
   // Checkout: slim footer only (policies + copyright) so the full link list doesn't pull buyers away.
   const pathname = usePathname() || ''
@@ -388,9 +396,9 @@ export default function StoreFooterMedico({ settings, initialCategoryTree = null
             )}
             <p className="footer-brand-tag">{tagline}</p>
             <div className="footer-contact">
-              {footerEmail ? <a href={`mailto:${footerEmail}`}>✉ {footerEmail}</a> : null}
+              {footerEmail ? <a href={`mailto:${footerEmail}`}><FooterIcon d="M4 6h16v12H4zM4 7l8 6 8-6" />{footerEmail}</a> : null}
               {footerPhone ? (
-                <a href={`tel:${footerPhoneTel}`}>☎ {footerPhone}</a>
+                <a href={`tel:${footerPhoneTel}`}><FooterIcon d="M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2" />{footerPhone}</a>
               ) : null}
               {String(settings?.general?.googleReviewUrl || "").trim() ? (
                 <a
@@ -561,7 +569,7 @@ export default function StoreFooterMedico({ settings, initialCategoryTree = null
               .replace(/\bCrazy\s*Cars(?!\.pk)\b/gi, "CrazzyCars.pk")
 
             return (
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px" }}>
+              <div className="footer-legal" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 14 }}>
                 <p
                   style={{
                     fontSize: 11,
@@ -574,7 +582,7 @@ export default function StoreFooterMedico({ settings, initialCategoryTree = null
                 <Link
                   href={FOUNDER_PATH}
                   className="footer-link"
-                  style={{ fontSize: 11, color: "rgba(255,255,255,0.7)", display: "inline" }}
+                  style={{ fontSize: 11, color: "rgba(255,255,255,0.7)" }}
                 >
                   Founded by {FOUNDER.name}
                 </Link>
@@ -583,7 +591,7 @@ export default function StoreFooterMedico({ settings, initialCategoryTree = null
                     key={i}
                     href={link.href}
                     className="footer-link"
-                    style={{ fontSize: 11, color: "rgba(255,255,255,0.7)", display: "inline" }}
+                    style={{ fontSize: 11, color: "rgba(255,255,255,0.7)" }}
                   >
                     {link.label}
                   </Link>

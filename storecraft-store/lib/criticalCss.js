@@ -32,7 +32,7 @@ export const CRITICAL_CSS = [
   /* Advance band — WITHOUT flex/grid this stacks to ~540px and pushes hero LCP below the fold */
   /* contain:layout — hydration/font tweaks inside the band must not shift the gallery (CLS) */
   ".adv-band{width:100%;align-self:stretch;position:relative;overflow:hidden;color:#fff;background:linear-gradient(90deg,#8c0e13 0%,#c41e1e 50%,#8c0e13 100%);contain:layout style}",
-  ".adv-band__inner{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:18px}",
+  ".adv-band__inner{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:18px}",
   ".adv-band__icon{flex:0 0 auto;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:#fff}",
   ".adv-band__icon svg{width:22px;height:22px}",
   ".adv-band__text{flex:1 1 auto;min-width:0}",
@@ -89,7 +89,7 @@ export const CRITICAL_CSS = [
   "@media(min-width:768px){.product-images-col{width:100%;margin-left:0;margin-right:0}.product-detail-grid{padding-top:2rem}}",
   "@media(min-width:1024px){.product-detail-grid{display:grid;grid-template-columns:minmax(280px,560px) minmax(0,1fr);gap:24px;padding:24px 16px 0;align-items:start}.product-images-col{max-width:560px}.product-main-viewer{max-width:560px}}",
   /* Category hero — reserve visual slot before deferred globals.css (PSI CLS ~0.21 on /categories/*) */
-  ".cat-hero{position:relative;width:100%;min-height:clamp(220px,28vw,340px);overflow:hidden;isolation:isolate;background:#0b0b0c;contain:layout style}",
+  ".cat-hero{position:relative;width:100%;min-height:clamp(220px,28vw,340px);overflow:hidden;isolation:isolate;background:#111;border-radius:12px;contain:layout style}",
   ".cat-hero__stage{position:relative;z-index:1;min-height:inherit;width:100%;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.9fr);align-items:center;gap:clamp(16px,3vw,36px);padding:32px 4% 48px;box-sizing:border-box}",
   ".cat-hero__copy{position:relative;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0;max-width:100%}",
   ".cat-hero__brand{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;background:rgba(255,255,255,.97);border-radius:999px}",
@@ -99,10 +99,8 @@ export const CRITICAL_CSS = [
   ".cat-hero h1.cat-hero__title,.cat-hero__title{margin:0;font-family:var(--font-heading),Rajdhani,sans-serif;font-weight:800;font-size:clamp(28px,4vw,48px);line-height:1.05;color:#fff;letter-spacing:-.02em}",
   ".cat-hero__sub{margin:0;max-width:38ch;font-size:13px;line-height:1.5;color:rgba(255,255,255,.82)}",
   ".cat-hero__visual{position:relative;z-index:2;width:100%;min-width:0;display:flex;align-items:center;justify-content:flex-end}",
-  ".cat-hero__visual-frame{position:relative;width:100%;max-width:420px;aspect-ratio:16/11;border-radius:12px;overflow:hidden;background:#111;border:2px solid rgba(255,212,0,.5);contain:layout style}",
+  ".cat-hero__visual-frame{position:relative;width:100%;max-width:420px;aspect-ratio:16/11;border-radius:12px;overflow:hidden;background:#111;border:1px solid rgba(255,255,255,.14);contain:layout style}",
   ".cat-hero__visual img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}",
-  ".cat-hero__visual--empty{justify-content:center;min-height:160px}",
-  ".cat-hero__wave{position:absolute;left:0;right:0;bottom:-1px;z-index:3;width:100%;height:28px;display:block}",
   "@media(max-width:720px){.cat-hero{min-height:0}.cat-hero__stage{grid-template-columns:1fr;padding:22px 16px 44px;gap:18px}.cat-hero__copy{align-items:center;text-align:center}.cat-hero h1.cat-hero__title,.cat-hero__title{text-align:center;font-size:clamp(22px,7.5vw,34px)}.cat-hero__sub{text-align:center}.cat-hero__visual{justify-content:center}.cat-hero__visual-frame{max-width:320px}}",
   /* Shop / listing — hide desktop filter aside before Tailwind arrives (FOUC on /shop).
      Do NOT blanket `.hidden{display:none}` — that breaks `hidden md:grid` until full CSS. */

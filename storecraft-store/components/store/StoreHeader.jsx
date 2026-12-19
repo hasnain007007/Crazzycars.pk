@@ -42,7 +42,7 @@ const DEFAULT_NAV = [
   { label: "Shop", href: "/shop", mega: true },
   { label: "Categories", href: "/categories", mega: true },
   { label: "Deals", href: "/shop?deals=1", deals: true },
-  { label: "📦 Track Order", href: "/track-order", track: true },
+  { label: "Track Order", href: "/track-order", track: true },
   { label: "Blog", href: "/blogs" },
 ];
 

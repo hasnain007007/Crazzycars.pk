@@ -426,7 +426,10 @@ export default async function CategoryPage({ params, searchParams }) {
       }
     }
     const { faqPairs, remainderHtml, summaryHtml } = splitCategoryDescriptionHtml(resolvedDescHtml);
-    const introRestHtml = splitLeadParagraph(summaryHtml).restHtml;
+    // The questions are shown by FaqSection below, which has its own heading; drop the one left behind here.
+    const introRestHtml = splitLeadParagraph(summaryHtml).restHtml
+      .replace(/<h[23][^>]*>\s*(frequently asked questions|faqs?)\s*<\/h[23]>\s*$/i, "")
+      .trim();
     if (!visibleFaqs.length && faqPairs.length) visibleFaqs = faqPairs;
     else if (faqPairs.length) {
       const seenQ = new Set(visibleFaqs.map((f) => String(f.question || "").toLowerCase()));

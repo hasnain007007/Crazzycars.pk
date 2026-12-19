@@ -12,7 +12,7 @@ export function FaqSection({ title = "Frequently asked questions", items = [] })
 
   return (
     <section
-      className="store-container"
+      className="store-container faq-list"
       aria-labelledby="faq-section-heading"
       style={{ padding: "28px 16px 48px" }}
     >
@@ -32,27 +32,10 @@ export function FaqSection({ title = "Frequently asked questions", items = [] })
         {faqs.map((f) => (
           <details
             key={f.question}
-            style={{
-              border: "1px solid #E5E5E5",
-              borderRadius: 10,
-              padding: "12px 14px",
-              background: "#FAFAFA",
-            }}
+            className="faq-list__item"
           >
-            <summary
-              style={{
-                cursor: "pointer",
-                fontWeight: 650,
-                fontSize: 15,
-                color: "#111",
-                listStylePosition: "outside",
-              }}
-            >
-              {f.question}
-            </summary>
-            <p style={{ margin: "10px 0 0", fontSize: 14, lineHeight: 1.65, color: "#444" }}>
-              {f.answer}
-            </p>
+            <summary>{f.question}</summary>
+            <p>{f.answer}</p>
           </details>
         ))}
       </div>

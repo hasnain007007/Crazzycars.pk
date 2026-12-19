@@ -356,11 +356,11 @@ export default async function RootLayout({ children }) {
                 <AdvancePayStrip />
               </Suspense>
             </div>
-            <main className="flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">{children}</main>
+            <main className="flex-1">{children}</main>
             <Suspense fallback={null}>
               {/* Footer fetches the tree client-side (header already seeds the shared cache).
-                  Same bottom clearance as main so copyright/links clear the fixed mobile nav. */}
-              <div className="pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
+                  Bottom clearance so copyright/links clear the fixed mobile nav; black, so no pale strip shows under it. */}
+              <div className="bg-black pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
                 <StoreFooter settings={settings} />
               </div>
             </Suspense>

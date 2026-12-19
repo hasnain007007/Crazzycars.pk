@@ -48,7 +48,7 @@ export function DetailNeighborNav({ prev = null, next = null }) {
   return (
     <nav
       aria-label="Previous and next"
-      className="mx-auto mt-10 flex w-full max-w-[1200px] flex-col gap-3 px-5 pb-12 md:flex-row md:gap-4"
+      className="store-container mt-10 flex w-full flex-col gap-3 pb-12 md:flex-row md:gap-4"
     >
       {cell("prev", prev)}
       {cell("next", next)}

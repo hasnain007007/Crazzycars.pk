@@ -11,7 +11,7 @@ export function InternalBlogLinks({ title, links }) {
     <nav
       className="store-container"
       aria-label={title}
-      style={{ padding: "20px 16px 8px", maxWidth: 1100, margin: "0 auto" }}
+      style={{ paddingTop: 20, paddingBottom: 36 }}
     >
       <h2
         style={{
