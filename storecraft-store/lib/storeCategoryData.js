@@ -7,6 +7,7 @@ import { PRODUCT_CHOICE_SELECT } from "@/lib/productChoiceSelect";
 import Category from "@/lib/models/Category.model";
 import Product from "@/lib/models/Product.model";
 import Review from "@/lib/models/Review.model";
+import { findSortedPage, priceSortDirection } from "@/lib/priceSort";
 import { listingMongoSortSpec } from "@/lib/productListing";
 import { pruneCategoryTreeWithoutProducts } from "@/lib/emptyLeafCategory";
 import { serializeStoreProductSummary } from "@/lib/storeSerialize";
@@ -354,15 +355,13 @@ export async function loadStoreCategoryDetail(slugStr, opts = {}) {
   const sortSpec = listingMongoSortSpec(opts.sort);
 
   const [rawProducts, productCount] = await Promise.all([
-    Product.find(productQuery)
-      .select(
-        `name slug media.images pricing.regularPrice pricing.salePrice inventory featured newArrival status createdAt updatedAt shortDescription articleNo brand gtin ean mpn partNumber categories rating averageRating ratingAverage reviewCount totalReviews numReviews primaryCarSlug ${PRODUCT_CHOICE_SELECT}`
-      )
-      .populate("categories", "name slug")
-      .sort(sortSpec)
-      .skip(skip)
-      .limit(Math.min(limit * 3, 96))
-      .lean(),
+    findSortedPage(Product, productQuery, {
+      sortSpec,
+      skip,
+      limit: Math.min(limit * 3, 96),
+      select: `name slug media.images pricing.regularPrice pricing.salePrice inventory featured newArrival status createdAt updatedAt shortDescription articleNo brand gtin ean mpn partNumber categories rating averageRating ratingAverage reviewCount totalReviews numReviews primaryCarSlug ${PRODUCT_CHOICE_SELECT}`,
+      populate: "categories",
+    }),
     Product.countDocuments(productQuery),
   ]);
 
@@ -370,7 +369,9 @@ export async function loadStoreCategoryDetail(slugStr, opts = {}) {
   let products = (rawProducts || []).filter((p) => !shouldDelistFromDiscovery(p));
 
   // Splitters category page 1: pin Batman mains + featured, then the rest.
+  // Not when the shopper sorts by price: then price order wins.
   if (
+    !priceSortDirection(sortSpec) &&
     String(slugStr || "").toLowerCase() === "splitters-side-skirts" &&
     Number(opts.page || 1) <= 1 &&
     !opts.extraFilter

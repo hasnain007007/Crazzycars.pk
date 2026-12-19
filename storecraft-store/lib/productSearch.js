@@ -3,6 +3,7 @@
  * (catalogSearch.js). If that fails, the older $text search, then a plain regex.
  */
 import { searchCatalog } from "@/lib/catalogSearchServer";
+import { findSortedPage, priceSortDirection, sortByShownPrice } from "@/lib/priceSort";
 import { queryProductsSmart } from "@/lib/smartProductSearch";
 
 function escapeRegex(s) {
@@ -45,11 +46,8 @@ export async function queryProductsWithSearch(Product, baseFilter, q, opts) {
     Object.keys(sortSpec).some((k) => k === "pricing.regularPrice" || k === "name");
 
   if (!term) {
-    let query = Product.find(baseFilter);
-    if (select) query = query.select(select);
-    if (populate) query = query.populate(populate, "name slug");
     const [rows, total] = await Promise.all([
-      query.sort(sortSpec).skip(skip).limit(limit).lean(),
+      findSortedPage(Product, baseFilter, { sortSpec, skip, limit, select, populate }),
       Product.countDocuments(baseFilter),
     ]);
     return { rows, total, mode: "none" };
@@ -104,22 +102,13 @@ export async function queryProductsWithSearch(Product, baseFilter, q, opts) {
     });
 
     if (userSortsByField && result.rows.length) {
-      const key = Object.keys(sortSpec).find(
-        (k) => k === "pricing.regularPrice" || k === "name"
-      );
-      const dir = sortSpec[key] === -1 || sortSpec[key] === "desc" ? -1 : 1;
-      const sorted = [...result.rows].sort((a, b) => {
-        let av;
-        let bv;
-        if (key === "name") {
-          av = String(a.name || "");
-          bv = String(b.name || "");
-          return av.localeCompare(bv) * dir;
-        }
-        av = Number(a.pricing?.regularPrice) || 0;
-        bv = Number(b.pricing?.regularPrice) || 0;
-        return (av - bv) * dir;
-      });
+      const priceDir = priceSortDirection(sortSpec);
+      const nameDir = sortSpec.name === -1 || sortSpec.name === "desc" ? -1 : 1;
+      const sorted = priceDir
+        ? sortByShownPrice(result.rows, priceDir)
+        : [...result.rows].sort(
+            (a, b) => String(a.name || "").localeCompare(String(b.name || "")) * nameDir
+          );
       return {
         rows: sorted.slice(skip, skip + limit),
         total: result.total,
@@ -136,11 +125,14 @@ export async function queryProductsWithSearch(Product, baseFilter, q, opts) {
     console.error("queryProductsWithSearch failed, regex fallback:", err?.message || err);
     const rx = new RegExp(escapeRegex(term), "i");
     const or = buildProductRegexOr(term) || [{ name: rx }];
-    let query = Product.find({ ...baseFilter, $or: or });
-    if (selectWithSearchFields) query = query.select(selectWithSearchFields);
-    if (populate) query = query.populate(populate, "name slug");
     const [rows, total] = await Promise.all([
-      query.sort(sortSpec || { createdAt: -1 }).skip(skip).limit(limit).lean(),
+      findSortedPage(Product, { ...baseFilter, $or: or }, {
+        sortSpec: sortSpec || { createdAt: -1 },
+        skip,
+        limit,
+        select: selectWithSearchFields,
+        populate,
+      }),
       Product.countDocuments({ ...baseFilter, $or: or }),
     ]);
     return { rows, total, mode: "regex-fallback" };

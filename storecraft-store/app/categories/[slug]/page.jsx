@@ -91,7 +91,7 @@ const loadCachedCategoryDetail = (slugStr, page, pageSize, sort, carSlug = "") =
       if (!detail) return null;
       return JSON.parse(JSON.stringify(detail));
     },
-    ["category-detail-v10", slugStr, String(page), String(pageSize), String(sort), String(carSlug || "")],
+    ["category-detail-v11", slugStr, String(page), String(pageSize), String(sort), String(carSlug || "")],
     { revalidate: 300 }
   )();
 
