@@ -43,7 +43,7 @@ export function OrderConfirmationView() {
       </div>
       <h1 className="text-3xl font-bold text-[#E8E8E8]">Thank you!</h1>
       <p className="mt-2 text-[#B0B0B0]">Your order has been placed.</p>
-      <p className="mt-6 tabular-nums text-lg font-semibold text-[#E8E8E8]">{data.orderNumber}</p>
+      <p className="mt-6 tabular-nums text-lg font-semibold text-[#E8E8E8]" data-wa-order={data.orderNumber || undefined}>{data.orderNumber}</p>
       <p className="price mt-1 text-2xl font-bold text-[#D4AF37]">{formatPrice(data.total)}</p>
       <p className="mt-2 text-sm text-[#B0B0B0]">
         {data.paymentMethod === "cod" || !data.paymentMethod

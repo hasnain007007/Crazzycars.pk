@@ -402,7 +402,7 @@ export default function CheckoutSuccessView() {
   const itemCount = items.reduce((n, it) => n + (Number(it.quantity) || 1), 0);
 
   return (
-    <div className="osp">
+    <div className="osp" data-wa-order={order?.orderNumber || undefined}>
       {/* 1 — Confirmation (one compact block) */}
       <header className="osp-hero">
         <span ref={tick} className="osp-check" aria-hidden="true">

@@ -88,7 +88,7 @@ export default async function OrderReviewPage({ params, searchParams }) {
 
   return (
     <div className="store-container" style={{ padding: "24px 16px 64px", maxWidth: 640 }}>
-      <p style={{ margin: 0, fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", color: "#C41E1E" }}>
+      <p data-wa-order={order.orderNumber || undefined} style={{ margin: 0, fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", color: "#C41E1E" }}>
         ORDER #{order.orderNumber || id.slice(-6)}
       </p>
       <h1 style={{ margin: "8px 0 0", fontSize: 26, fontWeight: 700 }}>How was your order?</h1>

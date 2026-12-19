@@ -45,9 +45,20 @@ test("track order page adds the number the customer typed, and nothing when the 
     /\/track-order\n\nMy order or tracking number: ORD-2026-00577$/
   );
   assert.match(whatsappPageMessage({ ...track, orderNumber: " " }), /\/track-order$/);
-  assert.doesNotMatch(whatsappPageMessage({ ...track, orderNumber: "1", url: "https://crazzycars.pk/faq" }), /tracking number/);
   const view = readFileSync(new URL("../storecraft-store/components/store/OrderTrackingView.jsx", import.meta.url), "utf8");
   assert.match(view, /className="cc-track__input"/, "the message reads the number from this box");
+});
+
+test("a page about one order adds its number once, and never its private link", () => {
+  const done = { heading: "Order Placed Successfully!", url: "https://crazzycars.pk/checkout/success?order_id=1&t=secret", orderNumber: "ORD-1" };
+  const round = whatsappPageMessage({ ...done, message });
+  assert.match(round, /\n\nMy order number: ORD-1$/);
+  assert.doesNotMatch(round, /https?:|secret/);
+  assert.equal(whatsappPageMessage({ ...done, message: "Question about my order ORD-1." }).split("ORD-1").length, 2);
+  const read = (f) => readFileSync(new URL(`../storecraft-store/${f}`, import.meta.url), "utf8");
+  for (const f of ["components/store/CheckoutSuccessView.jsx", "app/review/[orderId]/page.jsx"]) {
+    assert.match(read(f), /data-wa-order=\{/, f);
+  }
 });
 
 test("a text the customer has to finish goes last", () => {

@@ -7,7 +7,7 @@ const PRIVATE_PAGE = /^\/(account|checkout|order-confirmation|review)(\/|$)/;
  * The shop's WhatsApp text plus the page the customer is on, so the team knows what they are asking about.
  * Only the search words stay in the link; ad tags and tokens are dropped.
  * The contact page says nothing about the question, so there the last product they opened is added.
- * On the track order page the number they typed is added.
+ * On a page about one order its number is added, unless the message already has it.
  */
 export function whatsappPageMessage({ message, heading, title, url, lastProduct, orderNumber }) {
   const { origin, pathname, searchParams } = new URL(url);
@@ -23,12 +23,13 @@ export function whatsappPageMessage({ message, heading, title, url, lastProduct,
     pathname === "/contact" && lastProduct?.slug && lastProduct?.name
       ? `Last product I looked at:\n*${clean(lastProduct.name).replace(/\*/g, "")}*\n${origin}/${lastProduct.slug}`
       : "";
-  const number = pathname === "/track-order" ? clean(orderNumber).slice(0, 40) : "";
-  const order = number && `My order or tracking number: ${number}`;
-  // WhatsApp's short link turns emoji into broken symbols, so they are left out.
   const first = String(message || "").trim();
+  const number = clean(orderNumber).slice(0, 40);
+  const label = pathname === "/track-order" ? "My order or tracking number" : "My order number";
+  const order = number && !`${first} ${name}`.includes(number) ? `${label}: ${number}` : "";
   // "My order number is:" goes last, so the customer can simply type on.
   const parts = first.endsWith(":") ? [page, last, order, first] : [first, page, last, order];
+  // WhatsApp's short link turns emoji into broken symbols, so they are left out.
   return parts.filter(Boolean).join("\n\n").replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "");
 }
 
@@ -52,7 +53,10 @@ export function addPageToWhatsappLink(link, shopMessage) {
     title: document.title,
     url: window.location.href,
     lastProduct: readViewed()[0],
-    orderNumber: document.querySelector(".cc-track__input")?.value,
+    // The track order box, or a page about one order that marks its number with data-wa-order.
+    orderNumber:
+      document.querySelector(".cc-track__input")?.value ||
+      document.querySelector("[data-wa-order]")?.getAttribute("data-wa-order"),
   });
   link.href = `${chat}?text=${encodeURIComponent(text)}`;
   pressed.set(link, { href: link.href, own });
