@@ -45,3 +45,23 @@ test("unknown placeholders are reported", () => {
   assert.deepEqual(findUnfilledPlaceholders("Hi {customerName} {foo} {foo}"), ["{customerName}", "{foo}"]);
   assert.deepEqual(findUnfilledPlaceholders("price {"), []);
 });
+
+test("message links keep emoji: full WhatsApp link, never wa.me (its redirect breaks them)", async () => {
+  const { whatsappSendUrl } = await import("../storecraft-admin/lib/whatsappLink.js");
+  const url = new URL(whatsappSendUrl("+92 300 1234567", "📦 *Order Shipped!*\nA & B ✅"));
+  assert.equal(url.host, "api.whatsapp.com");
+  assert.equal(url.searchParams.get("phone"), "923001234567");
+  assert.equal(url.searchParams.get("text"), "📦 *Order Shipped!*\nA & B ✅");
+  const { readFileSync } = await import("node:fs");
+  for (const f of ["components/orders/OrderWhatsAppButton.jsx", "app/api/orders/bulk-wa-confirm/route.js"]) {
+    const src = readFileSync(new URL(`../storecraft-admin/${f}`, import.meta.url), "utf8");
+    assert.doesNotMatch(src, /https:\/\/wa\.me\/\$\{[^}]+\}\?text/, f);
+  }
+});
+
+test("booking-advance and prepaid lines carry no emoji", () => {
+  const cod = buildAdvanceDeliveryAsk({ ...base, payment: { paidAmount: 0, advanceRequired: 300 } });
+  const prepaid = buildAdvanceDeliveryAsk({ ...base, paymentMethod: "bankTransfer" });
+  for (const line of [cod, prepaid]) assert.doesNotMatch(line, /\p{Extended_Pictographic}/u);
+  assert.match(cod, /^\*Booking advance:\*/);
+});

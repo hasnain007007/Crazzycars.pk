@@ -9,8 +9,9 @@ import {
   getCustomerOrderWhatsAppMessage,
 } from "@/lib/whatsappTemplates";
 import { isCodPaymentMethod } from "@/lib/pakistaniPaymentMethods";
+import { whatsappSendUrl } from "@/lib/whatsappLink";
 
-/** Pakistan WhatsApp deep link: https://wa.me/923XXXXXXXXX?text=... */
+/** Pakistan WhatsApp deep link with a ready message (923XXXXXXXXX). */
 export function buildWaLink(phone, message) {
   if (!phone) return null;
   let cleaned = String(phone).replace(/\D/g, "");
@@ -21,8 +22,7 @@ export function buildWaLink(phone, message) {
   if (cleaned.startsWith("3") && cleaned.length === 10) {
     cleaned = `92${cleaned}`;
   }
-  const encoded = encodeURIComponent(message || "");
-  return `https://wa.me/${cleaned}?text=${encoded}`;
+  return whatsappSendUrl(cleaned, message);
 }
 
 export function openWhatsApp(phone, message) {
@@ -43,7 +43,7 @@ export function openWhatsApp(phone, message) {
 
 /**
  * Open WhatsApp with the order message.
- * Always uses wa.me — never navigator.share with files (on macOS that opens
+ * Always uses a WhatsApp chat link — never navigator.share with files (on macOS that opens
  * the system share sheet for the JPEG instead of WhatsApp).
  * Product image URLs stay in the message text when the template includes them.
  */

@@ -143,7 +143,7 @@ export function buildAdvanceDeliveryAsk(order) {
     if (!due) return "";
     const cod = Math.max(0, total - Math.max(paid, advanceRequired));
     return [
-      `💳 *Booking advance:* Please send *Rs. ${moneyPk(due)}* to confirm this order.`,
+      `*Booking advance:* Please send *Rs. ${moneyPk(due)}* to confirm this order.`,
       `It is deducted from your total — you pay *Rs. ${moneyPk(cod)}* on delivery.`,
       `Account details: ${ADVANCE_PAY_URL}`,
     ].join("\n");
@@ -152,7 +152,7 @@ export function buildAdvanceDeliveryAsk(order) {
   const due = Math.max(0, total - paid);
   if (!due) return "";
   return [
-    `💳 *Prepaid order:* Please send *Rs. ${moneyPk(due)}* (JazzCash, Meezan or bank transfer) so we can dispatch.`,
+    `*Prepaid order:* Please send *Rs. ${moneyPk(due)}* (JazzCash, Meezan or bank transfer) so we can dispatch.`,
     `Account details: ${ADVANCE_PAY_URL}`,
   ].join("\n");
 }

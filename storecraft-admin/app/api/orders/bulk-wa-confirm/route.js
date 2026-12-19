@@ -1,8 +1,9 @@
 /**
  * POST /api/orders/bulk-wa-confirm
  * Prepare WhatsApp confirmation messages (with Yes/No links) for selected orders.
- * Does not send via Business API — client opens wa.me links one-by-one.
+ * Does not send via Business API — client opens WhatsApp links one-by-one.
  */
+import { whatsappSendUrl } from "@/lib/whatsappLink";
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { dbConnect } from "@/lib/db";
@@ -201,7 +202,7 @@ export async function POST(request) {
         continue;
       }
 
-      const waUrl = `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+      const waUrl = whatsappSendUrl(digits, message);
       results.push({
         orderId: id,
         orderNumber: order.orderNumber,
