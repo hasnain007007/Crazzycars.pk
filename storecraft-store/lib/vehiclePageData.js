@@ -91,7 +91,9 @@ export async function ensureVehicleFromCatalog(make, model) {
   const generation = String(model?.generation || model?.nickname || "").trim();
   const catalogModelSlug = slugify(model?.slug || "");
   const slug = buildVehicleSlug(makeName, modelName, yearFrom, generation, catalogModelSlug);
-  const displayName = generation
+  const displayName = String(model?.displayName || "").trim()
+    ? String(model.displayName).trim()
+    : generation
     ? `${makeName} ${modelName} ${generation}`
     : `${makeName} ${modelName}${yearFrom ? ` (${yearFrom}${yearToFinal ? `–${yearToFinal}` : "+"})` : ""}`;
 
@@ -148,7 +150,10 @@ export async function ensureVehicleFromCatalog(make, model) {
   }
 
   const patch = {};
-  if (vehicle.isActive === false) patch.isActive = true;
+  // Imported records can lack these fields altogether (not just false/empty), which left
+  // "undefined" on the page and kept the car out of the sitemap and car lists.
+  if (vehicle.isActive !== true) patch.isActive = true;
+  if (!String(vehicle.displayName || "").trim()) patch.displayName = displayName;
   if (catalogModelSlug && !vehicle.catalogModelSlug) patch.catalogModelSlug = catalogModelSlug;
   if (yearFrom && !vehicle.yearFrom) patch.yearFrom = yearFrom;
   if (yearToFinal != null && (vehicle.yearTo == null || vehicle.yearTo === "")) {
@@ -191,11 +196,12 @@ const STATIC_HUB_FALLBACKS = Object.freeze({
       image: "/vehicle-photos/honda-fit-gp5-2013-2017.webp",
     },
   },
-  // Opened by the owner, 19 Dec 2026: the car record existed but was switched off.
+  // Opened by the owner, 19 Dec 2026: the imported car record had no name or active flag.
   "hyundai-elantra-ad-2016-2020": {
     make: { name: "Hyundai", slug: "hyundai" },
     model: {
       name: "Elantra",
+      displayName: "Hyundai Elantra (2016–2020)",
       generation: "AD / Old shape",
       yearFrom: 2016,
       yearTo: 2020,

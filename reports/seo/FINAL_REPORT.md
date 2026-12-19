@@ -134,7 +134,7 @@ Prices are read from the database, so they follow your price changes.
 ## What changed
 
 1. **Your three answers.** Products have a "genuine manufacturer brand" box; until you fill it, the brand shown to Google is CrazzyCars.pk. The Tucson Hybrid redirects are gone (those URLs answer 404, as your 11 Nov hold asks). The 3 Civic ES pages are in the sitemap. The model-specific diamond-tread side-step pages without orders are hidden from Google; the general SUV page stays open.
-2. **Fixes.** The old "match year" post goes to /cars. FAQs written inside a blog post now get FAQ schema. Near-repeat sub-headings are handled. The Elantra AD 2016–2020 page is open (owner, 19 Dec). It was 404 because the car record was switched off, not because of its tier as first written here.
+2. **Fixes.** The old "match year" post goes to /cars. FAQs written inside a blog post now get FAQ schema. Near-repeat sub-headings are handled. The Elantra AD 2016–2020 page is open (owner, 19 Dec). It was 404 because its imported car record was incomplete (no name, not marked active), not because of its tier as first written here.
 3. **Titles and descriptions** for 11 search queries, on the 9 pages above.
 4. **robots.txt** needed no change. Round 1 already put the 8 crawler names in one group with identical rules.
 5. **City pages** use real order data and fixed-rule FAQs. Cities with fewer than 10 delivered orders in 90 days are hidden from Google: Faisalabad, Multan, Peshawar and Sialkot. They open by themselves once they reach 10. Gujranwala is always open, because the shop is there (owner, 19 Dec).
