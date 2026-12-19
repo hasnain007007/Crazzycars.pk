@@ -988,7 +988,7 @@ function drawQrAirbillIntoPage(page, fonts, images, fields, orderNo, region) {
   const headX = innerX + 96;
   page.drawText("Tracking No", { x: headX, y: top - 8, size: 7, font, color: grey });
   page.drawText(truncateToWidth(bold, tracking, 19, 200), { x: headX, y: top - 26, size: 19, font: bold });
-  page.drawText(truncateToWidth(bold, `Order Ref: ${orderDisplay}`, 8, 200), { x: headX, y: top - 37, size: 8, font: bold });
+  page.drawText(truncateToWidth(bold, `Order Ref: ${orderDisplay}`, 7.5, 200), { x: headX, y: top - 37, size: 7.5, font: bold });
 
   const code = cityCode(dest);
   page.drawText(code, {
@@ -1071,9 +1071,11 @@ function drawQrAirbillIntoPage(page, fonts, images, fields, orderNo, region) {
   drawText(page, instr, tx2, y2 + 5 - hdrH - 9, { size: 7.5, font, maxWidth: w2, lineHeight: 8.8, maxLines: 5 });
 
   // QR with a clear white margin of 4 squares on every side (needed for fast scanning)
-  const qrSize = 112;
+  // 90pt = 32 mm (owner asked for a little smaller than the first 40 mm version).
+  const qrSize = 90;
   const quiet = (qrSize / 21) * 4;
-  const qrTop = bodyTop - quiet;
+  // QR + margin + number, centred in the column
+  const qrTop = bodyTop - Math.max(quiet, (bodyH - (qrSize + quiet + 9)) / 2);
   drawQr(page, tracking, c3x + (c3w - qrSize) / 2, qrTop - qrSize, qrSize);
   const tnSize = 12;
   const tn = truncateToWidth(bold, tracking, tnSize, c3w - 8);
