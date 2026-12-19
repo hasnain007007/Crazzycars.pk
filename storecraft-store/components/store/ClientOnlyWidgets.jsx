@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useDeferredThirdParty } from "@/lib/useDeferredThirdParty";
 import CouponFromLink from "@/components/store/CouponFromLink";
+import WhatsappPageLinks from "@/components/store/WhatsappPageLinks";
 
 /**
  * SSR null, then mount interaction-only widgets after idle/gesture.
@@ -70,6 +71,7 @@ export function ClientOnlyWidgets() {
     <>
       {/* Tiny and runs straight away, so a shared ?coupon= link is caught before they browse on. */}
       <CouponFromLink />
+      <WhatsappPageLinks />
       <AfterIdle delayMs={4000}>
         <LazyCartAndWhatsApp />
       </AfterIdle>

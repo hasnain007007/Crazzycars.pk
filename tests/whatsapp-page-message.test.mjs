@@ -54,20 +54,30 @@ test("emoji are left out because WhatsApp's link breaks them", () => {
   assert.doesNotMatch(whatsappPageMessage({ message: "Hi 👋", heading: "LED 🔥 Lights", url: "https://crazzycars.pk/led" }), /👋|🔥/u);
 });
 
-test("pressing a WhatsApp link adds the page; other social links stay as they are", () => {
-  globalThis.document = { querySelector: () => ({ textContent: "Brembo Covers" }), title: "" };
+test("pressing any WhatsApp link adds the page once and keeps the link's own text", () => {
+  globalThis.document = { querySelector: (q) => (q === "h1" ? { textContent: "Brembo Covers" } : null), title: "" };
   globalThis.window = { location: { href: "https://crazzycars.pk/brembo-covers" } };
+  const page = "\n\nI am on this page:\n*Brembo Covers*\nhttps://crazzycars.pk/brembo-covers";
+  const textOf = (link) => new URL(link.href).searchParams.get("text");
+  const press = (href) => {
+    const link = { href };
+    addPageToWhatsappLink(link, message);
+    addPageToWhatsappLink(link, message); // pointerdown, then click
+    return link;
+  };
   try {
-    const press = (href) => {
-      const currentTarget = { href };
-      addPageToWhatsappLink({ currentTarget }, message);
-      addPageToWhatsappLink({ currentTarget }, message); // pointerdown, then click
-      return currentTarget.href;
-    };
-    const url = new URL(press("https://wa.me/923284010007"));
-    assert.equal(url.pathname, "/923284010007");
-    assert.equal(url.searchParams.get("text"), "Hi! I have a question.\n\nI am on this page:\n*Brembo Covers*\nhttps://crazzycars.pk/brembo-covers");
-    for (const other of ["https://www.facebook.com/x", "https://whatsapp.com/channel/abc"]) assert.equal(press(other), other);
+    assert.equal(textOf(press("https://wa.me/923284010007")), message + page);
+    const paid = press(`https://wa.me/923284010007?text=${encodeURIComponent("I paid for order 1.\nAmount: Rs 300.")}`);
+    assert.equal(textOf(paid), "I paid for order 1.\nAmount: Rs 300." + page);
+    paid.href = "https://wa.me/923284010007?text=Order%202"; // the page redrew the link with new text
+    addPageToWhatsappLink(paid, message);
+    assert.equal(textOf(paid), "Order 2" + page);
+    const alone = [
+      "https://www.facebook.com/x",
+      "https://whatsapp.com/channel/abc",
+      "https://wa.me/923284010007?text=Fits%3F%20https%3A%2F%2Fcrazzycars.pk%2Ftrim",
+    ];
+    for (const href of alone) assert.equal(press(href).href, href);
   } finally {
     delete globalThis.document;
     delete globalThis.window;

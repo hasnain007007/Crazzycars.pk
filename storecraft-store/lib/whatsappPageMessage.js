@@ -26,20 +26,25 @@ export function whatsappPageMessage({ message, heading, title, url, lastProduct,
   const number = pathname === "/track-order" ? clean(orderNumber).slice(0, 40) : "";
   const order = number && `My order or tracking number: ${number}`;
   // WhatsApp's short link turns emoji into broken symbols, so they are left out.
-  return [clean(message), page, last, order].filter(Boolean).join("\n\n").replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "");
+  return [String(message || "").trim(), page, last, order].filter(Boolean).join("\n\n").replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "");
 }
 
+/** The text each link had before we added the page, so pressing it twice does not add the page twice. */
+const pressed = new WeakMap();
+
 /**
- * Press handler for a WhatsApp link to the shop: writes the page the customer is on into its message.
- * It reads the page at the moment of the press, so it is right after moving between pages too.
- * Other links (Facebook, a WhatsApp channel) are left alone.
+ * Writes the page the customer is on into a WhatsApp link to the shop, at the moment of the press.
+ * The link keeps its own text ("I paid for order ..."); a link with no text gets the shop's message.
+ * Left alone: other links (Facebook, a WhatsApp channel) and messages that already link to a page.
  */
-export function addPageToWhatsappLink(event, message) {
-  const link = event.currentTarget;
-  const chat = String(link.href).match(/^https:\/\/wa\.me\/\d+/)?.[0];
+export function addPageToWhatsappLink(link, shopMessage) {
+  const chat = String(link?.href).match(/^https:\/\/wa\.me\/\d+/)?.[0];
   if (!chat) return;
+  const before = pressed.get(link);
+  const own = before?.href === link.href ? before.own : new URL(link.href).searchParams.get("text") || "";
+  if (/crazzycars\.pk\//i.test(own)) return;
   const text = whatsappPageMessage({
-    message: message || "Hi! I have a question about car accessories from CrazzyCars.",
+    message: own || shopMessage || "Hi! I have a question about car accessories from CrazzyCars.",
     heading: document.querySelector("h1")?.textContent,
     title: document.title,
     url: window.location.href,
@@ -47,4 +52,5 @@ export function addPageToWhatsappLink(event, message) {
     orderNumber: document.querySelector(".cc-track__input")?.value,
   });
   link.href = `${chat}?text=${encodeURIComponent(text)}`;
+  pressed.set(link, { href: link.href, own });
 }

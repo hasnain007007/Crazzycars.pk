@@ -7,7 +7,6 @@ import { resolveStoreLogoUrl, trimmedLogoUrl } from '@/lib/storeLogo'
 import { rewriteStorePath } from '@/lib/categoryHandleAliases'
 import { STORE_NAP } from '@/config/store-nap'
 import { FooterCategoriesColumn } from "./FooterCategoriesColumn"
-import { addPageToWhatsappLink } from '@/lib/whatsappPageMessage'
 import { FOUNDER, FOUNDER_PATH, founderInitials } from '@/config/founder'
 
 /** Remap opaque Facebook share URLs to the canonical page URL. */
@@ -294,7 +293,6 @@ export default function StoreFooterMedico({ settings, initialCategoryTree = null
     )
   }
   const footer = settings?.footer || {}
-  const addPage = (e) => addPageToWhatsappLink(e, settings?.whatsapp?.message)
   // One public email (config/business-facts.js) — Settings may still hold support@.
   const footerEmail = BUSINESS_FACTS.email
   // Owner request (26 Nov 2026): footer shows the WhatsApp/order line 03284010007.
@@ -463,8 +461,6 @@ export default function StoreFooterMedico({ settings, initialCategoryTree = null
                   <a
                     key={i}
                     href={s.url}
-                    onPointerDown={addPage}
-                    onClick={addPage}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={s.platform || "Social media"}

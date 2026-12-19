@@ -1,6 +1,5 @@
 import Link from "next/link";
 import ContactForm from "@/components/store/ContactForm";
-import WhatsappPageLink from "@/components/store/WhatsappPageLink";
 import { BRAND_NAME } from "@/lib/brand";
 import { STORE_NAP } from "@/config/store-nap";
 import { BUSINESS_FACTS, hoursLine } from "@/config/business-facts";
@@ -173,12 +172,12 @@ export default function ContactPageView({ contactPage, general = {}, localBusine
                   <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: "#9CA3AF", textTransform: "uppercase" }}>
                     WhatsApp
                   </p>
-                  <WhatsappPageLink
+                  <a target="_blank" rel="noopener noreferrer"
                     href={`https://wa.me/${whatsappMe}`}
                     style={{ color: "#16A34A", fontSize: 15, textDecoration: "none" }}
                   >
                     {whatsappDisplay}
-                  </WhatsappPageLink>
+                  </a>
                 </div>
               ) : null}
 
