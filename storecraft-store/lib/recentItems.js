@@ -1,4 +1,5 @@
-/** What this phone looked at and searched for. Stays in the browser; nothing is sent anywhere. */
+/** What this phone looked at and searched for. Stays in the browser; only the last product is put in a
+ * WhatsApp message started from the contact page, which the customer sees before sending. */
 const VIEWED_KEY = "cc_recent_products";
 const SEARCH_KEY = "cc_recent_searches";
 

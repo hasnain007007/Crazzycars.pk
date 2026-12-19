@@ -26,6 +26,17 @@ test("a customer's own pages are named but never linked", () => {
   }
 });
 
+test("contact page adds the last product; other pages and first-time visitors do not", () => {
+  const lastProduct = { slug: "brembo-covers", name: "Brembo Covers" };
+  const contact = { message, heading: "Contact", url: "https://crazzycars.pk/contact" };
+  assert.match(
+    whatsappPageMessage({ ...contact, lastProduct }),
+    /\/contact\n\nLast product I looked at:\n\*Brembo Covers\*\nhttps:\/\/crazzycars\.pk\/brembo-covers$/
+  );
+  assert.match(whatsappPageMessage(contact), /\/contact$/);
+  assert.doesNotMatch(whatsappPageMessage({ ...contact, lastProduct, url: "https://crazzycars.pk/faq" }), /Last product/);
+});
+
 test("emoji are left out because WhatsApp's link breaks them", () => {
   assert.doesNotMatch(whatsappPageMessage({ message: "Hi 👋", heading: "LED 🔥 Lights", url: "https://crazzycars.pk/led" }), /👋|🔥/u);
 });
