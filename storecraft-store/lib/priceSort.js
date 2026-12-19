@@ -30,26 +30,38 @@ export function sortByShownPrice(products, dir) {
  * @param {object} filter
  * @param {{ sortSpec: object, skip?: number, limit: number, select?: string, populate?: string }} opts
  */
-export async function findSortedPage(Product, filter, { sortSpec, skip = 0, limit, select, populate }) {
-  const load = (where) => {
-    let query = Product.find(where);
-    if (select) query = query.select(select);
-    if (populate) query = query.populate(populate, "name slug");
-    return query;
-  };
+export async function findSortedPage(Product, filter, opts) {
+  const { sortSpec, skip = 0, limit } = opts;
+  if (priceSortDirection(sortSpec)) return (await findPriceSortedPage(Product, filter, opts)).rows;
+  return loadFull(Product, filter, opts).sort(sortSpec).skip(skip).limit(limit).lean();
+}
 
-  const dir = priceSortDirection(sortSpec);
-  if (!dir) return load(filter).sort(sortSpec).skip(skip).limit(limit).lean();
-
+/**
+ * Price-sorted page plus the number of products in the list.
+ * `keep` hides products before the list is split, so pages never overlap;
+ * `keepFields` names the extra fields it reads.
+ */
+export async function findPriceSortedPage(
+  Product,
+  filter,
+  { sortSpec, skip = 0, limit, select, populate, keep, keepFields = "" }
+) {
   const light = await Product.find(filter)
-    .select(PRICE_FIELDS)
+    .select(`${PRICE_FIELDS} ${keepFields}`.trim())
     .populate("categories", "name slug")
     .maxTimeMS(8000)
     .lean();
-  const ids = sortByShownPrice(light, dir)
-    .slice(skip, skip + limit)
-    .map((p) => p._id);
-  if (!ids.length) return [];
-  const byId = new Map((await load({ _id: { $in: ids } }).lean()).map((p) => [String(p._id), p]));
-  return ids.map((id) => byId.get(String(id))).filter(Boolean);
+  const ordered = sortByShownPrice(keep ? light.filter(keep) : light, priceSortDirection(sortSpec));
+  const ids = ordered.slice(skip, skip + limit).map((p) => p._id);
+  if (!ids.length) return { rows: [], total: ordered.length };
+  const found = await loadFull(Product, { _id: { $in: ids } }, { select, populate }).lean();
+  const byId = new Map(found.map((p) => [String(p._id), p]));
+  return { rows: ids.map((id) => byId.get(String(id))).filter(Boolean), total: ordered.length };
+}
+
+function loadFull(Product, where, { select, populate }) {
+  let query = Product.find(where);
+  if (select) query = query.select(select);
+  if (populate) query = query.populate(populate, "name slug");
+  return query;
 }

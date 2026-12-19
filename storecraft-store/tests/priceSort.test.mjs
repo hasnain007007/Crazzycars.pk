@@ -10,7 +10,7 @@ registerHooks({
     return next(new URL(`${specifier.slice(2)}.js`, root).href, context);
   },
 });
-const { findSortedPage, priceSortDirection, sortByShownPrice } = await import("../lib/priceSort.js");
+const { findPriceSortedPage, findSortedPage, priceSortDirection, sortByShownPrice } = await import("../lib/priceSort.js");
 
 const product = (_id, regularPrice, salePrice, extra = {}) => ({
   _id,
@@ -63,6 +63,17 @@ describe("price sorting uses the price the shopper sees", () => {
       pages.push(ids(await findSortedPage(fakeModel(rows), {}, { ...opts, skip })));
     }
     assert.deepEqual(pages, ["bc", "fa", "de", ""]);
+  });
+
+  it("hides products before splitting pages, so nothing repeats", async () => {
+    const opts = {
+      sortSpec: { "pricing.regularPrice": 1 },
+      limit: 2,
+      keep: (p) => p._id !== "c",
+    };
+    const one = await findPriceSortedPage(fakeModel(rows), {}, { ...opts, skip: 0 });
+    const two = await findPriceSortedPage(fakeModel(rows), {}, { ...opts, skip: 2 });
+    assert.deepEqual([ids(one.rows), ids(two.rows), one.total], ["bf", "ad", 5]);
   });
 
   it("leaves other sorts to the database", async () => {

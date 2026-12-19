@@ -7,7 +7,7 @@ import { PRODUCT_CHOICE_SELECT } from "@/lib/productChoiceSelect";
 import Category from "@/lib/models/Category.model";
 import Product from "@/lib/models/Product.model";
 import Review from "@/lib/models/Review.model";
-import { findSortedPage, priceSortDirection } from "@/lib/priceSort";
+import { findPriceSortedPage, priceSortDirection } from "@/lib/priceSort";
 import { listingMongoSortSpec } from "@/lib/productListing";
 import { pruneCategoryTreeWithoutProducts } from "@/lib/emptyLeafCategory";
 import { serializeStoreProductSummary } from "@/lib/storeSerialize";
@@ -354,24 +354,39 @@ export async function loadStoreCategoryDetail(slugStr, opts = {}) {
 
   const sortSpec = listingMongoSortSpec(opts.sort);
 
-  const [rawProducts, productCount] = await Promise.all([
-    findSortedPage(Product, productQuery, {
-      sortSpec,
-      skip,
-      limit: Math.min(limit * 3, 96),
-      select: `name slug media.images pricing.regularPrice pricing.salePrice inventory featured newArrival status createdAt updatedAt shortDescription articleNo brand gtin ean mpn partNumber categories rating averageRating ratingAverage reviewCount totalReviews numReviews primaryCarSlug ${PRODUCT_CHOICE_SELECT}`,
-      populate: "categories",
-    }),
+  const byPrice = Boolean(priceSortDirection(sortSpec));
+  const cardFields = `name slug media.images pricing.regularPrice pricing.salePrice inventory featured newArrival status createdAt updatedAt shortDescription articleNo brand gtin ean mpn partNumber categories rating averageRating ratingAverage reviewCount totalReviews numReviews primaryCarSlug ${PRODUCT_CHOICE_SELECT}`;
+
+  const [found, productCount] = await Promise.all([
+    byPrice
+      ? // Hide the delisted clones before paging, or the next page starts too early.
+        findPriceSortedPage(Product, productQuery, {
+          sortSpec,
+          skip,
+          limit,
+          select: cardFields,
+          populate: "categories",
+          keep: (p) => !shouldDelistFromDiscovery(p),
+          keepFields: "media.images primaryCarSlug",
+        })
+      : Product.find(productQuery)
+          .select(cardFields)
+          .populate("categories", "name slug")
+          .sort(sortSpec)
+          .skip(skip)
+          .limit(Math.min(limit * 3, 96))
+          .lean()
+          .then((rows) => ({ rows, total: null })),
     Product.countDocuments(productQuery),
   ]);
 
   // Drop tier-2/3 R3 per-car clones from public category grids (car-tier SEO).
-  let products = (rawProducts || []).filter((p) => !shouldDelistFromDiscovery(p));
+  let products = (found.rows || []).filter((p) => !shouldDelistFromDiscovery(p));
 
   // Splitters category page 1: pin Batman mains + featured, then the rest.
   // Not when the shopper sorts by price: then price order wins.
   if (
-    !priceSortDirection(sortSpec) &&
+    !byPrice &&
     String(slugStr || "").toLowerCase() === "splitters-side-skirts" &&
     Number(opts.page || 1) <= 1 &&
     !opts.extraFilter
@@ -459,6 +474,6 @@ export async function loadStoreCategoryDetail(slugStr, opts = {}) {
     totalIncludingSubcategories: productCount,
     page,
     limit,
-    totalPages: Math.ceil(productCount / limit) || 1,
+    totalPages: Math.ceil((found.total ?? productCount) / limit) || 1,
   };
 }
