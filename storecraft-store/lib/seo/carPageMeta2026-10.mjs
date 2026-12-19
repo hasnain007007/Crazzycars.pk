@@ -110,6 +110,11 @@ export const CAR_PAGE_META = {
     description:
       "Shop Honda Vezel 2nd Gen 2020-Present accessories in Pakistan: Body Kit. Prices from Rs 1,399. Cash on Delivery across Pakistan on eligible items.",
   },
+  "hyundai-elantra-ad-2016-2020": {
+    title: "Hyundai Elantra Accessories Price in Pakistan 2016-2020",
+    description:
+      "Shop Hyundai Elantra 2016-2020 accessories in Pakistan: carbon-look front splitter, side skirts and rear splitters. Cash on Delivery on eligible items.",
+  },
   "hyundai-elantra-2020-2024": {
     title: "Hyundai Elantra Accessories Price in Pakistan 2020-2024",
     description:

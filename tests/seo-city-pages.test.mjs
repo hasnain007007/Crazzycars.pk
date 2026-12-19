@@ -21,6 +21,9 @@ test("city page is indexable only with 10+ delivered orders in 90 days", () => {
   assert.equal(cityIsIndexable({ deliveredCount90: 9 }), false);
   assert.equal(cityIsIndexable({ deliveredCount90: 10 }), true);
   assert.equal(cityIsIndexable(null), true);
+  // The shop's own city stays open whatever the count; others do not.
+  assert.equal(cityIsIndexable({ deliveredCount90: 0 }, "Gujranwala"), true);
+  assert.equal(cityIsIndexable({ deliveredCount90: 9 }, "Multan"), false);
 });
 
 test("four rule-based city FAQs from shipping, COD and returns rules", () => {

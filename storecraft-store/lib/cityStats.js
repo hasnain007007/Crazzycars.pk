@@ -5,11 +5,13 @@
  *
  * Index rule (owner, 19 Dec 2026): a city page is indexable only with 10+ delivered
  * orders in the last 90 days; otherwise "noindex, follow" and out of the sitemap
- * (still linked from the footer).
+ * (still linked from the footer). Exception: cities in CITY_ALWAYS_INDEX.
  */
 import { unstable_cache } from "next/cache";
 
 export const CITY_MIN_DELIVERED_90D = 10;
+/** Open to Google whatever the order count: the shop is in Gujranwala (owner, 19 Dec 2026). */
+export const CITY_ALWAYS_INDEX = Object.freeze(["gujranwala"]);
 const DAY = 86_400_000;
 
 /** "47" → "40+" (rounded down to the ten). */
@@ -126,7 +128,8 @@ export async function getCityStats(cityName) {
   return cached(String(cityName || "").trim());
 }
 
-export function cityIsIndexable(stats) {
+export function cityIsIndexable(stats, cityName = "") {
+  if (CITY_ALWAYS_INDEX.includes(String(cityName).trim().toLowerCase())) return true;
   // Unknown (database error) → keep the page as it was (indexable).
   if (!stats) return true;
   return stats.deliveredCount90 >= CITY_MIN_DELIVERED_90D;

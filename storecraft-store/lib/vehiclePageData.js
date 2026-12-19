@@ -191,6 +191,18 @@ const STATIC_HUB_FALLBACKS = Object.freeze({
       image: "/vehicle-photos/honda-fit-gp5-2013-2017.webp",
     },
   },
+  // Opened by the owner, 19 Dec 2026: the car record existed but was switched off.
+  "hyundai-elantra-ad-2016-2020": {
+    make: { name: "Hyundai", slug: "hyundai" },
+    model: {
+      name: "Elantra",
+      generation: "AD / Old shape",
+      yearFrom: 2016,
+      yearTo: 2020,
+      slug: "hyundai-elantra-ad-2016-2020",
+      image: "/vehicle-photos/hyundai-elantra-ad-2016-2020.webp",
+    },
+  },
 });
 
 async function resolveFromCarCatalogSlug(slug) {

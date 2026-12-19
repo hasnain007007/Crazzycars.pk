@@ -362,7 +362,7 @@ export async function fetchSitemapContext(headers) {
   await Promise.all(
     CITY_LANDING_SLUGS.map(async (slug) => {
       const name = CITY_LANDING_DEFAULTS[slug]?.name || slug;
-      if (!cityIsIndexable(await getCityStats(name))) hiddenCityPaths.add(cityPath(slug));
+      if (!cityIsIndexable(await getCityStats(name), name)) hiddenCityPaths.add(cityPath(slug));
     })
   );
   const staticPageEntries = STATIC_PAGE_PATHS.filter((path) => !isRedirectSourcePath(path) && !hiddenCityPaths.has(path)).map((path) =>

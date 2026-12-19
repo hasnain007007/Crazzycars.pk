@@ -93,7 +93,7 @@ export const generateMetadata = withSafeMetadata(async function cityMeta({ param
   const { city } = data;
   const canonical = `${SITE}${cityPath(city.slug)}`;
   const stats = await getCityStats(city.name);
-  const indexable = cityIsIndexable(stats);
+  const indexable = cityIsIndexable(stats, city.name);
   return {
     ...(indexable ? {} : { robots: { index: false, follow: true } }),
     title: { absolute: withBrandTitleSuffix(city.metaTitle) },
