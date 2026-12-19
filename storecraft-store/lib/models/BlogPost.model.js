@@ -57,21 +57,8 @@ const BlogPostSchema = new mongoose.Schema(
     },
     relatedCars: { type: [String], default: [] },
     relatedCategories: { type: [String], default: [] },
-    /** A waiting update for a published post (owner loads it into the editor to publish). */
-    draftRevision: {
-      content: { type: String, default: "" },
-      excerpt: { type: String, default: "" },
-      quickAnswer: { type: String, default: "" },
-      faq: { type: [{ question: String, answer: String }], default: [] },
-      comparisonTable: {
-        caption: { type: String, default: "" },
-        columns: { type: [String], default: [] },
-        rows: { type: [[String]], default: [] },
-      },
-      seo: { metaTitle: { type: String, default: "" }, metaDescription: { type: String, default: "" } },
-      note: { type: String, default: "" },
-      savedAt: { type: Date, default: null },
-    },
+    /** Owner's waiting draft. Never loaded by the website or its public data feeds. */
+    draftRevision: { type: mongoose.Schema.Types.Mixed, select: false },
     allowComments: { type: Boolean, default: true },
     isFeatured: { type: Boolean, default: false },
     relatedProducts: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],

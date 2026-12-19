@@ -91,6 +91,8 @@ const categorySchema = new mongoose.Schema(
     },
     /** Shopify collection mapping (migration) */
     bottomContent: { type: String, default: "" },
+    /** Owner's waiting draft. Never loaded by the website or its public data feeds. */
+    seoDraft: { type: mongoose.Schema.Types.Mixed, select: false },
     shopifyHandle: { type: String, default: "" },
     shopifyId: { type: String, default: "" },
   },

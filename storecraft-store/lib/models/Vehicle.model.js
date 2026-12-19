@@ -33,6 +33,8 @@ const vehicleSchema = new mongoose.Schema(
     faq: { type: [{ question: String, answer: String }], default: [] },
     variantsNote: { type: String, default: "" },
     popularUpgrades: { type: [String], default: [] },
+    /** Owner's waiting draft. Never loaded by the website or its public data feeds. */
+    seoDraft: { type: mongoose.Schema.Types.Mixed, select: false },
   },
   { timestamps: true }
 );
