@@ -9247,8 +9247,6 @@ html[data-lite="1"] .ccs__shadow {
 .pdp-fit { margin: 8px 0; font-size: 14px; line-height: 1.5; color: #374151; }
 .pdp-fit strong { color: #047857; }
 .pdp-fit strong::before { content: "✓ "; }
-.pdp-wa { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 10px 0 0; border: 1.5px solid #128c4a; border-radius: 8px; background: #fff; color: #0b6b37; font-size: 15px; font-weight: 700; transition: background 0.2s ease; }
-.pdp-wa:hover { background: #f0faf4; }
 .pdp-facts { list-style: none; margin: 12px 0 4px; padding: 0; display: grid; gap: 5px; font-size: 14px; line-height: 1.45; color: #374151; }
 .pdp-facts li { display: flex; gap: 8px; }
 .pdp-facts li::before { content: "✓"; color: #047857; font-weight: 700; }

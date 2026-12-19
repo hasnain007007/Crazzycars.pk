@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { addRecent } from "../storecraft-store/lib/recentItems.js";
 import { shouldClose } from "../storecraft-store/components/store/swipeClose.js";
-import { whatsappOrderUrl } from "../storecraft-store/lib/whatsappOrder.js";
 
 const pdp = readFileSync(new URL("../storecraft-store/components/store/ProductDetailMedico.jsx", import.meta.url), "utf8");
 
@@ -15,11 +14,8 @@ test("product page starts with every section closed and keeps all its content", 
   assert.ok(pdp.indexOf("<FitLine") < pdp.indexOf('className="pdp-add-btn"'), "fit is told before the buy buttons");
 });
 
-test("WhatsApp order message carries product, options, quantity, price and link", () => {
-  const url = whatsappOrderUrl({ name: "Trim & Set", slug: "trim-set", price: 3799, qty: 2, options: { Colour: "Black", Size: "" } });
-  const text = new URL(url).searchParams.get("text");
-  assert.ok(url.startsWith("https://wa.me/923284010007?text="));
-  assert.match(text, /Trim & Set \(Colour: Black\)\nQuantity: 2\nPrice: Rs\.?\s?3,799 each\nhttps:\/\/crazzycars\.pk\/trim-set$/);
+test("product page has no WhatsApp order button (owner removed it, 20 Dec 2026)", () => {
+  assert.doesNotMatch(pdp, /(Order|Ask) on WhatsApp|pdp-wa/);
 });
 
 test("recent lists: newest first, no doubles, limited", () => {

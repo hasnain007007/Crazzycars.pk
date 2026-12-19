@@ -20,7 +20,6 @@ import { WatermarkedImage } from "./WatermarkedImage";
 import { buildProductSpecifics } from "@/lib/seo/buildProductSpecifics";
 import { customerFitmentLabel } from "@/lib/fitmentLabels";
 import { vehicleCompatibilityFromProduct } from "@/lib/vehicleCompatibility";
-import { whatsappOrderUrl } from "@/lib/whatsappOrder";
 import { ProductSpecificsPanel } from "./ProductSpecificsPanel";
 import { SharedShopFacts } from "./SharedShopFacts";
 import { normalizeProductImageWatermark } from "@/lib/productImageWatermark";
@@ -1639,18 +1638,6 @@ export function ProductDetailMedico({
             </button>
 
             </div>
-
-            <a
-              className="pdp-wa"
-              href={whatsappOrderUrl({ name: displayName || product?.name, slug: product?.slug, price: displayPrice, qty, options: selectedOptions })}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                <path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.200-1.200l-.3-.2-3 .8.8-2.900-.2-.3A8.200 8.200 0 1 1 12 20.200Zm4.500-6.100c-.2-.1-1.500-.7-1.700-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.700 6.700 0 0 1-3.300-2.900c-.3-.4.2-.4.7-1.300v-.5L9.500 7.800c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3A2.900 2.900 0 0 0 6.800 10c0 1.300 1 2.600 1.100 2.800s1.900 2.900 4.600 4c1.700.8 2.400.8 3.200.7.500-.1 1.500-.6 1.700-1.200s.2-1.100.2-1.200-.3-.2-.6-.4Z" />
-              </svg>
-              {canAddToCart ? "Order on WhatsApp" : "Ask on WhatsApp"}
-            </a>
 
             {/* Three facts people ask before ordering. The full text is in "Delivery & returns" below. */}
             <ul className="pdp-facts" aria-label="Payment, delivery and returns">
