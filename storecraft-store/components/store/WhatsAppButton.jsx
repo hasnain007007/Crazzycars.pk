@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useStoreSettings } from "@/context/StoreSettingsContext";
 import { whatsappWaMeDigits } from "@/lib/freeDelivery";
 import { STORE_CONTACT } from "@/config/store-policy";
-import { whatsappPageMessage } from "@/lib/whatsappPageMessage";
+import { addPageToWhatsappLink } from "@/lib/whatsappPageMessage";
 
 const ENV_WA = process.env.NEXT_PUBLIC_WHATSAPP?.replace(/[^0-9]/g, "") || "";
 
@@ -56,19 +56,8 @@ export default function WhatsAppButton() {
 
   if (!config?.enabled || !config.number) return null;
 
-  const linkFor = (text) => `https://wa.me/${config.number}?text=${encodeURIComponent(text)}`;
-  const href = linkFor(config.message);
-  // Read the page at the moment of the press, so it is right after moving between pages too.
-  const addPage = (e) => {
-    e.currentTarget.href = linkFor(
-      whatsappPageMessage({
-        message: config.message,
-        heading: document.querySelector("h1")?.textContent,
-        title: document.title,
-        url: window.location.href,
-      })
-    );
-  };
+  const href = `https://wa.me/${config.number}?text=${encodeURIComponent(config.message)}`;
+  const addPage = (e) => addPageToWhatsappLink(e, config.message);
   const isRight = config.position === "bottom-right";
 
   return (

@@ -18,3 +18,21 @@ export function whatsappPageMessage({ message, heading, title, url }) {
   // WhatsApp's short link turns emoji into broken symbols, so they are left out.
   return [clean(message), page].filter(Boolean).join("\n\n").replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "");
 }
+
+/**
+ * Press handler for a WhatsApp link to the shop: writes the page the customer is on into its message.
+ * It reads the page at the moment of the press, so it is right after moving between pages too.
+ * Other links (Facebook, a WhatsApp channel) are left alone.
+ */
+export function addPageToWhatsappLink(event, message) {
+  const link = event.currentTarget;
+  const chat = String(link.href).match(/^https:\/\/wa\.me\/\d+/)?.[0];
+  if (!chat) return;
+  const text = whatsappPageMessage({
+    message: message || "Hi! I have a question about car accessories from CrazzyCars.",
+    heading: document.querySelector("h1")?.textContent,
+    title: document.title,
+    url: window.location.href,
+  });
+  link.href = `${chat}?text=${encodeURIComponent(text)}`;
+}

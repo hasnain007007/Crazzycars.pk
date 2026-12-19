@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { whatsappPageMessage } from "../storecraft-store/lib/whatsappPageMessage.js";
+import { addPageToWhatsappLink, whatsappPageMessage } from "../storecraft-store/lib/whatsappPageMessage.js";
 
 const message = "Hi! I have a question.";
 
@@ -28,4 +28,24 @@ test("a customer's own pages are named but never linked", () => {
 
 test("emoji are left out because WhatsApp's link breaks them", () => {
   assert.doesNotMatch(whatsappPageMessage({ message: "Hi 👋", heading: "LED 🔥 Lights", url: "https://crazzycars.pk/led" }), /👋|🔥/u);
+});
+
+test("pressing a WhatsApp link adds the page; other social links stay as they are", () => {
+  globalThis.document = { querySelector: () => ({ textContent: "Brembo Covers" }), title: "" };
+  globalThis.window = { location: { href: "https://crazzycars.pk/brembo-covers" } };
+  try {
+    const press = (href) => {
+      const currentTarget = { href };
+      addPageToWhatsappLink({ currentTarget }, message);
+      addPageToWhatsappLink({ currentTarget }, message); // pointerdown, then click
+      return currentTarget.href;
+    };
+    const url = new URL(press("https://wa.me/923284010007"));
+    assert.equal(url.pathname, "/923284010007");
+    assert.equal(url.searchParams.get("text"), "Hi! I have a question.\n\nI am on this page:\n*Brembo Covers*\nhttps://crazzycars.pk/brembo-covers");
+    for (const other of ["https://www.facebook.com/x", "https://whatsapp.com/channel/abc"]) assert.equal(press(other), other);
+  } finally {
+    delete globalThis.document;
+    delete globalThis.window;
+  }
 });
