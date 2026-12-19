@@ -920,6 +920,179 @@ function drawAirbillIntoPage(page, fonts, images, fields, orderNo, region) {
   return { contentBottom: oy, usedHeight: rh };
 }
 
+/** PostEx parcels use the QR label; Run Courier carriers (Leopards, Trax…) keep their barcode label. */
+export function usesQrLabel(fields) {
+  return /^postex$/i.test(String(fields?.courier || "").trim()) && Boolean(pdfSafe(fields?.tracking));
+}
+
+/**
+ * Draw a QR as vector squares (sharp at any printer quality, no image scaling).
+ * The text is the bare tracking number, exactly like PostEx's own label: a link would make
+ * the courier's scanner read a web address instead of the parcel. 14 digits fit the smallest
+ * QR (21x21) even at the highest error correction, so every square is as big as possible.
+ */
+function drawQr(page, text, x, y, size) {
+  const { modules } = QRCode.create(String(text), { errorCorrectionLevel: "H" });
+  const n = modules.size;
+  const m = size / n;
+  let path = "";
+  for (let r = 0; r < n; r += 1) {
+    for (let c = 0; c < n; c += 1) {
+      if (!modules.get(r, c)) continue;
+      let run = 1;
+      while (c + run < n && modules.get(r, c + run)) run += 1;
+      path += `M${c * m} ${r * m}h${run * m}v${m}h${-run * m}z`;
+      c += run;
+    }
+  }
+  // SVG y runs downwards from the top-left corner.
+  page.drawSvgPath(path, { x, y: y + size, color: rgb(0, 0, 0), borderWidth: 0 });
+}
+
+/**
+ * PostEx airbill: one large tracking QR, no barcodes. Same slot size as before (3 per A4).
+ * Header (logo, tracking number, city code) | customer + shipper | order | QR | items.
+ */
+function drawQrAirbillIntoPage(page, fonts, images, fields, orderNo, region) {
+  const { font, bold } = fonts;
+  const { logoImg } = images;
+  const { x: ox, y: oy, width: rw, height: rh } = region;
+  const pad = 6;
+  const grey = rgb(0.35, 0.35, 0.35);
+  const innerX = ox + pad;
+  const innerW = rw - pad * 2;
+  const top = oy + rh - pad;
+  const orderDisplay = orderNo || pdfSafe(fields.orderId) || "-";
+  const tracking = pdfSafe(fields.tracking);
+  const dest = pdfSafe(fields.destination) || "-";
+  const origin = pdfSafe(fields.origin) || CRAZZYCARS_SHIPPER.originCity;
+  const hdrH = 12;
+  const leftPad = 5;
+
+  page.drawRectangle({
+    x: ox, y: oy, width: rw, height: rh,
+    borderColor: rgb(0.1, 0.1, 0.1), borderWidth: 1.2, color: rgb(1, 1, 1),
+  });
+
+  // --- HEADER ---
+  const headerH = 42;
+  if (logoImg) {
+    const lw = 72;
+    const lh = Math.min(28, (logoImg.height / logoImg.width) * lw);
+    page.drawImage(logoImg, { x: innerX + 2, y: top - lh, width: lw, height: lh });
+  } else {
+    page.drawText("CrazzyCars.pk", { x: innerX + 2, y: top - 16, size: 11, font: bold, color: rgb(0.77, 0.12, 0.12) });
+  }
+  page.drawText("Via PostEx", { x: innerX + 2, y: top - 37, size: 7.5, font: bold, color: rgb(0.25, 0.25, 0.25) });
+
+  const headX = innerX + 96;
+  page.drawText("Tracking No", { x: headX, y: top - 8, size: 7, font, color: grey });
+  page.drawText(truncateToWidth(bold, tracking, 19, 200), { x: headX, y: top - 26, size: 19, font: bold });
+  page.drawText(truncateToWidth(bold, `Order Ref: ${orderDisplay}`, 8, 200), { x: headX, y: top - 37, size: 8, font: bold });
+
+  const code = cityCode(dest);
+  page.drawText(code, {
+    x: ox + rw - pad - bold.widthOfTextAtSize(code, 32) - 4,
+    y: top - 31,
+    size: 32,
+    font: bold,
+    color: rgb(0.05, 0.05, 0.05),
+  });
+
+  // --- BODY ---
+  const bodyTop = top - headerH;
+  const footerH = 36;
+  const bodyBottom = oy + pad + footerH;
+  const bodyH = bodyTop - bodyBottom;
+  const gap = 3;
+  const c3w = 176;
+  const c1w = Math.floor((innerW - c3w - gap * 2) * 0.54);
+  const c2w = innerW - c3w - c1w - gap * 2;
+  const c1x = innerX;
+  const c2x = c1x + c1w + gap;
+  const c3x = c2x + c2w + gap;
+  cellBorder(page, c1x, bodyTop, c1w, bodyH);
+  cellBorder(page, c2x, bodyTop, c2w, bodyH);
+  cellBorder(page, c3x, bodyTop, c3w, bodyH);
+
+  const row = (x, y, label, value, { labelW, width, size = 8, strong = true }) => {
+    page.drawText(label, { x, y, size: 7, font, color: grey });
+    const f = strong ? bold : font;
+    page.drawText(truncateToWidth(f, value || "-", size, width - labelW), { x: x + labelW, y, size, font: f });
+  };
+
+  // Customer, then shipper
+  const w1 = c1w - leftPad * 2;
+  const tx1 = c1x + leftPad;
+  sectionHeader(page, fonts, c1x, bodyTop, c1w, hdrH, "Consignee Information");
+  let y1 = bodyTop - hdrH - 11;
+  row(tx1, y1, "Name:", fields.consigneeName, { labelW: 32, width: w1, size: 9.5 });
+  y1 -= 13;
+  row(tx1, y1, "Contact:", fields.consigneePhone, { labelW: 32, width: w1, size: 10.5 });
+  y1 -= 11;
+  page.drawText("Delivery Address:", { x: tx1, y: y1, size: 7, font, color: grey });
+  y1 = drawText(page, fields.consigneeAddress, tx1, y1 - 10, {
+    size: 8.5, font, maxWidth: w1, lineHeight: 9.5, maxLines: 6,
+  });
+  const shipTop = Math.min(y1 - 6, bodyBottom + 56);
+  sectionHeader(page, fonts, c1x, shipTop, c1w, hdrH, "Shipper Information");
+  let ys = shipTop - hdrH - 10;
+  row(tx1, ys, "Name:", CRAZZYCARS_SHIPPER.company, { labelW: 32, width: w1 });
+  ys -= 11;
+  row(tx1, ys, "Contact:", fields.shipperPhone || CRAZZYCARS_SHIPPER.phoneDisplay, { labelW: 32, width: w1 });
+  ys -= 11;
+  row(tx1, ys, "Pickup:", fields.pickup || CRAZZYCARS_SHIPPER.pickup, { labelW: 32, width: w1, strong: false });
+
+  // Order: amount first, it is what the rider collects
+  const w2 = c2w - leftPad * 2;
+  const tx2 = c2x + leftPad;
+  sectionHeader(page, fonts, c2x, bodyTop, c2w, hdrH, "Order Information");
+  let y2 = bodyTop - hdrH - 18;
+  page.drawText("Amount:", { x: tx2, y: y2, size: 7, font, color: grey });
+  page.drawText(truncateToWidth(bold, `${pdfSafe(fields.cod) || "0"}/-`, 17, w2 - 32), {
+    x: tx2 + 32, y: y2, size: 17, font: bold, color: rgb(0.75, 0.05, 0.05),
+  });
+  y2 -= 15;
+  for (const [label, value] of [
+    ["Order Type:", fields.services || fields.bookingType || "Normal"],
+    ["Pieces:", pdfSafe(fields.pieces) || "1"],
+    ["Date:", pdfSafe(fields.date)],
+    ["Destination:", dest.toUpperCase()],
+    ["Return City:", origin.toUpperCase()],
+  ]) {
+    row(tx2, y2, label, value, { labelW: 46, width: w2 });
+    y2 -= 11;
+  }
+  sectionHeader(page, fonts, c2x, y2 + 5, c2w, hdrH, "Remarks");
+  let instr = String(fields.instructions || "");
+  const itemsIdx = instr.indexOf("| Items:");
+  if (itemsIdx > 0) instr = instr.slice(0, itemsIdx).trim();
+  if (!instr) instr = DEFAULT_POSTEX_REMARKS;
+  drawText(page, instr, tx2, y2 + 5 - hdrH - 9, { size: 7.5, font, maxWidth: w2, lineHeight: 8.8, maxLines: 5 });
+
+  // QR with a clear white margin of 4 squares on every side (needed for fast scanning)
+  const qrSize = 112;
+  const quiet = (qrSize / 21) * 4;
+  const qrTop = bodyTop - quiet;
+  drawQr(page, tracking, c3x + (c3w - qrSize) / 2, qrTop - qrSize, qrSize);
+  const tnSize = 12;
+  const tn = truncateToWidth(bold, tracking, tnSize, c3w - 8);
+  page.drawText(tn, {
+    x: c3x + (c3w - bold.widthOfTextAtSize(tn, tnSize)) / 2,
+    y: qrTop - qrSize - quiet - 6,
+    size: tnSize,
+    font: bold,
+  });
+
+  // --- FOOTER ---
+  sectionHeader(page, fonts, innerX, bodyBottom, innerW, hdrH, "Order Details");
+  drawText(page, fields.product || "Car accessories", innerX + 4, bodyBottom - hdrH - 9, {
+    size: 8, font, maxWidth: innerW - 8, lineHeight: 9.5, maxLines: 2,
+  });
+
+  return { contentBottom: oy, usedHeight: rh };
+}
+
 async function prepareAirbillAssets(pdfDoc, html, orderNo) {
   const images = extractDataImages(html);
   if (orderNo && orderNo !== "-") {
@@ -1095,13 +1268,16 @@ export async function buildStoreAirbillsPdf(items = []) {
       origin: CRAZZYCARS_SHIPPER.originCity,
     };
     const orderNo = String(item.orderNumber || fields.orderId || fields.reference || "").trim() || "-";
-    const embedded = await prepareFieldAirbillAssets(pdfDoc, {
-      tracking: fields.tracking,
-      orderNo,
-      qrPayload: fields.tracking
-        ? `https://crazzycars.pk/track-order?q=${encodeURIComponent(fields.tracking)}`
-        : orderNo,
-    });
+    const qrLabel = usesQrLabel(fields);
+    const embedded = qrLabel
+      ? await embedImages(pdfDoc, { logoBytes: await loadCrazzyCarsLogoBytes() })
+      : await prepareFieldAirbillAssets(pdfDoc, {
+          tracking: fields.tracking,
+          orderNo,
+          qrPayload: fields.tracking
+            ? `https://crazzycars.pk/track-order?q=${encodeURIComponent(fields.tracking)}`
+            : orderNo,
+        });
     if (!trackingNumber) trackingNumber = fields.tracking || "";
 
     if (!page || slot >= LABELS_PER_PAGE) {
@@ -1110,7 +1286,7 @@ export async function buildStoreAirbillsPdf(items = []) {
     }
 
     const regionY = A4_H - PAGE_MARGIN - (slot + 1) * LABEL_H - slot * LABEL_GAP;
-    drawAirbillIntoPage(
+    (qrLabel ? drawQrAirbillIntoPage : drawAirbillIntoPage)(
       page,
       { font, bold },
       embedded,
@@ -1177,6 +1353,7 @@ export async function buildRunCourierAirbillsPdf(items = []) {
       runCourierApi: item.runCourierApi || "",
     });
     const orderNo = resolveOrderNo(fields, item.orderNumber);
+    const qrLabel = usesQrLabel(fields);
     const embedded = await prepareAirbillAssets(pdfDoc, prepared.html, orderNo);
     if (!trackingNumber) trackingNumber = fields.tracking || "";
 
@@ -1186,7 +1363,7 @@ export async function buildRunCourierAirbillsPdf(items = []) {
     }
 
     const regionY = A4_H - PAGE_MARGIN - (slot + 1) * LABEL_H - slot * LABEL_GAP;
-    drawAirbillIntoPage(
+    (qrLabel ? drawQrAirbillIntoPage : drawAirbillIntoPage)(
       page,
       { font, bold },
       embedded,
