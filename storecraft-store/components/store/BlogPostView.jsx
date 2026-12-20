@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ComparisonTable, QuickAnswerBox, RelatedPageLinks } from "@/components/seo/ContentBlocks";
 import Link from "next/link";
 import { cardImageUrl } from "@/lib/cloudinaryImage";
+import { effectiveUnitPrice } from "@/lib/storePricing";
 
 function rowId(p) {
   if (!p || typeof p !== "object") return "";
@@ -209,14 +210,7 @@ export default function BlogPostView({ initialPost, initialRecent = [] }) {
                     (Array.isArray(p.media?.images) &&
                       (p.media.images.find((i) => i?.isMain)?.url || p.media.images[0]?.url)) ||
                     "";
-                  const sale = Number(p.pricing?.salePrice);
-                  const regular = Number(p.pricing?.regularPrice);
-                  const price =
-                    Number.isFinite(sale) && sale > 0 && (!Number.isFinite(regular) || sale < regular)
-                      ? sale
-                      : Number.isFinite(regular) && regular > 0
-                        ? regular
-                        : null;
+                  const price = effectiveUnitPrice(p) || null;
                   const key = rowId(p) || p.slug || p.name;
                   return (
                     <Link

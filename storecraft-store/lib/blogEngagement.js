@@ -1,3 +1,4 @@
+import "@/lib/models/Category.model";
 /**
  * Blog scheduled-publish + real page-view helpers (storefront).
  * Fake / auto-inflated view counts are not used.
@@ -45,6 +46,10 @@ export async function recordBlogPostPageView(BlogPost, slugStr) {
     .select(
       "title slug excerpt content featuredImage publishedAt contentUpdatedAt createdAt updatedAt categories tags readTime views author relatedProducts seo faq status"
     )
-    .populate("relatedProducts", "name slug media pricing inventory")
+    .populate({
+      path: "relatedProducts",
+      select: "name slug media pricing inventory categories",
+      populate: { path: "categories", select: "name slug" },
+    })
     .lean();
 }

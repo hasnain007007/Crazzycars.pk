@@ -250,7 +250,8 @@ export function serializeStoreProductSummary(p, opts = {}) {
     },
     price,
     regularPrice,
-    salePrice,
+    // Only a running sale: cards print this, and body kits are charged the full price.
+    salePrice: isOnSale ? salePrice : 0,
     compareAt: regularPrice || price,
     isOnSale,
     featured: !!p.featured,

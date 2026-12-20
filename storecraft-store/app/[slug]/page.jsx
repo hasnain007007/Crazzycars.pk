@@ -291,6 +291,7 @@ async function loadRelatedProducts(product) {
           .select(
             `name slug media pricing inventory featured newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo createdAt tags primaryCarSlug ${PRODUCT_CHOICE_SELECT}`
           )
+          .populate("categories", "name slug")
           .sort({ featured: -1, createdAt: -1 })
           .limit(12)
           .lean();
@@ -326,6 +327,7 @@ async function loadRelatedProducts(product) {
       .select(
         `name slug media pricing inventory featured newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo createdAt tags ${PRODUCT_CHOICE_SELECT}`
       )
+      .populate("categories", "name slug")
       .sort({ featured: -1, createdAt: -1 })
       .limit(12)
       .lean();
@@ -381,6 +383,7 @@ const loadContent = cache(async (slug) => {
       match: { status: "active", securityHold: { $ne: true } },
       select:
         "name slug status media pricing inventory featured newArrival categories articleNo simpleVariations variationCombinations tags shortDescription",
+      populate: { path: "categories", select: "name slug" },
     })
     .lean();
 
@@ -410,6 +413,7 @@ const loadContent = cache(async (slug) => {
           match: { status: "active", securityHold: { $ne: true } },
           select:
             "name slug status media pricing inventory featured newArrival categories articleNo simpleVariations variationCombinations tags shortDescription",
+          populate: { path: "categories", select: "name slug" },
         })
         .lean();
     }
