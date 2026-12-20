@@ -26,7 +26,7 @@ const AI_LABELS = {
  * as "Direct", which is not true. Say so instead of guessing.
  */
 const SOURCE_LOST_FROM = new Date("2026-12-08T18:57:00Z");
-const SOURCE_LOST_TO = new Date("2026-12-20T13:30:00Z");
+const SOURCE_LOST_TO = new Date("2026-12-20T22:00:00Z");
 export const SOURCE_NOT_RECORDED = "Not recorded";
 
 function sourceWasLost(order) {
