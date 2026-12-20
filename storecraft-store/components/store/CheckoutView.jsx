@@ -1243,7 +1243,11 @@ export function CheckoutView() {
         value={couponCode}
         onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
       />
-      {couponHint ? <p className="text-[11px] text-zinc-500">{couponHint}</p> : null}
+      {couponHint ? (
+        <p className="text-xs font-medium" style={{ color: discountPreview > 0 ? "#047857" : "#dc2626" }} role="status">
+          {couponHint}
+        </p>
+      ) : null}
       {items.length > 0 && paymentMethod === "cod" && freeThreshold > 0 ? (
         <FreeDeliveryProgress cartTotal={cartTotalAfterDiscount} threshold={freeThreshold} />
       ) : null}

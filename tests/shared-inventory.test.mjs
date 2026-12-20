@@ -41,4 +41,14 @@ describe("shared inventory", () => {
     };
     assert.equal(sharedStockQuantity(alias), 7);
   });
+
+  it("a main count of 0 is sold out, even when the old imported stock number is higher", () => {
+    assert.equal(sharedStockQuantity({ inventory: { quantity: 0 }, stock: 9 }), 0);
+    assert.equal(sharedStockQuantity({ inventory: { quantity: 3 }, stock: 9 }), 3);
+  });
+
+  it("falls back to the old stock number only when there is no main count", () => {
+    assert.equal(sharedStockQuantity({ inventory: {}, stock: 9 }), 9);
+    assert.equal(sharedStockQuantity({ stock: 4 }), 4);
+  });
 });
