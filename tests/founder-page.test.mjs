@@ -55,7 +55,7 @@ test("footer phone is the WhatsApp/order line 03284010007 (owner request)", () =
   assert.match(src, /const footerPhone = BUSINESS_FACTS\.whatsapp\.local/);
   assert.doesNotMatch(src, /footerPhone = (STORE_NAP\.shopPhoneDisplay|BUSINESS_FACTS\.telephone)/);
   // Google Business Profile shop line stays in structured data (NAP match).
-  assert.equal(STORE_NAP.shopPhoneLocal, "03307767799");
+  assert.equal(STORE_NAP.shopPhoneLocal, "03284010007");
 });
 
 test("founder is reachable from homepage, main menu and footer (even with admin-set links)", () => {

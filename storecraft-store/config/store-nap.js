@@ -1,8 +1,8 @@
 /**
  * Google Business Profile NAP — source of truth (owner decision 2026-11-11).
  * Organization JSON-LD, contact page, and footer CALL number use these values.
- * WhatsApp ordering stays on STORE_CONTACT.whatsapp (+92 328 4010007) until the
- * owner standardises — see T-NAP-2 owner question.
+ * The one official company number is 0328 4010007 for calls and WhatsApp
+ * (owner, 21 Dec 2026). The 0330 number used here before was never the shop's.
  */
 
 export const STORE_NAP = {
@@ -16,9 +16,9 @@ export const STORE_NAP = {
   longitude: 74.1939213,
   plusCode: "3GPW+5H Gujranwala",
   /** Shop / Google Business Profile line (CALL). */
-  shopPhoneE164: "+923307767799",
-  shopPhoneDisplay: "+92 330 7767799",
-  shopPhoneLocal: "03307767799",
+  shopPhoneE164: "+923284010007",
+  shopPhoneDisplay: "+92 328 4010007",
+  shopPhoneLocal: "03284010007",
   /**
    * Walk-in shop hours — confirmed by the owner 11 Dec 2026:
    * Monday to Saturday 11:00–21:00, Sunday closed. (WhatsApp orders are
