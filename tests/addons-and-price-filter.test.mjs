@@ -67,3 +67,25 @@ describe("category coupons", async () => {
     assert.equal(computeCouponDiscount(coupon, 5000, productCategoryIds({ categories: [{ _id: "c9" }] })).valid, false);
   });
 });
+
+describe("app policy pages", async () => {
+  const { policyPageForApp } = await import("../storecraft-store/lib/mobile/policyPages.js");
+  const { getReturnsPage, getShippingPolicySections, SHIPPING_POLICY_INTRO } = await import("../storecraft-store/lib/storePolicyCopy.js");
+  const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/\s+/g, " ");
+  it("returns page has the website's exact text", () => {
+    const page = policyPageForApp("returns-policy");
+    const site = getReturnsPage();
+    assert.equal(page.title, "Returns & Refunds Policy");
+    assert.ok(text(page.content).includes(site.intro.replace(/\s+/g, " ")));
+    for (const s of site.sections) assert.ok(page.content.includes(`<h2>${s.heading.replace(/&/g, "&amp;")}</h2>`), s.heading);
+  });
+  it("delivery page has the website's exact text", () => {
+    const page = policyPageForApp("shipping-policy");
+    assert.ok(text(page.content).includes(SHIPPING_POLICY_INTRO.replace(/\s+/g, " ")));
+    assert.equal((page.content.match(/<h2>/g) || []).length, getShippingPolicySections().filter((s) => s.heading).length);
+  });
+  it("other pages still come from the saved pages", () => {
+    assert.equal(policyPageForApp("privacy-policy"), null);
+    assert.equal(policyPageForApp(""), null);
+  });
+});
