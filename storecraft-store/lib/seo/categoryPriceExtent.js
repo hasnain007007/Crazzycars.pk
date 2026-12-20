@@ -1,19 +1,14 @@
 /**
- * Live min/max sale||regular for an active category tree (excludes securityHold).
+ * Live min/max charged price for an active category tree (excludes securityHold).
  */
 import Category from "@/lib/models/Category.model";
 import Product from "@/lib/models/Product.model";
+import { effectiveUnitPrice } from "@/lib/storePricing";
 import { WEBSITE_PRODUCT_FILTER } from "@/lib/productVisibility";
 import { getActiveDescendantCategoryIds } from "@/lib/storeCategoryData";
 
 export function priceOf(p) {
-  const sale = Number(p?.pricing?.salePrice);
-  const regular = Number(p?.pricing?.regularPrice);
-  if (Number.isFinite(sale) && sale > 0 && (!Number.isFinite(regular) || sale < regular)) {
-    return sale;
-  }
-  if (Number.isFinite(regular) && regular > 0) return regular;
-  return null;
+  return effectiveUnitPrice(p) || null;
 }
 
 /**
@@ -36,7 +31,8 @@ export async function getCategoryPriceExtent(slug) {
     ...WEBSITE_PRODUCT_FILTER,
     $or: [{ categories: { $in: allCategoryIds } }, { category: { $in: allCategoryIds } }],
   })
-    .select("pricing.regularPrice pricing.salePrice")
+    .select("name slug pricing categories")
+    .populate("categories", "name slug")
     .lean();
 
   const prices = (products || []).map(priceOf).filter((n) => n != null);
@@ -46,7 +42,10 @@ export async function getCategoryPriceExtent(slug) {
 
 /** Same min/max for any product filter (car pages). */
 export async function getProductPriceExtent(filter) {
-  const products = await Product.find(filter).select("pricing.regularPrice pricing.salePrice").lean();
+  const products = await Product.find(filter)
+    .select("name slug pricing categories")
+    .populate("categories", "name slug")
+    .lean();
   const prices = (products || []).map(priceOf).filter((n) => n != null);
   if (!prices.length) return { min: null, max: null, n: 0 };
   return { min: Math.min(...prices), max: Math.max(...prices), n: prices.length };

@@ -11,12 +11,15 @@ registerHooks({
     try {
       return next(path, context);
     } catch (err) {
-      if (/\.\w+$/.test(path)) throw err;
+      if (/\.(m?js|json)$/.test(path)) throw err;
       return next(`${path}.js`, context);
     }
   },
 });
-const { serializeStoreProductSummary } = await import("../lib/storeSerialize.js");
+const { serializeStoreProductDetail, serializeStoreProductSummary } = await import("../lib/storeSerialize.js");
+const { productToMerchantItem } = await import("../lib/merchantFeed.js");
+const { productToAiCatalogItem } = await import("../lib/aiCatalog.js");
+const { priceOf } = await import("../lib/seo/categoryPriceExtent.js");
 
 const sideSteps = {
   _id: "1",
@@ -40,5 +43,25 @@ describe("card price equals the charged price", () => {
       { leanCard: true }
     );
     assert.deepEqual([card.price, card.salePrice, card.isOnSale], [16999, 16999, true]);
+  });
+
+  it("gives Google, AI lists and page texts the same price", () => {
+    const extra = {
+      status: "active",
+      inventory: { quantity: 5 },
+      media: { images: [{ url: "/media/products/side-steps.webp", isMain: true }] },
+    };
+    for (const [slug, charged, sale] of [
+      ["body-kits-extensions", 18999, 0],
+      ["exterior", 16999, 16999],
+    ]) {
+      const p = { ...sideSteps, ...extra, categories: [{ name: slug, slug }] };
+      const google = productToMerchantItem(p, { siteUrl: "https://crazzycars.pk" });
+      assert.equal(google.price, "18999.00 PKR");
+      assert.equal(google.sale_price, sale ? `${sale}.00 PKR` : "");
+      assert.equal(productToAiCatalogItem(p, { siteUrl: "https://crazzycars.pk" }).price, charged);
+      assert.equal(priceOf(p), charged);
+      assert.equal(serializeStoreProductDetail(p).salePrice, sale);
+    }
   });
 });

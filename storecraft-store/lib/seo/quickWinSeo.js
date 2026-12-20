@@ -5,6 +5,7 @@
  * Title ≤ 60 and description ≤ 155 characters; a shorter fallback is used if needed.
  */
 import { unstable_cache } from "next/cache";
+import { effectiveUnitPrice } from "@/lib/storePricing";
 
 const pkr = (n) => `Rs ${Math.round(Number(n) || 0).toLocaleString("en-PK")}`;
 
@@ -91,13 +92,6 @@ export function pickFitting(options, max) {
   return (options || []).find((t) => t.length <= max) || null;
 }
 
-function effectivePrice(p) {
-  const pr = p?.pricing || {};
-  const sale = Number(pr.salePrice) || 0;
-  const reg = Number(pr.regularPrice) || 0;
-  return sale > 0 && (!reg || sale < reg) ? sale : reg;
-}
-
 async function lowestLivePrice(source) {
   const [{ dbConnect }, { default: Product }, { default: Category }, { WEBSITE_PRODUCT_FILTER }] = await Promise.all([
     import("@/lib/db"),
@@ -119,11 +113,14 @@ async function lowestLivePrice(source) {
     const ids = [...rootIds, ...kids.map((c) => c._id)];
     q.$or = [{ categories: { $in: ids } }, { category: { $in: ids } }];
   }
-  const rows = await Product.find(q).select("name pricing").lean();
+  const rows = await Product.find(q)
+    .select("name slug pricing categories")
+    .populate("categories", "name slug")
+    .lean();
   const nameRx = source.nameMustMatch ? new RegExp(source.nameMustMatch, "i") : null;
   const prices = rows
     .filter((r) => !nameRx || nameRx.test(String(r.name || "")))
-    .map(effectivePrice)
+    .map(effectiveUnitPrice)
     .filter((n) => n > 0);
   return prices.length ? Math.min(...prices) : null;
 }
@@ -136,7 +133,7 @@ const cachedLowest = unstable_cache(async (path) => {
   } catch {
     return null;
   }
-}, ["quick-win-lowest-price-v2"], { revalidate: 3600 });
+}, ["quick-win-lowest-price-v3"], { revalidate: 3600 });
 
 /** { title, description } for a quick-win page, or null (unknown page / no live price). */
 export async function quickWinMeta(path) {

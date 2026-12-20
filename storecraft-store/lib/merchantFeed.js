@@ -6,6 +6,7 @@ import { getSiteUrl } from "@/lib/siteUrl";
 import { productBrandName } from "@/lib/seo/jsonld";
 import { toPlainText } from "@/lib/sanitizeHtml";
 import { productAllowsCod } from "@/lib/codEligibility";
+import { effectiveUnitPrice } from "@/lib/storePricing";
 import { productIsBulkyForShipping, productIsShopPaidFreight } from "@/lib/bulkyShipping";
 import { getShippingRate } from "@/lib/shippingFee";
 import { publicShippingRatePkr } from "@/config/business-facts";
@@ -58,29 +59,10 @@ function feedCondition(condition) {
 }
 
 function feedPrice(product) {
-  const sale = Number(product?.pricing?.salePrice);
+  // Same price as checkout: running sales only, body kits at full price.
   const regular = Number(product?.pricing?.regularPrice) || 0;
-  const scheduleOn = Boolean(product?.pricing?.saleSchedule?.enabled);
-  let amount = regular;
-  let onSale = false;
-  if (Number.isFinite(sale) && sale > 0 && sale < regular) {
-    if (!scheduleOn) {
-      amount = sale;
-      onSale = true;
-    } else {
-      const now = Date.now();
-      const start = product.pricing.saleSchedule.startDate
-        ? new Date(product.pricing.saleSchedule.startDate).getTime()
-        : 0;
-      const end = product.pricing.saleSchedule.endDate
-        ? new Date(product.pricing.saleSchedule.endDate).getTime()
-        : Infinity;
-      if (now >= start && now <= end) {
-        amount = sale;
-        onSale = true;
-      }
-    }
-  }
+  const amount = effectiveUnitPrice(product);
+  const onSale = amount > 0 && amount < regular;
   if (!(amount > 0)) return { price: "", salePrice: "", regularPrice: "" };
   const regularFmt = regular > 0 ? `${regular.toFixed(2)} PKR` : "";
   return {

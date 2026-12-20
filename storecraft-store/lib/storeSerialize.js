@@ -382,7 +382,7 @@ export function serializeStoreProductDetail(p) {
     ),
     price,
     regularPrice,
-    salePrice,
+    salePrice: isOnSale ? salePrice : 0,
     compareAt: regularPrice || price,
     saleSchedule: schedule,
     isOnSale,
