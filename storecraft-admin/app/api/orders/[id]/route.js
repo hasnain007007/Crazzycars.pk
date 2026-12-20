@@ -13,7 +13,7 @@ import Invoice from "@/lib/models/Invoice.model";
 import Product from "@/lib/models/Product.model";
 import { orderGrandTotal, orderPricing } from "@/lib/orderFormat";
 import { roundRupees } from "@/lib/currency";
-import { partialRemainingCod } from "@/lib/codRemaining";
+import { partialRemainingCod, refreshUnpaidBookingAdvance } from "@/lib/codRemaining";
 import { ORDER_STATUS_TIMELINE_TITLES } from "@/lib/orderStatusTimeline";
 import { isCustomerWaCancelled } from "@/lib/orderUi";
 import { postexPublicTrackingUrl, storefrontTrackingUrl } from "@/lib/postex";
@@ -563,6 +563,11 @@ export async function PUT(request, context) {
       }
     }
 
+    const pricingTouched =
+      Array.isArray(body.items) ||
+      body.shippingCost !== undefined ||
+      body.deliveryEnabled !== undefined ||
+      body.discount !== undefined;
     if (Array.isArray(body.items)) {
       if (body.items.length < 1) {
         return NextResponse.json(
@@ -747,6 +752,12 @@ export async function PUT(request, context) {
         order.markModified("payment");
         updates.push(`remaining COD → ${freshRemaining}`);
       }
+    }
+
+    // Same change on an order whose advance is still unpaid: advance tier and COD balance follow the new total.
+    if (pricingTouched && refreshUnpaidBookingAdvance(order)) {
+      order.markModified("payment");
+      updates.push(`advance → ${order.payment.advanceRequired}, remaining COD → ${order.payment.remainingCod}`);
     }
 
     if (body.shippingAddress && typeof body.shippingAddress === "object") {

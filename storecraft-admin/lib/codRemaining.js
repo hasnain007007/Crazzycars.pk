@@ -1,3 +1,5 @@
+import { codBookingAmountForTotal } from "../config/checkout-money.js";
+
 /**
  * Cash the courier still has to collect on a partly paid (advance) COD order.
  * Always worked out from the current total, never from the saved remainingCod,
@@ -89,4 +91,26 @@ export function postexCollectedAmount(order, live) {
   const fromLive = live?.invoicePayment;
   if (fromLive != null && Number.isFinite(Number(fromLive))) return Math.round(Number(fromLive));
   return null;
+}
+
+/**
+ * Admin changed items, discount or delivery on a COD order whose booking advance is still unpaid:
+ * the advance follows the same Rs 300 / 600 / 1,000 tiers as checkout for the new total, and the
+ * saved cash-on-delivery balance is total minus that advance. Orders with a product % advance,
+ * or where any payment was already recorded, are left alone. Returns true when it changed anything.
+ */
+export function refreshUnpaidBookingAdvance(order) {
+  const pay = order?.payment;
+  if (!pay || typeof pay !== "object") return false;
+  if (String(order?.paymentStatus || "").toLowerCase() !== "unpaid") return false;
+  if (String(pay.advanceMode || "").toLowerCase() !== "booking") return false;
+  if (Number(pay.advanceMaxPercent) > 0 || advancePaid(order) > 0) return false;
+  if (!(Number(pay.advanceRequired) > 0)) return false;
+  const total = Math.max(0, Math.round(Number(order?.pricing?.total ?? order?.total) || 0));
+  const advance = codBookingAmountForTotal(total);
+  const remaining = Math.max(0, total - advance);
+  if (Number(pay.advanceRequired) === advance && Number(pay.remainingCod) === remaining) return false;
+  pay.advanceRequired = advance;
+  pay.remainingCod = remaining;
+  return true;
 }

@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { partialRemainingCod } from "../storecraft-admin/lib/codRemaining.js";
+import { partialRemainingCod, refreshUnpaidBookingAdvance } from "../storecraft-admin/lib/codRemaining.js";
 import { resolvePostexCodAmount, parsePostexOrderDetail } from "../storecraft-admin/lib/postex.js";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -109,4 +109,24 @@ test("courier sync loads history before adding to it (no wiped timelines)", () =
     const sel = src.match(/\.select\(\s*(?:\/\/[^\n]*\n\s*)?"([^"]+)"/)[1];
     for (const k of ["statusHistory", "timeline", "payment", "pricing"]) assert.ok(sel.split(" ").includes(k), `${f} ${k}`);
   }
+});
+
+test("unpaid COD order edited above Rs 10,000: advance moves to the Rs 1,000 tier", () => {
+  const order = {
+    paymentStatus: "unpaid",
+    pricing: { total: 16248 },
+    payment: { advanceMode: "booking", advanceRequired: 600, remainingCod: 7649, paidAmount: 0, advanceMaxPercent: 0 },
+  };
+  assert.equal(refreshUnpaidBookingAdvance(order), true);
+  assert.equal(order.payment.advanceRequired, 1000);
+  assert.equal(order.payment.remainingCod, 15248);
+  assert.equal(refreshUnpaidBookingAdvance(order), false);
+});
+
+test("advance is left alone once paid, or for product % advances", () => {
+  const partial = { paymentStatus: "partial", pricing: { total: 16248 }, payment: { advanceMode: "booking", advanceRequired: 600, paidAmount: 600 } };
+  assert.equal(refreshUnpaidBookingAdvance(partial), false);
+  const product = { paymentStatus: "unpaid", pricing: { total: 16248 }, payment: { advanceMode: "product", advanceRequired: 5000, advanceMaxPercent: 30 } };
+  assert.equal(refreshUnpaidBookingAdvance(product), false);
+  assert.equal(product.payment.advanceRequired, 5000);
 });
