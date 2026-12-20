@@ -34,6 +34,7 @@ export async function GET(request, context) {
         match: { ...STOREFRONT_PRODUCT_FILTER },
         select:
           "name slug status media pricing inventory featured newArrival categories articleNo simpleVariations variationCombinations tags shortDescription",
+        populate: { path: "categories", select: "name slug" },
       })
       .lean();
 

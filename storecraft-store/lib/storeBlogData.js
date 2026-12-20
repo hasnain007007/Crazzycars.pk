@@ -1,3 +1,4 @@
+import "@/lib/models/Category.model";
 import BlogPost from "@/lib/models/BlogPost.model";
 import "@/lib/models/Product.model";
 import { sanitizeBlogHtml } from "@/lib/sanitizeHtml";
@@ -87,7 +88,11 @@ export async function loadBlogPostPageData(slugStr) {
       .select(
         "title slug excerpt content featuredImage publishedAt createdAt categories tags readTime views author relatedProducts seo status"
       )
-      .populate("relatedProducts", "name slug media pricing inventory")
+      .populate({
+        path: "relatedProducts",
+        select: "name slug media pricing inventory categories",
+        populate: { path: "categories", select: "name slug" },
+      })
       .lean(),
     BlogPost.find({ status: "published" })
       .select("title slug featuredImage publishedAt readTime")

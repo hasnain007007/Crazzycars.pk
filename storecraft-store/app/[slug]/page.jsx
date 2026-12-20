@@ -291,6 +291,7 @@ async function loadRelatedProducts(product) {
           .select(
             `name slug media pricing inventory featured newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo createdAt tags primaryCarSlug ${PRODUCT_CHOICE_SELECT}`
           )
+          .populate("categories", "name slug")
           .sort({ featured: -1, createdAt: -1 })
           .limit(12)
           .lean();
@@ -326,6 +327,7 @@ async function loadRelatedProducts(product) {
       .select(
         `name slug media pricing inventory featured newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo createdAt tags ${PRODUCT_CHOICE_SELECT}`
       )
+      .populate("categories", "name slug")
       .sort({ featured: -1, createdAt: -1 })
       .limit(12)
       .lean();
@@ -381,6 +383,7 @@ const loadContent = cache(async (slug) => {
       match: { status: "active", securityHold: { $ne: true } },
       select:
         "name slug status media pricing inventory featured newArrival categories articleNo simpleVariations variationCombinations tags shortDescription",
+      populate: { path: "categories", select: "name slug" },
     })
     .lean();
 
@@ -410,6 +413,7 @@ const loadContent = cache(async (slug) => {
           match: { status: "active", securityHold: { $ne: true } },
           select:
             "name slug status media pricing inventory featured newArrival categories articleNo simpleVariations variationCombinations tags shortDescription",
+          populate: { path: "categories", select: "name slug" },
         })
         .lean();
     }
@@ -567,12 +571,8 @@ export const generateMetadata = withSafeMetadata(withQuickWinMetadata(async func
       tierRobots?.index === false;
     // Self-canonical always for live PDPs (never point per-car → main).
     // Tier robots: Batman T1 index/follow; T2 noindex,follow; weak T1 noindex.
-    const offerPrice = Number(
-      p.pricing?.salePrice > 0 &&
-        (!p.pricing?.regularPrice || p.pricing.salePrice < p.pricing.regularPrice)
-        ? p.pricing.salePrice
-        : p.pricing?.regularPrice || p.salePrice || p.regularPrice || p.price || 0
-    );
+    // `price` is what the customer is charged (sales, body kits at full price).
+    const offerPrice = Number(p.price || p.regularPrice || 0);
     const stockQty = Number(p.inventory?.quantity ?? p.stock ?? 0);
     const trackInv = p.inventory?.trackInventory !== false;
     const inStock =
@@ -872,17 +872,7 @@ export default async function ProductPage({ params, searchParams }) {
         <meta property="og:locale" content="en_PK" />
         <meta property="product:brand" content={BRAND_NAME} />
         {(() => {
-          const amount = Number(
-            content.data?.pricing?.salePrice > 0 &&
-              (!content.data?.pricing?.regularPrice ||
-                content.data.pricing.salePrice < content.data.pricing.regularPrice)
-              ? content.data.pricing.salePrice
-              : content.data?.pricing?.regularPrice ||
-                  content.data?.salePrice ||
-                  content.data?.regularPrice ||
-                  content.data?.price ||
-                  0
-          );
+          const amount = Number(content.data?.price || content.data?.regularPrice || 0);
           if (!Number.isFinite(amount) || amount <= 0) return null;
           return (
             <>
@@ -964,12 +954,7 @@ export default async function ProductPage({ params, searchParams }) {
         </div>
         <ProductExtras
           product={content.data}
-          price={(() => {
-            const pr = content.data?.pricing || {};
-            const sale = Number(pr.salePrice) || 0;
-            const reg = Number(pr.regularPrice) || Number(content.data?.price) || 0;
-            return sale > 0 && (!reg || sale < reg) ? sale : reg;
-          })()}
+          price={Number(content.data?.price) || 0}
           storePayment={(await getPublicStoreSettings().catch(() => null))?.storePayment || null}
         />
         <FaqSection

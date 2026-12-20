@@ -18,6 +18,7 @@ import Vehicle from "@/lib/models/Vehicle.model";
 import { FIT_SCOPES, fitScopeFilter, fitmentLabels } from "@/lib/mobile/fitsVehicle";
 import { serializeStoreProductSummary } from "@/lib/storeSerialize";
 import { STOREFRONT_PRODUCT_FILTER } from "@/lib/productVisibility";
+import { findSortedPage } from "@/lib/priceSort";
 import { ACTIVE_STATUS, getActiveDescendantCategoryIds } from "@/lib/storeCategoryData";
 import { ANY_SEGMENT, parseSegment, segmentFilter, segmentOf } from "@/lib/segment";
 
@@ -117,14 +118,15 @@ export async function GET(request) {
     }
 
     const [products, total] = await Promise.all([
-      Product.find(filter)
-        .select(
-          "name slug articleNo media pricing inventory status categories featured newArrival simpleVariations variationCombinations codEnabled isBulky shortDescription isUniversal vehicleCompatibility.fitmentType"
-        )
-        .sort(sortSpec)
-        .skip(skip)
-        .limit(limit)
-        .lean(),
+      findSortedPage(Product, filter, {
+        sortSpec,
+        skip,
+        limit,
+        select:
+          "name slug articleNo media pricing inventory status categories featured newArrival simpleVariations variationCombinations codEnabled isBulky shortDescription isUniversal vehicleCompatibility.fitmentType",
+        // The body kit price rule needs category slugs, or the list and product page disagree.
+        populate: "categories",
+      }),
       Product.countDocuments(filter),
     ]);
 

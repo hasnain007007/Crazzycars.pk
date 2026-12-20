@@ -1,9 +1,11 @@
 import { headers } from "next/headers";
 import { dbConnect } from "@/lib/db";
+import "@/lib/models/Category.model";
 import Product from "@/lib/models/Product.model";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { WEBSITE_PRODUCT_FILTER } from "@/lib/productVisibility";
 import { productAllowsCod } from "@/lib/codEligibility";
+import { effectiveUnitPrice } from "@/lib/storePricing";
 import { productHasRealImage } from "@/lib/productImages";
 
 export const dynamic = "force-dynamic";
@@ -40,21 +42,15 @@ export async function GET() {
     await dbConnect();
     const products = await Product.find(WEBSITE_PRODUCT_FILTER)
       .select(
-        "name slug pricing.regularPrice pricing.salePrice codEnabled codEligible media images image"
+        "name slug pricing.regularPrice pricing.salePrice pricing.saleSchedule codEnabled codEligible categories media images image"
       )
+      .populate("categories", "name slug")
       .sort({ name: 1 })
       .lean();
     productLines = (products || [])
       .filter((p) => p?.slug && productHasRealImage(p))
       .map((p) => {
-        const sale = Number(p.pricing?.salePrice);
-        const regular = Number(p.pricing?.regularPrice);
-        const price =
-          Number.isFinite(sale) && sale > 0 && (!Number.isFinite(regular) || sale < regular)
-            ? sale
-            : Number.isFinite(regular)
-              ? regular
-              : null;
+        const price = effectiveUnitPrice(p) || null;
         const priceBit =
           price != null ? ` — PKR ${Math.round(price).toLocaleString("en-PK")}` : "";
         const cod = productAllowsCod(p) ? "COD eligible" : "prepaid";

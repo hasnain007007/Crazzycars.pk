@@ -60,6 +60,8 @@ export function listingMongoSortSpec(sortValue) {
 export function sortProductsClient(products, sortValue) {
   const rows = [...(products || [])];
   const priceOf = (p) => {
+    // Card data already carries the price shown to the shopper (sale dates, body kits).
+    if (Number(p.price) > 0) return Number(p.price);
     const regular = Number(p.pricing?.regularPrice ?? p.regularPrice ?? p.price ?? 0);
     const sale = Number(p.pricing?.salePrice ?? p.salePrice ?? 0);
     return sale > 0 && sale < regular ? sale : regular;

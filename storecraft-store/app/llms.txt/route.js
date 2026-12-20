@@ -7,6 +7,7 @@ import Vehicle from "@/lib/models/Vehicle.model";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { WEBSITE_PRODUCT_FILTER } from "@/lib/productVisibility";
 import { productAllowsCod } from "@/lib/codEligibility";
+import { effectiveUnitPrice } from "@/lib/storePricing";
 import { llmsStoreFactsLines } from "@/lib/llmsStoreFacts";
 import { FOUNDER, FOUNDER_PATH } from "@/config/founder";
 import { loadProductsForVehicle } from "@/lib/vehiclePageData";
@@ -41,8 +42,9 @@ export async function GET() {
         .lean(),
       Product.find(WEBSITE_PRODUCT_FILTER)
         .select(
-          "name slug pricing.regularPrice pricing.salePrice featured isDeal inventory variationCombinations codEnabled codEligible categories"
+          "name slug pricing.regularPrice pricing.salePrice pricing.saleSchedule featured isDeal inventory variationCombinations codEnabled codEligible categories"
         )
+        .populate("categories", "name slug")
         .sort({ featured: -1, isDeal: -1, updatedAt: -1 })
         .limit(24)
         .lean(),
@@ -94,14 +96,7 @@ export async function GET() {
       .filter((p) => p.slug)
       .slice(0, 20)
       .map((p) => {
-        const sale = Number(p.pricing?.salePrice);
-        const regular = Number(p.pricing?.regularPrice);
-        const price =
-          Number.isFinite(sale) && sale > 0 && (!Number.isFinite(regular) || sale < regular)
-            ? sale
-            : Number.isFinite(regular)
-              ? regular
-              : null;
+        const price = effectiveUnitPrice(p) || null;
         const priceBit = price != null ? ` — PKR ${Math.round(price).toLocaleString("en-PK")}` : "";
         const cod = productAllowsCod(p) ? "COD eligible" : "prepaid";
         return `- [${p.name}](${site}/${p.slug})${priceBit} · ${cod}`;

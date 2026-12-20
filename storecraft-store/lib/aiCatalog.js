@@ -4,6 +4,7 @@
  * and share attribution-tagged buy URLs so orders show up in AI analytics.
  */
 import { productAllowsCod, isBodyKitProduct } from "@/lib/codEligibility";
+import { isSaleCurrentlyActive } from "@/lib/storePricing";
 import { productBrandName } from "@/lib/seo/jsonld";
 import { productIsBulkyForShipping, productIsShopPaidFreight } from "@/lib/bulkyShipping";
 import { getShippingRate } from "@/lib/shippingFee";
@@ -58,7 +59,7 @@ function resolvePrice(p) {
     const n = Number(c?.price);
     if (Number.isFinite(n) && n > 0 && (minCombo == null || n < minCombo)) minCombo = n;
   }
-  if (Number.isFinite(sale) && sale > 0 && Number.isFinite(regular) && sale < regular) {
+  if (isSaleCurrentlyActive(p?.pricing, new Date(), p) && regular > sale) {
     return { price: Math.round(sale), compareAt: Math.round(regular), onSale: true };
   }
   if (Number.isFinite(regular) && regular > 0) {

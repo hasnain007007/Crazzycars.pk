@@ -1,3 +1,4 @@
+import "@/lib/models/Category.model";
 import { NextResponse } from "next/server";
 import { dbConnect } from "@/lib/db";
 import BlogPost from "@/lib/models/BlogPost.model";
@@ -26,7 +27,11 @@ export async function GET(_request, context) {
       .select(
         "title slug excerpt content featuredImage publishedAt contentUpdatedAt createdAt categories tags readTime views author relatedProducts seo status"
       )
-      .populate("relatedProducts", "name slug media pricing inventory")
+      .populate({
+        path: "relatedProducts",
+        select: "name slug media pricing inventory categories",
+        populate: { path: "categories", select: "name slug" },
+      })
       .lean();
 
     if (!post) {

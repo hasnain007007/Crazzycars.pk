@@ -5,6 +5,7 @@
 import Product from "@/lib/models/Product.model";
 import "@/lib/models/Category.model";
 import { STOREFRONT_PRODUCT_FILTER } from "@/lib/productVisibility";
+import { findSortedPage } from "@/lib/priceSort";
 import { buildCatalogIndex, searchCatalogIndex } from "@/lib/catalogSearch";
 
 const INDEX_FIELDS =
@@ -64,7 +65,13 @@ export async function searchCatalog(baseFilter, q, { limit, skip = 0, select, po
   };
 
   if (sortSpec) {
-    const rows = await fetch({ _id: { $in: ids } }).sort({ ...sortSpec, _id: 1 }).skip(skip).limit(limit).lean();
+    const rows = await findSortedPage(Product, { _id: { $in: ids } }, {
+      sortSpec: { ...sortSpec, _id: 1 },
+      skip,
+      limit,
+      select,
+      populate,
+    });
     return { rows, ...result };
   }
   const pageIds = ids.slice(skip, skip + limit);

@@ -4,6 +4,7 @@ import Category from "@/lib/models/Category.model";
 import Product from "@/lib/models/Product.model";
 import { buildMakeModelProductOr } from "@/lib/productVehicleQuery";
 import { serializeStoreProductSummary } from "@/lib/storeSerialize";
+import { findSortedPage } from "@/lib/priceSort";
 import { queryProductsWithSearch } from "@/lib/productSearch";
 import { WEBSITE_PRODUCT_FILTER } from "@/lib/productVisibility";
 
@@ -257,15 +258,14 @@ export async function GET(request) {
       searchInfo = { match: result.match, correctedQuery: result.correctedQuery };
     } else {
       [rows, total] = await Promise.all([
-        Product.find(filter)
-          .select(
-            "name slug media pricing inventory featured newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo createdAt tags codEnabled isBulky advancePercentRequired"
-          )
-          .populate("categories", "name slug")
-          .sort(sortSpec)
-          .skip(skip)
-          .limit(limit)
-          .lean(),
+        findSortedPage(Product, filter, {
+          sortSpec,
+          skip,
+          limit,
+          select:
+            "name slug media pricing inventory featured newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews shortDescription articleNo createdAt tags codEnabled isBulky advancePercentRequired",
+          populate: "categories",
+        }),
         Product.countDocuments(filter),
       ]);
     }

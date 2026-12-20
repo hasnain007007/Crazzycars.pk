@@ -8,7 +8,7 @@ function lightSerialize(p) {
   const regularPrice = Number(p.pricing?.regularPrice) || 0;
   const salePrice = Number(p.pricing?.salePrice) || 0;
   const isOnSale =
-    salePrice > 0 && salePrice < regularPrice && isSaleCurrentlyActive(p.pricing);
+    salePrice > 0 && salePrice < regularPrice && isSaleCurrentlyActive(p.pricing, new Date(), p);
   const price = isOnSale ? salePrice : effectiveUnitPrice(p) || regularPrice;
   const img =
     p?.media?.images?.find((i) => i?.isMain)?.url || p?.media?.images?.[0]?.url || "";
@@ -19,12 +19,12 @@ function lightSerialize(p) {
     image: img,
     price,
     regularPrice,
-    salePrice,
+    salePrice: isOnSale ? salePrice : 0,
   };
 }
 
 const SELECT =
-  "name slug media.images pricing.regularPrice pricing.salePrice pricing.saleSchedule";
+  "name slug media.images pricing.regularPrice pricing.salePrice pricing.saleSchedule categories";
 
 /**
  * Fast typeahead endpoint — minimal fields, same matching as the shop page.
@@ -52,6 +52,7 @@ export async function GET(request) {
     const { rows, total, match, correctedQuery } = await searchCatalog(WEBSITE_PRODUCT_FILTER, q, {
       limit,
       select: SELECT,
+      populate: "categories",
     });
 
     return NextResponse.json(
