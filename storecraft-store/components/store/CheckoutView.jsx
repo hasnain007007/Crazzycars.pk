@@ -58,6 +58,7 @@ import {
 } from "@/lib/checkoutDraft";
 import { stageFromCheckoutStep } from "@/lib/cartSyncNormalize";
 import { CarLoader } from "@/components/store/EmptyArt";
+import { thumbImgProps } from "@/lib/thumbImg";
 
 function lineKey(x) {
   const m = x?.customMeasurements && typeof x.customMeasurements === "object" ? x.customMeasurements : {};
@@ -217,10 +218,10 @@ function CheckoutProgressSteps({ activeStep }) {
   ];
   return (
     <div
+      className="justify-center lg:justify-start"
       style={{
         display: "flex",
         alignItems: "center",
-        justifyContent: "center",
         gap: 8,
         flexWrap: "wrap",
         marginTop: 16,
@@ -1214,10 +1215,14 @@ export function CheckoutView() {
   /* Shown twice: folded above the form on phones, beside it on wide screens. */
   const summaryDetails = (
     <>
-      <ul className="max-h-48 space-y-1.5 overflow-y-auto text-xs">
+      <ul className="max-h-64 space-y-2.5 overflow-y-auto text-[13px]">
         {items.map((x) => (
-          <li key={lineKey(x)} className="flex justify-between gap-2 text-zinc-700">
-            <span>
+          <li key={lineKey(x)} className="flex items-center gap-2.5 text-zinc-700">
+            {x.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img {...thumbImgProps(x.image)} alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-md border border-zinc-200 object-cover" />
+            ) : null}
+            <span className="min-w-0 flex-1">
               {x.name} ×{x.quantity}
               {x.variationLabel ? <span className="block text-xs text-zinc-500">{x.variationLabel}</span> : null}
               {x.customMeasurements && Object.keys(x.customMeasurements).length ? (
@@ -1242,7 +1247,7 @@ export function CheckoutView() {
       {items.length > 0 && paymentMethod === "cod" && freeThreshold > 0 ? (
         <FreeDeliveryProgress cartTotal={cartTotalAfterDiscount} threshold={freeThreshold} />
       ) : null}
-      <div className="space-y-1 border-t border-zinc-100 pt-2 text-xs">
+      <div className="space-y-1.5 border-t border-zinc-100 pt-2.5 text-[13px]">
         <div className="flex justify-between">
           <span>Subtotal</span>
           <span className="price">{formatPrice(subtotal, addr.country)}</span>
@@ -1259,37 +1264,9 @@ export function CheckoutView() {
             <span className="price">−{formatPrice(advanceDiscount, addr.country)}</span>
           </div>
         ) : null}
-        {showProductAdvanceBox || showBookingAdvanceBox ? (
-          <>
-            <div className="flex justify-between text-amber-800">
-              <span>
-                {showProductAdvanceBox
-                  ? `Advance due now (${productAdvanceDue.maxPercent}%)`
-                  : "Advance due now (booking)"}
-              </span>
-              <span className="price">
-                {formatPrice(effectiveAdvanceAmount, addr.country)}
-              </span>
-            </div>
-            <div className="flex justify-between text-zinc-600">
-              <span>Balance on delivery</span>
-              <span className="price">
-                {formatPrice(
-                  Math.max(0, total - effectiveAdvanceAmount),
-                  addr.country
-                )}
-              </span>
-            </div>
-          </>
-        ) : null}
-        {advanceDiscount > 0 ? (
-          <p style={{ fontSize: 13, color: "#16A34A", margin: "0 0 8px", fontWeight: 500 }}>
-            {advanceDiscountInfo.percent}% off for advance payment
-          </p>
-        ) : null}
-        <div className="flex justify-between border-b border-zinc-100 pb-1.5">
+        <div className="flex justify-between pb-1">
           <span className="text-zinc-700">Shipping</span>
-          <span className="text-sm font-semibold tabular-nums text-zinc-900">
+          <span className="tabular-nums text-zinc-900">
             {calculatingShipping ? (
               <span className="font-normal text-zinc-400">Calculating…</span>
             ) : shopPaidFreightOnly ? (
@@ -1308,6 +1285,29 @@ export function CheckoutView() {
           <span>Total</span>
           <span className="price">{formatPrice(total, addr.country)}</span>
         </div>
+        {showProductAdvanceBox || showBookingAdvanceBox ? (
+          <>
+            <div className="flex justify-between font-semibold text-amber-800">
+              <span>
+                {showProductAdvanceBox
+                  ? `Pay now (${productAdvanceDue.maxPercent}% advance)`
+                  : "Pay now (booking advance)"}
+              </span>
+              <span className="price">
+                {formatPrice(effectiveAdvanceAmount, addr.country)}
+              </span>
+            </div>
+            <div className="flex justify-between text-zinc-600">
+              <span>Pay on delivery</span>
+              <span className="price">
+                {formatPrice(
+                  Math.max(0, total - effectiveAdvanceAmount),
+                  addr.country
+                )}
+              </span>
+            </div>
+          </>
+        ) : null}
       </div>
     </>
   );
@@ -1315,7 +1315,7 @@ export function CheckoutView() {
   const placeOrderLabel = submitting ? "Placing order…" : "Place Order";
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-5 md:py-8">
+    <div className="checkout-page mx-auto max-w-[1200px] px-4 py-5 md:px-6 md:py-8">
       {submitting || redirecting ? (
         <div className="checkout-placing" role="alertdialog" aria-busy="true" aria-label="Placing your order">
           <div className="checkout-placing__card">
@@ -1435,11 +1435,11 @@ export function CheckoutView() {
                 placeholder={phonePlaceholder}
                 style={checkoutInputStyle(Boolean(fieldErrors.phone))}
               />
-              <p style={{ fontSize: 11, color: "#6b7280", margin: "4px 0 0" }}>
+              <p style={{ fontSize: 12, color: "#6b7280", margin: "4px 0 0" }}>
                 For order confirmation &amp; delivery updates
               </p>
               {fieldErrors.phone ? (
-                <p className="field-error" style={{ fontSize: 11, color: "#dc2626", margin: "4px 0 0" }}>
+                <p className="field-error" style={{ fontSize: 12, color: "#dc2626", margin: "4px 0 0" }}>
                   ⚠ {fieldErrors.phone}
                 </p>
               ) : null}
@@ -1467,7 +1467,7 @@ export function CheckoutView() {
                 style={checkoutInputStyle(Boolean(fieldErrors.name))}
               />
               {fieldErrors.name ? (
-                <p className="field-error" style={{ fontSize: 11, color: "#dc2626", margin: "4px 0 0" }}>
+                <p className="field-error" style={{ fontSize: 12, color: "#dc2626", margin: "4px 0 0" }}>
                   ⚠ {fieldErrors.name}
                 </p>
               ) : null}
@@ -1498,7 +1498,7 @@ export function CheckoutView() {
                 style={checkoutInputStyle(Boolean(fieldErrors.city))}
               />
               {fieldErrors.city ? (
-                <p className="field-error" style={{ fontSize: 11, color: "#dc2626", margin: "4px 0 0" }}>
+                <p className="field-error" style={{ fontSize: 12, color: "#dc2626", margin: "4px 0 0" }}>
                   ⚠ {fieldErrors.city}
                 </p>
               ) : null}
@@ -1527,7 +1527,7 @@ export function CheckoutView() {
                 ))}
               </select>
               {fieldErrors.province ? (
-                <p className="field-error" style={{ fontSize: 11, color: "#dc2626", margin: "4px 0 0" }}>
+                <p className="field-error" style={{ fontSize: 12, color: "#dc2626", margin: "4px 0 0" }}>
                   ⚠ {fieldErrors.province}
                 </p>
               ) : null}
@@ -1550,7 +1550,7 @@ export function CheckoutView() {
               style={checkoutInputStyle(Boolean(fieldErrors.address))}
             />
             {fieldErrors.address ? (
-              <p className="field-error" style={{ fontSize: 11, color: "#dc2626", margin: "4px 0 0" }}>
+              <p className="field-error" style={{ fontSize: 12, color: "#dc2626", margin: "4px 0 0" }}>
                 ⚠ {fieldErrors.address}
               </p>
             ) : null}
@@ -1614,13 +1614,13 @@ export function CheckoutView() {
               style={checkoutInputStyle(Boolean(fieldErrors.email))}
             />
             {fieldErrors.email ? (
-              <p className="field-error" style={{ fontSize: 11, color: "#dc2626", margin: "4px 0 0" }}>
+              <p className="field-error" style={{ fontSize: 12, color: "#dc2626", margin: "4px 0 0" }}>
                 ⚠ {fieldErrors.email}
               </p>
             ) : null}
           </div>
 
-          <h2 className="mb-2 text-base font-semibold text-zinc-900">Payment</h2>
+          <h2 className="mb-2 mt-6 text-base font-semibold text-zinc-900">Payment</h2>
           {/* The booking advance is explained once, under the payment methods, with this order's amounts. */}
           {cartAllowsCod ? null : (
             <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[13px] font-medium text-amber-950">
@@ -1754,7 +1754,7 @@ export function CheckoutView() {
                       style={{
                         margin: "0 0 8px 28px",
                         paddingLeft: 14,
-                        fontSize: 11,
+                        fontSize: 13,
                         color: "#374151",
                         lineHeight: 1.5,
                       }}

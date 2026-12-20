@@ -9302,3 +9302,9 @@ html[data-listing="busy"]::before { content: ""; position: fixed; left: 0; top: 
 }
 .store-footer .footer-legal { row-gap: 8px; }
 @media (max-width: 768px) { .store-footer .footer-legal { row-gap: 0; } }
+
+/* Checkout: calmer headings on wide screens, so the form is what stands out. */
+@media (min-width: 769px) {
+  .checkout-page h1 { font-size: 32px; }
+  .checkout-page h2 { font-size: 22px; }
+}
