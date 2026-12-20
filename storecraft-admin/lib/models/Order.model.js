@@ -285,6 +285,9 @@ const orderSchema = new mongoose.Schema(
     },
     statusHistory: { type: [statusHistoryEntrySchema], default: [] },
     internalNotes: { type: [internalNoteSchema], default: [] },
+    stockMoves: { type: [mongoose.Schema.Types.Mixed], default: undefined },
+    stockRestoredAt: { type: Date, default: null },
+    stockRestoredMoves: { type: [mongoose.Schema.Types.Mixed], default: undefined },
     timeline: { type: [timelineEntrySchema], default: [] },
     emailHistory: { type: [emailHistoryEntrySchema], default: [] },
     /** Freeform ops labels (e.g. needs-callback, wrong-address) — not a fixed enum. */

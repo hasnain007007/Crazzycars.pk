@@ -14,6 +14,7 @@ import Product from "@/lib/models/Product.model";
 import { orderGrandTotal, orderPricing } from "@/lib/orderFormat";
 import { roundRupees } from "@/lib/currency";
 import { partialRemainingCod, refreshUnpaidBookingAdvance } from "@/lib/codRemaining";
+import { applyCancelStock } from "@/lib/orderStock";
 import { ORDER_STATUS_TIMELINE_TITLES } from "@/lib/orderStatusTimeline";
 import { isCustomerWaCancelled } from "@/lib/orderUi";
 import { postexPublicTrackingUrl, storefrontTrackingUrl } from "@/lib/postex";
@@ -445,6 +446,9 @@ export async function PUT(request, context) {
       });
       order.markModified("timeline");
       updates.push(`orderStatus → ${body.orderStatus}`);
+      const stockChange = await applyCancelStock(order, prevStatus, body.orderStatus);
+      if (stockChange.restored?.length) updates.push("stock returned");
+      if (stockChange.retaken?.length) updates.push("stock taken again");
     }
 
     if (body.paymentStatus !== undefined) {

@@ -12,6 +12,7 @@ import { ORDER_STATUS_TIMELINE_TITLES } from "@/lib/orderStatusTimeline";
 import { requestIp } from "@/lib/requestIp";
 import { dispatchOrderLifecycleEmails } from "@/lib/customerLifecycleEmail";
 import { assertCodAdvanceAllowsStatus } from "@/lib/codAdvanceGate";
+import { applyCancelStock } from "@/lib/orderStock";
 
 const MAX_IDS = 100;
 
@@ -95,6 +96,7 @@ export async function PUT(request) {
           by: "admin",
         });
         order.markModified("timeline");
+        await applyCancelStock(order, prevStatus, value);
         await order.save();
         try {
           await dispatchOrderLifecycleEmails(order, {

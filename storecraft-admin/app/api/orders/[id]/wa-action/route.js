@@ -9,6 +9,7 @@ import { dbConnect } from "@/lib/db";
 import Order from "@/lib/models/Order.model";
 import { verifyWaActionToken } from "@/lib/waActionToken";
 import { ORDER_STATUS_TIMELINE_TITLES } from "@/lib/orderStatusTimeline";
+import { applyCancelStock } from "@/lib/orderStock";
 
 function escapeHtml(s) {
   return String(s || "")
@@ -86,7 +87,9 @@ async function applyWaAction({ id, action, token }) {
   const nextStatus = action === "confirm" ? "confirmed" : "cancelled";
   const already = order.orderStatus === nextStatus;
   if (!already) {
+    const prevStatus = order.orderStatus;
     order.orderStatus = nextStatus;
+    await applyCancelStock(order, prevStatus, nextStatus);
     if (action === "confirm") {
       order.codConfirmed = true;
     }

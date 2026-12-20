@@ -1256,6 +1256,24 @@ export async function createStoreOrderFromRequest(request, opts = {}) {
           .lean();
         await Promise.all(stocked.map((p) => syncStockAlertForProduct(p)));
       }
+      // Saved so the admin can put exactly this back if the order is cancelled before the courier.
+      if (stockReversals.length) {
+        const names = new Map([...byId.values()].map((p) => [String(p._id), p.name || ""]));
+        await Order.updateOne(
+          { _id: order._id },
+          {
+            $set: {
+              stockMoves: stockReversals.map((r) => ({
+                type: r.type,
+                pid: String(r.pid),
+                ...(r.oid ? { oid: String(r.oid) } : {}),
+                qty: r.qty,
+                name: names.get(String(r.pid)) || "",
+              })),
+            },
+          }
+        ).catch((e) => console.error("Saving stock record failed:", e?.message || e));
+      }
     } catch (stockErr) {
       for (const rev of [...stockReversals].reverse()) {
         try {

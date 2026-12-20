@@ -704,6 +704,7 @@ export async function POST(request) {
     });
 
     // Deduct stock for catalog products (walk-in / invoice sales)
+    const stockMoves = [];
     for (const line of normalizedItems) {
       if (!line.productId) continue;
       try {
@@ -712,12 +713,18 @@ export async function POST(request) {
         if (product.inventory?.trackInventory === false) continue;
         const qty = Number(product.inventory?.quantity) || 0;
         product.inventory = product.inventory || {};
+        const taken = Math.min(qty, Number(line.quantity) || 0);
         product.inventory.quantity = Math.max(0, qty - line.quantity);
         await product.save();
+        if (taken > 0) stockMoves.push({ type: "base", pid: String(product._id), qty: taken, name: product.name || "" });
         await syncStockAlertForProduct(product);
       } catch {
         /* non-fatal */
       }
+    }
+
+    if (stockMoves.length) {
+      await Order.updateOne({ _id: order._id }, { $set: { stockMoves } }).catch(() => {});
     }
 
     await logActivity({
