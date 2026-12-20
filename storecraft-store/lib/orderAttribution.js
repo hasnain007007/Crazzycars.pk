@@ -7,10 +7,11 @@
  *
  * Honest limits (same class as Shopify / GA):
  * - Cross-device and cookie clears break the chain
- * - In-app browsers often drop Referer
+ * - Links opened from WhatsApp / SMS chats carry no sign of where they came from
  * - Meta/Instagram vs Meta AI is intentionally separated (ambiguous hosts)
  */
 import { classifyAiTraffic } from "@/lib/aiAgentTraffic";
+import { readRequestCookie } from "@/lib/requestCookies";
 
 export const ATTR_FT_COOKIE = "cc_attr_ft";
 export const ATTR_LT_COOKIE = "cc_attr_lt";
@@ -25,7 +26,7 @@ const OWN_HOSTS = new Set([
 ]);
 
 const SEARCH_HOSTS = [
-  { key: "google", hosts: ["google.com", "google.com.pk", "google.co.uk"], label: "Organic: Google" },
+  { key: "google", hosts: ["google.com", "com.google.android.googlequicksearchbox"], label: "Organic: Google" },
   { key: "bing", hosts: ["bing.com"], label: "Organic: Bing" },
   { key: "yahoo", hosts: ["yahoo.com", "search.yahoo.com"], label: "Organic: Yahoo" },
   { key: "duckduckgo", hosts: ["duckduckgo.com"], label: "Organic: DuckDuckGo" },
@@ -33,14 +34,32 @@ const SEARCH_HOSTS = [
 ];
 
 const SOCIAL_HOSTS = [
-  { key: "facebook", hosts: ["facebook.com", "fb.com", "m.facebook.com", "l.facebook.com", "lm.facebook.com"], label: "Social: Facebook" },
-  { key: "instagram", hosts: ["instagram.com", "l.instagram.com"], label: "Social: Instagram" },
-  { key: "tiktok", hosts: ["tiktok.com"], label: "Social: TikTok" },
+  { key: "facebook", hosts: ["facebook.com", "fb.com", "m.facebook.com", "l.facebook.com", "lm.facebook.com", "fb.me", "com.facebook.katana", "com.facebook.lite"], label: "Social: Facebook" },
+  { key: "messenger", hosts: ["messenger.com", "com.facebook.orca"], label: "Social: Messenger" },
+  { key: "instagram", hosts: ["instagram.com", "l.instagram.com", "com.instagram.android"], label: "Social: Instagram" },
+  { key: "tiktok", hosts: ["tiktok.com", "com.zhiliaoapp.musically"], label: "Social: TikTok" },
   { key: "snapchat", hosts: ["snapchat.com", "snap.com", "link.snapchat.com"], label: "Social: Snapchat" },
   { key: "youtube", hosts: ["youtube.com", "youtu.be", "m.youtube.com"], label: "Social: YouTube" },
   { key: "twitter", hosts: ["twitter.com", "x.com", "t.co"], label: "Social: X" },
-  { key: "whatsapp", hosts: ["whatsapp.com", "wa.me", "api.whatsapp.com"], label: "WhatsApp" },
+  { key: "whatsapp", hosts: ["whatsapp.com", "wa.me", "api.whatsapp.com", "com.whatsapp", "com.whatsapp.w4b"], label: "WhatsApp" },
 ];
+
+/**
+ * Apps that open links in their own browser and often send no Referer. Their name is in the
+ * User-Agent. Only used when nothing better is known.
+ */
+const IN_APP_BROWSERS = [
+  { key: "messenger", re: /FBAN\/Messenger|FB_IAB\/(?:MESSENGER|Orca)|Orca-Android/i },
+  { key: "instagram", re: /\bInstagram\b/i },
+  { key: "facebook", re: /FBAN\/|FBAV\/|FB_IAB\//i },
+  { key: "tiktok", re: /musical_ly|BytedanceWebview|\bTikTok\b/i },
+  { key: "snapchat", re: /\bSnapchat\b/i },
+];
+
+/** Ad clicks: Google adds one of these to the link ("gad_*" survives where gclid is dropped). */
+const GOOGLE_AD_PARAMS = ["gclid", "gbraid", "wbraid", "gad_source", "gad_campaignid"];
+const PAID_MEDIUMS = new Set(["cpc", "ppc", "cpm", "paid", "paid_social", "paidsocial", "ad", "ads"]);
+const WHATSAPP_UTM = new Set(["whatsapp", "wa", "wa.me"]);
 
 const SNAP_UTM = new Set(["snapchat", "snap", "snapads", "sc", "snapchat_ads"]);
 
@@ -116,6 +135,27 @@ function hostMatches(host, ruleHost) {
   const h = normalizeHost(ruleHost);
   if (!host || !h) return false;
   return host === h || host.endsWith(`.${h}`);
+}
+
+/** google.com, google.com.pk, google.ae … (not mail., ads. or other Google tools). */
+function isGoogleSearchHost(host) {
+  return /^(?:(?:images|news|m)\.)?google\.(?:com?\.)?[a-z]{2,3}$/.test(host);
+}
+
+function socialTouch(base, key, detection) {
+  const social = SOCIAL_HOSTS.find((s) => s.key === key);
+  return touchFromParts({
+    ...base,
+    channel: `social_${key}`,
+    label: social.label,
+    source: key,
+    medium: "social",
+    detection,
+  });
+}
+
+function inAppBrowserKey(userAgent) {
+  return IN_APP_BROWSERS.find((b) => b.re.test(String(userAgent || "")))?.key || "";
 }
 
 function isOwnHost(host) {
@@ -246,8 +286,10 @@ export function classifyLandingHit({
   const utmCampaign = truncate(params.get("utm_campaign"), 120);
   const utmContent = truncate(params.get("utm_content"), 80);
   const utmTerm = truncate(params.get("utm_term"), 80);
-  const hasGclid = params.has("gclid") || Boolean(String(params.get("gclid") || "").trim());
-  const hasFbclid = params.has("fbclid") || Boolean(String(params.get("fbclid") || "").trim());
+  const googleAdParam = GOOGLE_AD_PARAMS.find((k) => params.has(k)) || "";
+  const hasGclid = Boolean(googleAdParam);
+  const hasFbclid = params.has("fbclid");
+  const paidUtm = PAID_MEDIUMS.has(utmMedium);
   const hasScclid = params.has("ScCid") || params.has("sccid") || params.has("scclid")
     || Boolean(String(params.get("ScCid") || params.get("sccid") || params.get("scclid") || "").trim());
   const refHost = hostFromUrl(referer);
@@ -263,15 +305,45 @@ export function classifyLandingHit({
     fbclid: hasFbclid,
   };
 
+  const socialFromVisit =
+    SOCIAL_HOSTS.find((x) => refHost && x.hosts.some((h) => hostMatches(refHost, h)))?.key ||
+    inAppBrowserKey(userAgent);
+
   // 1) Paid click ids / paid UTM
-  if (hasFbclid || META_UTM.has(utmSource)) {
+  if (META_UTM.has(utmSource) && utmMedium !== "social" && utmMedium !== "organic") {
     return touchFromParts({
       ...base,
       channel: "paid_meta",
       label: "Paid: Meta",
-      source: utmSource || "meta",
+      source: utmSource,
       medium: utmMedium || "paid_social",
-      detection: hasFbclid ? "fbclid" : "utm",
+      detection: "utm",
+    });
+  }
+  if (hasFbclid && !utmSource && !utmMedium) {
+    // Facebook and Instagram add fbclid to every link, posts as well as ads, so it proves
+    // the app but not that the click was paid. Ads are known by their utm tags.
+    const key = socialFromVisit;
+    if (key === "facebook" || key === "instagram" || key === "messenger") {
+      return socialTouch(base, key, "fbclid");
+    }
+    return touchFromParts({
+      ...base,
+      channel: "social_meta",
+      label: "Social: Facebook / Instagram",
+      source: "meta",
+      medium: "social",
+      detection: "fbclid",
+    });
+  }
+  if (params.has("ttclid") || (["tiktok", "tiktokads"].includes(utmSource) && paidUtm)) {
+    return touchFromParts({
+      ...base,
+      channel: "paid_tiktok",
+      label: "Paid: TikTok",
+      source: utmSource || "tiktok",
+      medium: utmMedium || "paid_social",
+      detection: params.has("ttclid") ? "ttclid" : "utm",
     });
   }
   if (hasScclid || SNAP_UTM.has(utmSource)) {
@@ -308,17 +380,11 @@ export function classifyLandingHit({
         label: "Paid: Google Ads",
         source: utmSource || "google",
         medium: utmMedium || "cpc",
-        detection: hasGclid ? "gclid" : "utm",
+        detection: googleAdParam || "utm",
       });
     }
   }
-  if (
-    utmMedium === "cpc" ||
-    utmMedium === "ppc" ||
-    utmMedium === "paid" ||
-    utmMedium === "paid_social" ||
-    utmMedium === "paidsocial"
-  ) {
+  if (paidUtm) {
     return touchFromParts({
       ...base,
       channel: "paid_other",
@@ -360,6 +426,16 @@ export function classifyLandingHit({
         detection: "utm",
       });
     }
+    if (WHATSAPP_UTM.has(utmSource) || utmMedium === "whatsapp") {
+      return touchFromParts({
+        ...base,
+        channel: "social_whatsapp",
+        label: "WhatsApp",
+        source: utmSource || "whatsapp",
+        medium: utmMedium || "social",
+        detection: "utm",
+      });
+    }
     if (utmMedium === "sms" || utmSource === "sms") {
       return touchFromParts({
         ...base,
@@ -387,7 +463,9 @@ export function classifyLandingHit({
                 ? "Social: YouTube"
                 : utmSource === "twitter" || utmSource === "x"
                   ? "Social: X"
-                  : "Social: Facebook";
+                  : META_UTM.has(utmSource) || !utmSource
+                    ? "Social: Facebook"
+                    : `Social: ${utmSource.replace(/^[a-z]/, (c) => c.toUpperCase())}`;
       return touchFromParts({
         ...base,
         channel: "social_utm",
@@ -424,7 +502,11 @@ export function classifyLandingHit({
   // 4) Referrer-based (ignore staff/ads tools — not customer traffic)
   if (refHost && !isOwnHost(refHost) && !isStaffToolReferrer(refHost)) {
     for (const engine of SEARCH_HOSTS) {
-      if (engine.hosts.some((h) => hostMatches(refHost, h))) {
+      const matches =
+        engine.key === "google"
+          ? isGoogleSearchHost(refHost) || refHost === engine.hosts[1]
+          : engine.hosts.some((h) => hostMatches(refHost, h));
+      if (matches) {
         return touchFromParts({
           ...base,
           channel: `organic_${engine.key}`,
@@ -437,15 +519,18 @@ export function classifyLandingHit({
     }
     for (const social of SOCIAL_HOSTS) {
       if (social.hosts.some((h) => hostMatches(refHost, h))) {
-        return touchFromParts({
-          ...base,
-          channel: `social_${social.key}`,
-          label: social.label,
-          source: social.key,
-          medium: "social",
-          detection: "referrer",
-        });
+        return socialTouch(base, social.key, "referrer");
       }
+    }
+    if (refHost === "mail.google.com" || refHost === "com.google.android.gm" || /^(?:outlook|mail)\./.test(refHost)) {
+      return touchFromParts({
+        ...base,
+        channel: "email",
+        label: "Email",
+        source: refHost,
+        medium: "email",
+        detection: "referrer",
+      });
     }
     const prettyHost = refHost.replace(/^www\./, "");
     return touchFromParts({
@@ -458,7 +543,12 @@ export function classifyLandingHit({
     });
   }
 
-  // 5) Direct
+  // 5) App browser that sent no referrer (never for clicks inside our own site)
+  if (!refHost && inAppBrowserKey(userAgent)) {
+    return socialTouch(base, inAppBrowserKey(userAgent), "app");
+  }
+
+  // 6) Direct
   return touchFromParts({
     ...base,
     channel: "direct",
@@ -471,6 +561,47 @@ export function classifyLandingHit({
 
 function isDirectTouch(touch) {
   return !touch || touch.ch === "direct";
+}
+
+const TAGGED = new Set([...GOOGLE_AD_PARAMS, "utm", "fbclid", "ttclid", "sccid"]);
+
+/** Facebook, Instagram and Messenger count as one family; "paid_google" and "organic_google" too. */
+function touchFamily(touch) {
+  const key = String(touch?.ch || "").replace(/^(?:paid|organic|social|ai)_/, "");
+  return ["facebook", "instagram", "messenger"].includes(key) ? "meta" : key;
+}
+
+/**
+ * An ad or tagged link lands twice: first with its tags, then (after we clean the address)
+ * without them but with the same referrer. The second hit must not turn "Paid: Google Ads"
+ * into "Organic: Google".
+ */
+export function keepsEarlierTouch(existing, hit, now = Date.now()) {
+  if (!existing || !TAGGED.has(existing.det) || TAGGED.has(hit.det)) return false;
+  const age = now - Number(existing.ts);
+  if (age < 60 * 1000) return true;
+  return age < 30 * 60 * 1000 && touchFamily(existing) === touchFamily(hit);
+}
+
+/** Save a visit: first source stays, latest known source replaces. Direct visits save nothing. */
+function writeTouchCookies(request, response, hit) {
+  // Only write cookies for non-direct hits. Seeding Direct on every anonymous
+  // visit forced Set-Cookie → private, no-store on catalog HTML (TTFB).
+  // Checkout still labels missing cookies as Direct via readOrderAttributionFromRequest.
+  if (isDirectTouch(hit)) return false;
+  const encoded = encodeTouch(hit);
+  if (!encoded) return false;
+  const opts = cookieOpts(request);
+  let wrote = false;
+  if (!decodeTouch(readRequestCookie(request, ATTR_FT_COOKIE))) {
+    response.cookies.set(ATTR_FT_COOKIE, encoded, opts);
+    wrote = true;
+  }
+  if (!keepsEarlierTouch(decodeTouch(readRequestCookie(request, ATTR_LT_COOKIE)), hit)) {
+    response.cookies.set(ATTR_LT_COOKIE, encoded, opts);
+    wrote = true;
+  }
+  return wrote;
 }
 
 /**
@@ -492,58 +623,44 @@ export function applyOrderAttributionCookies(request, response) {
     return false;
   }
 
-  const hit = classifyLandingHit({
-    searchParams: request.nextUrl.searchParams,
-    referer: request.headers.get("referer") || "",
-    pathname,
-    userAgent: request.headers.get("user-agent") || "",
-    url: request.nextUrl,
-  });
+  return writeTouchCookies(
+    request,
+    response,
+    classifyLandingHit({
+      searchParams: request.nextUrl.searchParams,
+      referer: request.headers.get("referer") || "",
+      pathname,
+      userAgent: request.headers.get("user-agent") || "",
+      url: request.nextUrl,
+    })
+  );
+}
 
-  const opts = cookieOpts(request);
-  const existingFt = decodeTouch(request.cookies.get(ATTR_FT_COOKIE)?.value);
-
-  let wrote = false;
-
-  // Only write cookies for non-direct hits. Seeding Direct on every anonymous
-  // visit forced Set-Cookie → private, no-store on catalog HTML (TTFB).
-  // Checkout still labels missing cookies as Direct via readOrderAttributionFromRequest.
-  if (isDirectTouch(hit)) {
-    return false;
-  }
-
-  if (!existingFt) {
-    const encoded = encodeTouch(hit);
-    if (encoded) {
-      response.cookies.set(ATTR_FT_COOKIE, encoded, opts);
-      wrote = true;
-    }
-  }
-
-  const encoded = encodeTouch(hit);
-  if (encoded) {
-    response.cookies.set(ATTR_LT_COOKIE, encoded, opts);
-    wrote = true;
-  }
-
-  return wrote;
+/**
+ * Second chance from the browser (/api/presence, first ping of a page load): document.referrer
+ * also knows Android apps, which the Referer header never carries. Does nothing when the
+ * visit already has a source.
+ */
+export function applyBrowserAttributionCookies(request, response, { referrer, search, path } = {}) {
+  if (decodeTouch(readRequestCookie(request, ATTR_LT_COOKIE))) return false;
+  return writeTouchCookies(
+    request,
+    response,
+    classifyLandingHit({
+      searchParams: new URLSearchParams(String(search || "")),
+      referer: String(referrer || ""),
+      pathname: path || "/",
+      userAgent: request.headers.get("user-agent") || "",
+    })
+  );
 }
 
 /**
  * Read attribution from request cookies for checkout stamping.
  */
-function cookieGet(request, name) {
-  try {
-    return request?.cookies?.get?.(name)?.value;
-  } catch {
-    return undefined;
-  }
-}
-
 export function readOrderAttributionFromRequest(request) {
-  // Plain Request (mobile synthetic) has no Next.js cookies API — treat as Direct.
-  let ft = expandTouch(decodeTouch(cookieGet(request, ATTR_FT_COOKIE)));
-  let lt = expandTouch(decodeTouch(cookieGet(request, ATTR_LT_COOKIE)));
+  let ft = expandTouch(decodeTouch(readRequestCookie(request, ATTR_FT_COOKIE)));
+  let lt = expandTouch(decodeTouch(readRequestCookie(request, ATTR_LT_COOKIE)));
 
   // Drop staff-tool touches left over in cookies (Ads Manager, admin, etc.).
   if (ft && isStaffToolReferrer(ft.referrerHost)) ft = null;

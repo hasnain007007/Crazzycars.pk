@@ -2497,6 +2497,9 @@ export function OrderDetail({ orderId }) {
                 <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
                   {order.origin && order.origin !== "—" ? order.origin : "Direct"}
                 </p>
+                {order.originEvidence ? (
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{order.originEvidence}</p>
+                ) : null}
                 <dl className="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-300">
                   {order.customerIp ? (
                     <div className="flex justify-between gap-2">
@@ -2542,13 +2545,13 @@ export function OrderDetail({ orderId }) {
                       </dd>
                     </div>
                   ) : null}
-                  {order.attribution?.source ? (
+                  {order.attribution?.source && order.attribution.channel !== "direct" ? (
                     <div className="flex justify-between gap-2 border-t border-slate-100 pt-1 dark:border-slate-800">
                       <dt>Source</dt>
                       <dd className="font-medium">{order.attribution.source}</dd>
                     </div>
                   ) : null}
-                  {order.attribution?.medium ? (
+                  {order.attribution?.medium && order.attribution.channel !== "direct" ? (
                     <div className="flex justify-between gap-2">
                       <dt>Medium</dt>
                       <dd className="font-medium">{order.attribution.medium}</dd>
@@ -2564,13 +2567,13 @@ export function OrderDetail({ orderId }) {
                   ) : null}
                   {order.attribution?.referrerHost ? (
                     <div className="flex justify-between gap-2">
-                      <dt>Referrer</dt>
+                      <dt>Came from</dt>
                       <dd className="font-medium">{order.attribution.referrerHost}</dd>
                     </div>
                   ) : null}
-                  {order.attribution?.landingPath ? (
+                  {order.attribution?.landingPath && order.attribution.channel !== "direct" ? (
                     <div className="flex justify-between gap-2">
-                      <dt>Landing</dt>
+                      <dt>First page opened</dt>
                       <dd className="font-medium truncate" title={order.attribution.landingPath}>
                         {order.attribution.landingPath}
                       </dd>
@@ -2578,14 +2581,34 @@ export function OrderDetail({ orderId }) {
                   ) : null}
                   {order.attribution?.firstTouch?.label ? (
                     <div className="flex justify-between gap-2 border-t border-slate-100 pt-1 dark:border-slate-800">
-                      <dt>First touch</dt>
-                      <dd className="font-medium text-right">{order.attribution.firstTouch.label}</dd>
+                      <dt>First visit</dt>
+                      <dd className="font-medium text-right">{order.attribution.firstTouch.label}
+                        {order.attribution.firstTouch.detectedAt ? (
+                          <span className="block font-normal text-slate-500 dark:text-slate-400">
+                            {new Date(order.attribution.firstTouch.detectedAt).toLocaleString("en-PK", {
+                              timeZone: "Asia/Karachi",
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })}
+                          </span>
+                        ) : null}
+                      </dd>
                     </div>
                   ) : null}
                   {order.attribution?.lastTouch?.label ? (
                     <div className="flex justify-between gap-2">
-                      <dt>Last touch</dt>
-                      <dd className="font-medium text-right">{order.attribution.lastTouch.label}</dd>
+                      <dt>Last visit</dt>
+                      <dd className="font-medium text-right">{order.attribution.lastTouch.label}
+                        {order.attribution.lastTouch.detectedAt ? (
+                          <span className="block font-normal text-slate-500 dark:text-slate-400">
+                            {new Date(order.attribution.lastTouch.detectedAt).toLocaleString("en-PK", {
+                              timeZone: "Asia/Karachi",
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })}
+                          </span>
+                        ) : null}
+                      </dd>
                     </div>
                   ) : null}
                 </dl>

@@ -22,7 +22,7 @@ const PAID_COOKIE_SOURCES = {
 };
 
 const REFERRER_HOSTS = [
-  [/(^|\.)google\./i, "Google search"],
+  [/(^|\.)google\.|googlequicksearchbox/i, "Google search"],
   [/(^|\.)bing\.com$/i, "Bing search"],
   [/(^|\.)duckduckgo\.com$/i, "DuckDuckGo"],
   [/(^|\.)yahoo\.com$/i, "Yahoo search"],
@@ -33,6 +33,15 @@ const REFERRER_HOSTS = [
   [/(^|\.)(whatsapp\.com|wa\.me)$/i, "WhatsApp"],
   [/(^|\.)snapchat\.com$/i, "Snapchat"],
   [/(^|\.)(chatgpt\.com|openai\.com)$/i, "ChatGPT"],
+];
+
+/** Apps that open links in their own browser without a referrer. */
+const APP_BROWSERS = [
+  [/FBAN\/Messenger|FB_IAB\/(MESSENGER|Orca)|Orca-Android/i, "Messenger"],
+  [/\bInstagram\b/i, "Instagram"],
+  [/FBAN\/|FBAV\/|FB_IAB\//i, "Facebook"],
+  [/musical_ly|BytedanceWebview|\bTikTok\b/i, "TikTok"],
+  [/\bSnapchat\b/i, "Snapchat"],
 ];
 
 function hostOf(url) {
@@ -50,7 +59,7 @@ function hostOf(url) {
  *   the URL (so on the live site `search` is usually empty for ad clicks).
  * @returns {{ source: string, referrerHost: string }}
  */
-export function visitSource({ referrer = "", search = "", ownHost = "", paidCookie = "" } = {}) {
+export function visitSource({ referrer = "", search = "", ownHost = "", paidCookie = "", userAgent = "" } = {}) {
   let params;
   try {
     params = new URLSearchParams(String(search || "").replace(/^\?/, ""));
@@ -68,7 +77,7 @@ export function visitSource({ referrer = "", search = "", ownHost = "", paidCook
     const name = named ? named[1] : utm.slice(0, 40);
     return { source: paidMedium ? `${name} ad` : name, referrerHost };
   }
-  if (params.get("gclid") || params.get("gbraid") || params.get("wbraid")) return { source: "Google ad", referrerHost };
+  if (["gclid", "gbraid", "wbraid", "gad_source", "gad_campaignid"].some((k) => params.get(k))) return { source: "Google ad", referrerHost };
   if (params.get("fbclid")) {
     const ig = /instagram/i.test(referrerHost);
     return { source: ig ? "Instagram" : "Facebook / Instagram", referrerHost };
@@ -80,6 +89,8 @@ export function visitSource({ referrer = "", search = "", ownHost = "", paidCook
     const known = REFERRER_HOSTS.find(([re]) => re.test(referrerHost));
     return { source: known ? known[1] : referrerHost.slice(0, 60), referrerHost };
   }
+  const app = APP_BROWSERS.find(([re]) => re.test(String(userAgent || "")));
+  if (app) return { source: app[1], referrerHost: "" };
   return { source: "Direct", referrerHost: "" };
 }
 
