@@ -468,8 +468,7 @@ export function getShippingPolicySections() {
 export const SHIPPING_POLICY_INTRO = (() => {
   const std = formatPkrAmount(STORE_POLICY.shipping.standardFeePKR);
   const bulky = formatPkrAmount(STORE_POLICY.shipping.bulkyFeePKR || 500);
-  const booking = formatPkrAmount(COD_ADVANCE_AMOUNT);
-  return `We deliver car accessories nationwide from Gujranwala (CrazzyCars.pk). Regular delivery is ${std}; when the cart includes bulky items (for example many floor mats, spoilers, or body-kit lines) delivery is ${bulky}. Cash on Delivery on eligible items needs a ${booking} booking advance deducted from your total — the rest is paid on delivery. Checkout always shows the option and fee for your city before you place the order. ${deliveryEtaSummary()}`;
+  return `We deliver car accessories nationwide from Gujranwala (CrazzyCars.pk). Regular delivery is ${std}; when the cart includes bulky items (for example many floor mats, spoilers, or body-kit lines) delivery is ${bulky}. Cash on Delivery on eligible items needs a ${codAdvanceAmountsLabel()} booking advance (by order value), deducted from your total — the rest is paid on delivery. Checkout always shows the option and fee for your city before you place the order. ${deliveryEtaSummary()}`;
 })();
 
 export const SHIPPING_POLICY_SECTIONS = getShippingPolicySections();

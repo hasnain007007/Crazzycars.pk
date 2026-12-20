@@ -84,6 +84,10 @@ describe("app policy pages", async () => {
     assert.ok(text(page.content).includes(SHIPPING_POLICY_INTRO.replace(/\s+/g, " ")));
     assert.equal((page.content.match(/<h2>/g) || []).length, getShippingPolicySections().filter((s) => s.heading).length);
   });
+  it("delivery intro names every booking advance amount, not only the lowest", () => {
+    assert.match(SHIPPING_POLICY_INTRO, /Rs 300 \/ 600 \/ 1,000 booking advance/);
+    assert.doesNotMatch(SHIPPING_POLICY_INTRO, /needs a Rs\. 300 booking/);
+  });
   it("other pages still come from the saved pages", () => {
     assert.equal(policyPageForApp("privacy-policy"), null);
     assert.equal(policyPageForApp(""), null);
