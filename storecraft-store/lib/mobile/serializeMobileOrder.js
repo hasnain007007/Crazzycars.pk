@@ -29,6 +29,11 @@ export function serializeMobileOrderItem(it) {
     image: String(it?.image || ""),
     variantId,
     variationLabel,
+    selectedAddOns: Array.isArray(it?.selectedAddOns)
+      ? it.selectedAddOns
+          .filter((a) => String(a?.name || "").trim())
+          .map((a) => ({ name: String(a.name).trim(), price: Math.max(0, Number(a?.price) || 0) }))
+      : [],
   };
 }
 

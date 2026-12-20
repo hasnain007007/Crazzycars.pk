@@ -18,7 +18,7 @@ import Vehicle from "@/lib/models/Vehicle.model";
 import { FIT_SCOPES, fitScopeFilter, fitmentLabels } from "@/lib/mobile/fitsVehicle";
 import { serializeStoreProductSummary } from "@/lib/storeSerialize";
 import { STOREFRONT_PRODUCT_FILTER } from "@/lib/productVisibility";
-import { findSortedPage } from "@/lib/priceSort";
+import { findSortedPage, priceLimit, shownPriceRangeFilter } from "@/lib/priceSort";
 import { ACTIVE_STATUS, getActiveDescendantCategoryIds } from "@/lib/storeCategoryData";
 import { ANY_SEGMENT, parseSegment, segmentFilter, segmentOf } from "@/lib/segment";
 
@@ -99,12 +99,12 @@ export async function GET(request) {
       filter.brand = new RegExp(`^${escapeRegex(brand)}$`, "i");
     }
 
-    const priceFilter = {};
-    if (maxPriceRaw) priceFilter.$lte = Number(maxPriceRaw);
-    if (minPriceRaw) priceFilter.$gte = Number(minPriceRaw);
-    if (Object.keys(priceFilter).length) {
-      filter["pricing.regularPrice"] = priceFilter;
-    }
+    // By the price the shopper pays, same as the website (not the crossed-out price).
+    const priceRange = await shownPriceRangeFilter(Product, STOREFRONT_PRODUCT_FILTER, {
+      min: priceLimit(minPriceRaw),
+      max: priceLimit(maxPriceRaw),
+    });
+    if (priceRange) filter.$and = [...(filter.$and || []), priceRange];
 
     if (inStockOnly) {
       filter["inventory.quantity"] = { $gt: 0 };
