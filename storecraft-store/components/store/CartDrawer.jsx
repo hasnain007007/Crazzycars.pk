@@ -29,6 +29,7 @@ import { RollingPrice } from "@/components/store/RollingPrice";
 import { computeAdvancePaymentDiscount } from "@/lib/freeDelivery";
 import { isBodyKitProduct } from "@/lib/codEligibility";
 import { offeredPrepaidMethod } from "@/lib/pakistaniPaymentMethods";
+import { addOnsKey } from "@/lib/addOnPricing";
 
 function lineKey(x) {
   const m = x?.customMeasurements && typeof x.customMeasurements === "object" ? x.customMeasurements : {};
@@ -36,7 +37,7 @@ function lineKey(x) {
     .sort()
     .map((k) => `${k}:${m[k]}`)
     .join("|");
-  return `${x.productId}::${x.variationLabel || ""}::${mk}`;
+  return `${x.productId}::${x.variationLabel || ""}::${mk}::${addOnsKey(x.selectedAddOns)}`;
 }
 
 const qtyBtnStyle = {
@@ -427,6 +428,9 @@ export function CartDrawer() {
                       </div>
                       {item.variationLabel ? (
                         <p className="text-xs text-zinc-500">{item.variationLabel}</p>
+                      ) : null}
+                      {Array.isArray(item.selectedAddOns) && item.selectedAddOns.length ? (
+                        <p className="text-xs text-zinc-500">+ {item.selectedAddOns.map((x) => x.name).join(", ")}</p>
                       ) : null}
                       {item.customMeasurements && Object.keys(item.customMeasurements).length ? (
                         <div className="mt-1 text-xs text-blue-700">

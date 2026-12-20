@@ -12,6 +12,7 @@ import { denyUnlessCapability } from "@/lib/denyCapability";
 import Order from "@/lib/models/Order.model";
 import Settings, { SETTINGS_SINGLETON_KEY } from "@/lib/models/Settings.model";
 import { buildWaActionUrl } from "@/lib/waActionToken";
+import { getStorefrontBaseUrl } from "@/lib/storefrontUrl";
 import { findUnfilledPlaceholders, getCustomerOrderWhatsAppMessage } from "@/lib/whatsappTemplates";
 import { orderGrandTotal } from "@/lib/orderFormat";
 
@@ -98,11 +99,8 @@ export async function POST(request) {
       .lean();
 
     const byId = new Map(orders.map((o) => [String(o._id), o]));
-    const adminBase = String(
-      process.env.NEXT_PUBLIC_ADMIN_URL ||
-        process.env.NEXT_PUBLIC_APP_URL ||
-        ""
-    ).replace(/\/$/, "");
+    // Customers open these links, so they use the shop address.
+    const linkBase = getStorefrontBaseUrl();
 
     const results = [];
     let readyCount = 0;
@@ -167,8 +165,8 @@ export async function POST(request) {
         continue;
       }
 
-      const confirmUrl = adminBase ? buildWaActionUrl(adminBase, id, "confirm") : "";
-      const cancelUrl = adminBase ? buildWaActionUrl(adminBase, id, "cancel") : "";
+      const confirmUrl = buildWaActionUrl(linkBase, id, "confirm");
+      const cancelUrl = buildWaActionUrl(linkBase, id, "cancel");
       const serialized = serializeOrderForTemplate(order);
       const message = getCustomerOrderWhatsAppMessage(serialized, settings, {
         confirmUrl,

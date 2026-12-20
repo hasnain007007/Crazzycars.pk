@@ -30,6 +30,7 @@ import {
 import { quoteShipping } from "@/lib/shippingZoneWeight";
 import { toKg } from "@/lib/shippingEstimate";
 import { effectiveUnitPrice } from "@/lib/storePricing";
+import { addOnsTotal, pickAddOns } from "@/lib/addOnPricing";
 import { allowsBackorder } from "@/lib/inventoryPolicy";
 import {
   inventorySourceId,
@@ -680,12 +681,15 @@ export async function createStoreOrderFromRequest(request, opts = {}) {
         }
       }
       const {
-        unitPrice,
+        unitPrice: optionUnitPrice,
         perUnitWeightKg,
         surcharge,
         variant: lineVariant,
         combo: pricedCombo,
       } = lineUnitPriceAndShipping(p, raw, selectedVariation);
+      // Ticked add-ons (Safe Box, paint…) are part of the item price, at the product's own price.
+      const selectedAddOns = pickAddOns(p, raw.selectedAddOns);
+      const unitPrice = roundRupees(optionUnitPrice + addOnsTotal(selectedAddOns));
       const lineCombo = pricedCombo || resolvedCombo;
       const variation =
         variationFromCart ||
@@ -743,6 +747,7 @@ export async function createStoreOrderFromRequest(request, opts = {}) {
         calculatedWeight: Math.round(perUnitWeightKg * 1000) / 1000,
         estimatedShipping: Math.max(0, Number(raw.estimatedShipping) || 0),
         customMeasurements: normalizeMeasurements(raw.customMeasurements),
+        selectedAddOns,
         quantity: qty,
         unitPrice: unitPrice,
         unitCost,

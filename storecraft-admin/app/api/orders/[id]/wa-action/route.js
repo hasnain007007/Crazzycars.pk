@@ -1,6 +1,7 @@
 /**
  * WhatsApp confirm/cancel links.
- * GET = confirmation page only (no DB change) — safe for link previews/crawlers.
+ * Customers open these on crazzycars.pk; the store passes them on to this route.
+ * GET = question page only (no DB change) — safe for link previews/crawlers.
  * POST = apply the status change after the human taps Confirm.
  */
 import { NextResponse } from "next/server";
@@ -9,7 +10,10 @@ import { dbConnect } from "@/lib/db";
 import Order from "@/lib/models/Order.model";
 import { verifyWaActionToken } from "@/lib/waActionToken";
 import { ORDER_STATUS_TIMELINE_TITLES } from "@/lib/orderStatusTimeline";
+import { customerActionRule, statusAfterConfirm } from "@/lib/waActionRules";
 import { applyCancelStock } from "@/lib/orderStock";
+import { isCodAdvanceUnpaid } from "@/lib/codAdvanceGate";
+import { getStorefrontBaseUrl } from "@/lib/storefrontUrl";
 
 function escapeHtml(s) {
   return String(s || "")
@@ -53,186 +57,150 @@ function htmlPage({ title, body, ok, formHtml = "" }) {
 </html>`;
 }
 
-function parseActionRequest(request, id) {
+const REPLY_HELP = "Please reply to our WhatsApp message and we will help you.";
+
+function respond(page, status = 200) {
+  return new NextResponse(htmlPage(page), {
+    status,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow",
+      "Referrer-Policy": "no-referrer",
+    },
+  });
+}
+
+const rupees = (n) => `Rs. ${Math.round(Number(n) || 0).toLocaleString("en-PK")}`;
+
+function shopLink() {
+  return `<a href="${escapeHtml(getStorefrontBaseUrl())}">Go to CrazzyCars</a>`;
+}
+
+/** Checks the link and loads its order. Returns { page, status } when the link cannot be used. */
+async function openAction(request, params) {
+  const { id } = await params;
   const { searchParams } = new URL(request.url);
   const action = String(searchParams.get("action") || "").toLowerCase();
   const token = String(searchParams.get("t") || "");
-  return { id: String(id || ""), action, token };
-}
 
-async function applyWaAction({ id, action, token }) {
-  if (!mongoose.Types.ObjectId.isValid(id)) {
-    return { status: 400, title: "Invalid order", body: "This order link is not valid.", ok: false };
-  }
-  if (!["confirm", "cancel"].includes(action)) {
+  if (!mongoose.Types.ObjectId.isValid(id) || !["confirm", "cancel"].includes(action)) {
     return {
       status: 400,
-      title: "Unknown action",
-      body: "Use Confirm or Cancel from the WhatsApp message.",
-      ok: false,
+      page: { title: "This link is not complete", body: `Please open it again from the WhatsApp message. ${REPLY_HELP}` },
     };
   }
-
   const verified = verifyWaActionToken(token, id, action);
   if (!verified.ok) {
-    return { status: 403, title: "Link expired or invalid", body: verified.error, ok: false };
+    return {
+      status: 403,
+      page: /expired/i.test(verified.error)
+        ? { title: "This link has expired", body: `Links work for 48 hours. Please reply ${action.toUpperCase()} to our WhatsApp message instead.` }
+        : { title: "This link is not valid", body: REPLY_HELP },
+    };
   }
-
   await dbConnect();
   const order = await Order.findById(id);
   if (!order) {
-    return { status: 404, title: "Order not found", body: "This order no longer exists.", ok: false };
+    return { status: 404, page: { title: "Order not found", body: REPLY_HELP } };
   }
+  return { order, action, token };
+}
 
-  const nextStatus = action === "confirm" ? "confirmed" : "cancelled";
-  const already = order.orderStatus === nextStatus;
-  if (!already) {
+function advanceNote(order) {
+  if (!isCodAdvanceUnpaid(order)) return "";
+  const amount = Number(order.payment?.advanceRequired) || 0;
+  return `<br /><br />Please also send the booking advance of <strong>${rupees(amount)}</strong>. It is taken off your total.<br /><a href="${escapeHtml(getStorefrontBaseUrl())}/advance-payment">See account details</a>`;
+}
+
+/** Page for an order that cannot be changed any more, or already was. */
+function settledPage(order, action, rule) {
+  const num = `<strong>${escapeHtml(order.orderNumber)}</strong>`;
+  if (rule.result === "already") {
+    return action === "confirm"
+      ? { title: "Already confirmed", body: `Your order ${num} is confirmed. Thank you!${advanceNote(order)}`, ok: true }
+      : { title: "Already cancelled", body: `Your order ${num} is cancelled. ${shopLink()}`, ok: true };
+  }
+  return rule.reason === "cancelled"
+    ? { title: "This order was cancelled", body: `Order ${num} is cancelled, so it cannot be confirmed here. ${REPLY_HELP}` }
+    : { title: "Your order is already being prepared", body: `Order ${num} can no longer be cancelled here. ${REPLY_HELP}` };
+}
+
+/** GET: ask only — never change the order (WhatsApp/Facebook link previews use GET). */
+export async function GET(request, { params }) {
+  try {
+    const opened = await openAction(request, params);
+    if (opened.page) return respond(opened.page, opened.status);
+    const { order, action, token } = opened;
+    const rule = customerActionRule(order, action);
+    if (rule.result !== "apply") return respond(settledPage(order, action, rule));
+
+    const isConfirm = action === "confirm";
+    const items = (order.items || [])
+      .slice(0, 8)
+      .map((i) => `${Number(i.quantity) || 1} × ${escapeHtml(i.name)}`)
+      .join("<br />");
+    return respond({
+      title: isConfirm ? "Confirm your order?" : "Cancel your order?",
+      body: `Order <strong>${escapeHtml(order.orderNumber)}</strong><br />${items}<br />Total: <strong>${rupees(order.pricing?.total ?? order.total)}</strong>`,
+      ok: isConfirm,
+      formHtml: `
+      <form method="POST" action="?action=${encodeURIComponent(action)}&amp;t=${encodeURIComponent(token)}" class="actions">
+        <button type="submit" class="${isConfirm ? "btn-primary" : "btn-danger"}">
+          ${isConfirm ? "Yes, confirm my order" : "Yes, cancel my order"}
+        </button>
+      </form>
+      <p style="margin-top:16px;font-size:13px">Nothing changes until you press the button.</p>`,
+    });
+  } catch (error) {
+    console.error("[wa-action] GET", error);
+    return respond({ title: "Something went wrong", body: REPLY_HELP }, 500);
+  }
+}
+
+/** POST: the customer pressed the button. */
+export async function POST(request, { params }) {
+  try {
+    const opened = await openAction(request, params);
+    if (opened.page) return respond(opened.page, opened.status);
+    const { order, action } = opened;
+    const rule = customerActionRule(order, action);
+    if (rule.result !== "apply") return respond(settledPage(order, action, rule));
+
+    const isConfirm = action === "confirm";
+    const nextStatus = isConfirm ? statusAfterConfirm(order) : "cancelled";
     const prevStatus = order.orderStatus;
+    order.codConfirmed = isConfirm;
     order.orderStatus = nextStatus;
     await applyCancelStock(order, prevStatus, nextStatus);
-    if (action === "confirm") {
-      order.codConfirmed = true;
-    }
+
+    const note = isConfirm ? "Confirmed" : "Cancelled";
     if (!Array.isArray(order.statusHistory)) order.statusHistory = [];
     order.statusHistory.push({
       status: nextStatus,
       changedBy: "WhatsApp action link",
       changedAt: new Date(),
-      note:
-        action === "confirm"
-          ? "Order confirmed via signed WhatsApp action link"
-          : "Order cancelled via signed WhatsApp action link",
+      note: `${note} by the customer with the WhatsApp link`,
     });
-    const statusInfo = ORDER_STATUS_TIMELINE_TITLES[nextStatus] || {
-      title: nextStatus,
-      description: "",
-    };
     if (!Array.isArray(order.timeline)) order.timeline = [];
     order.timeline.push({
       status: nextStatus,
-      title: statusInfo.title,
-      description:
-        action === "confirm"
-          ? "Confirmed via WhatsApp action link"
-          : "Cancelled via WhatsApp action link",
+      title: isConfirm ? "Customer confirmed" : ORDER_STATUS_TIMELINE_TITLES.cancelled.title,
+      description: `${note} by the customer with the WhatsApp link`,
       timestamp: new Date(),
       by: "whatsapp-link",
     });
     order.markModified("timeline");
     await order.save();
-  }
 
-  const storeUrl = String(process.env.NEXT_PUBLIC_STORE_URL || "").replace(/\/$/, "");
-  const label = action === "confirm" ? "confirmed" : "cancelled";
-  return {
-    status: 200,
-    title: already ? `Already ${label}` : `Order ${label}`,
-    body: `Order <strong>${escapeHtml(order.orderNumber)}</strong> is now <strong>${escapeHtml(nextStatus)}</strong>.${
-      action === "confirm"
-        ? " You can continue processing it in the admin panel."
-        : " The order has been cancelled."
-    }${storeUrl ? ` <a href="${escapeHtml(storeUrl)}">Back to store</a>` : ""}`,
-    ok: true,
-  };
-}
-
-/** GET: show confirm UI only — never mutate (WhatsApp/Facebook link previews use GET). */
-export async function GET(request, { params }) {
-  try {
-    const { id } = await params;
-    const { action, token } = parseActionRequest(request, id);
-
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return new NextResponse(
-        htmlPage({ title: "Invalid order", body: "This order link is not valid.", ok: false }),
-        { status: 400, headers: { "Content-Type": "text/html; charset=utf-8" } }
-      );
-    }
-    if (!["confirm", "cancel"].includes(action)) {
-      return new NextResponse(
-        htmlPage({
-          title: "Unknown action",
-          body: "Use Confirm or Cancel from the WhatsApp message.",
-          ok: false,
-        }),
-        { status: 400, headers: { "Content-Type": "text/html; charset=utf-8" } }
-      );
-    }
-
-    const verified = verifyWaActionToken(token, id, action);
-    if (!verified.ok) {
-      return new NextResponse(
-        htmlPage({ title: "Link expired or invalid", body: verified.error, ok: false }),
-        { status: 403, headers: { "Content-Type": "text/html; charset=utf-8" } }
-      );
-    }
-
-    const isConfirm = action === "confirm";
-    const formHtml = `
-      <form method="POST" action="?action=${encodeURIComponent(action)}&t=${encodeURIComponent(token)}" class="actions">
-        <button type="submit" class="${isConfirm ? "btn-primary" : "btn-danger"}">
-          ${isConfirm ? "Yes, confirm order" : "Yes, cancel order"}
-        </button>
-        <a class="btn btn-muted" href="about:blank" onclick="window.close();return false;">Close</a>
-      </form>
-      <p style="margin-top:16px;font-size:12px;color:#94a3b8">This page does nothing until you press the button. Login is not required for this one-time signed action.</p>
-    `;
-
-    return new NextResponse(
-      htmlPage({
-        title: isConfirm ? "Confirm this order?" : "Cancel this order?",
-        body: isConfirm
-          ? "Tap the green button only if you want to mark this order as confirmed."
-          : "Tap the red button only if you want to cancel this order.",
-        ok: true,
-        formHtml,
-      }),
-      {
-        status: 200,
-        headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "no-store",
-          "X-Robots-Tag": "noindex, nofollow",
-        },
-      }
+    const num = `<strong>${escapeHtml(order.orderNumber)}</strong>`;
+    return respond(
+      isConfirm
+        ? { title: "Order confirmed", body: `Thank you! Your order ${num} is confirmed.${advanceNote(order)}`, ok: true }
+        : { title: "Order cancelled", body: `Your order ${num} is cancelled. ${shopLink()}`, ok: true }
     );
   } catch (error) {
-    return new NextResponse(
-      htmlPage({
-        title: "Something went wrong",
-        body: error.message || "Could not open action page.",
-        ok: false,
-      }),
-      { status: 500, headers: { "Content-Type": "text/html; charset=utf-8" } }
-    );
-  }
-}
-
-/** POST: human confirmed — apply status change. */
-export async function POST(request, { params }) {
-  try {
-    const { id } = await params;
-    const parsed = parseActionRequest(request, id);
-    const result = await applyWaAction(parsed);
-    return new NextResponse(
-      htmlPage({ title: result.title, body: result.body, ok: result.ok }),
-      {
-        status: result.status,
-        headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "no-store",
-          "X-Robots-Tag": "noindex, nofollow",
-        },
-      }
-    );
-  } catch (error) {
-    return new NextResponse(
-      htmlPage({
-        title: "Something went wrong",
-        body: error.message || "Could not update order.",
-        ok: false,
-      }),
-      { status: 500, headers: { "Content-Type": "text/html; charset=utf-8" } }
-    );
+    console.error("[wa-action] POST", error);
+    return respond({ title: "Something went wrong", body: `Your answer was not saved. ${REPLY_HELP}` }, 500);
   }
 }

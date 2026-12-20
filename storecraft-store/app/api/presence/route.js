@@ -7,6 +7,7 @@ import { geoFromRequest } from "@/lib/presenceGeo";
 import { cachedIpGeo, clientIpFromHeaders, deviceLabelFromUserAgent } from "@/lib/customerIp";
 import { isBotUserAgent, visitSource } from "@/lib/visitSource";
 import { PAID_TRAFFIC_COOKIE } from "@/lib/paidTraffic";
+import { applyBrowserAttributionCookies } from "@/lib/orderAttribution";
 
 const SESSION_RE = /^[a-zA-Z0-9_-]{8,80}$/;
 
@@ -59,6 +60,7 @@ export async function POST(request) {
       search: String(body.q || "").slice(0, 500),
       ownHost,
       paidCookie: request.cookies.get(PAID_TRAFFIC_COOKIE)?.value || "",
+      userAgent: ua,
     });
 
     await dbConnect();
@@ -106,7 +108,16 @@ export async function POST(request) {
       }
     }
 
-    return NextResponse.json({ success: true, ok: true });
+    const response = NextResponse.json({ success: true, ok: true });
+    // Only the first ping of a page load carries the referrer.
+    if (typeof body.ref === "string") {
+      applyBrowserAttributionCookies(request, response, {
+        referrer: body.ref.slice(0, 500),
+        search: String(body.q || "").slice(0, 500),
+        path,
+      });
+    }
+    return response;
   } catch (e) {
     return NextResponse.json({ success: false, error: e.message || "Presence failed." }, { status: 500 });
   }

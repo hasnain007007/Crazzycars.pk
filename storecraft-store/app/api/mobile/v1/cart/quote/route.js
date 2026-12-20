@@ -4,7 +4,7 @@
  * Does NOT place an order. Returns quote with minOrderAmount + meetsMinOrder warning.
  *
  * Body:
- *   items: [{ productId, quantity, variantId?, matchedCombination? }]
+ *   items: [{ productId, quantity, variantId?, matchedCombination?, selectedAddOns?: [{ name }] }]
  *   couponCode?: string
  *   shippingAddress?: { city, state, country }
  *   paymentMethod?: string (default "cod")
@@ -17,6 +17,7 @@ import Coupon from "@/lib/models/Coupon.model";
 import Settings, { SETTINGS_SINGLETON_KEY } from "@/lib/models/Settings.model";
 import ShippingZone from "@/lib/models/Shipping.model";
 import { effectiveUnitPrice } from "@/lib/storePricing";
+import { addOnsTotal, pickAddOns } from "@/lib/addOnPricing";
 import { roundRupees } from "@/lib/currency";
 import { computeCodAdvanceDue } from "@/lib/productAdvance";
 import { quoteShipping } from "@/lib/shippingZoneWeight";
@@ -160,7 +161,9 @@ export async function POST(request) {
     const qty = Math.max(1, Math.min(99, parseInt(item.quantity, 10) || 1));
     (p.categories || []).forEach((c) => categoryIdSet.add(String(c)));
 
-    const { unitPrice, perUnitWeightKg, isBulky } = getItemPrice(p, item);
+    const { unitPrice: optionUnitPrice, perUnitWeightKg, isBulky } = getItemPrice(p, item);
+    const selectedAddOns = pickAddOns(p, item.selectedAddOns);
+    const unitPrice = roundRupees(optionUnitPrice + addOnsTotal(selectedAddOns));
     const lineTotal = roundRupees(unitPrice * qty);
     subtotal += lineTotal;
     totalWeightKg += perUnitWeightKg * qty;
@@ -171,6 +174,7 @@ export async function POST(request) {
       slug: p.slug,
       image: p.media?.images?.find((i) => i.isMain)?.url || p.media?.images?.[0]?.url || "",
       unitPrice,
+      selectedAddOns,
       quantity: qty,
       total: lineTotal,
       isBulky,

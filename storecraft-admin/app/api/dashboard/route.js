@@ -40,7 +40,7 @@ const NOT_VOID = { $nin: ["cancelled", "returned", "refunded"] };
 const ORDER_FIELDS =
   "createdAt orderStatus paymentStatus paymentMethod payment.method payment.paidAmount pricing.total pricing.discount total " +
   "items.productId items.quantity items.unitPrice items.unitCost items.name shippingAddress.city " +
-  "attribution.label attribution.channel aiAttributedSource";
+  "attribution.label attribution.channel aiAttributedSource orderSource";
 /** Parcels still "shipped" after this many days usually mean courier status is not syncing. */
 const STUCK_SHIPPED_DAYS = 10;
 

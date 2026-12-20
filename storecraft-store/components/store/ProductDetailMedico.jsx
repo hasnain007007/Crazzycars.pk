@@ -935,6 +935,9 @@ export function ProductDetailMedico({
         .filter(Boolean),
       variationLabel,
       selectedOptions: optionEntries.length ? optionEntries : null,
+      selectedAddOns: selectedAddOns.length
+        ? selectedAddOns.map((a) => ({ name: a.name, price: Number(a.price) || 0 }))
+        : undefined,
       // Keep both shapes so checkout can resolve price/stock even if combo state lagged.
       matchedCombination: combo
         ? {

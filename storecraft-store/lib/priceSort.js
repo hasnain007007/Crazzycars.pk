@@ -59,6 +59,32 @@ export async function findPriceSortedPage(
   return { rows: ids.map((id) => byId.get(String(id))).filter(Boolean), total: ordered.length };
 }
 
+/** "1500" → 1500; empty, negative or not a number → null (no limit). */
+export function priceLimit(raw) {
+  if (raw == null || String(raw).trim() === "") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+export function inShownPriceRange(product, min, max) {
+  const price = effectiveUnitPrice(product);
+  return (min == null || price >= min) && (max == null || price <= max);
+}
+
+/**
+ * Price filter by what the shopper pays (sale dates and the body kit rule included),
+ * as a Mongo condition to add to a list's filter. Null when no limit was asked for.
+ */
+export async function shownPriceRangeFilter(Product, baseFilter, { min = null, max = null } = {}) {
+  if (min == null && max == null) return null;
+  const light = await Product.find(baseFilter)
+    .select(PRICE_FIELDS)
+    .populate("categories", "name slug")
+    .maxTimeMS(8000)
+    .lean();
+  return { _id: { $in: light.filter((p) => inShownPriceRange(p, min, max)).map((p) => p._id) } };
+}
+
 function loadFull(Product, where, { select, populate }) {
   let query = Product.find(where);
   if (select) query = query.select(select);

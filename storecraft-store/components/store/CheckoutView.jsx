@@ -59,6 +59,7 @@ import {
 import { stageFromCheckoutStep } from "@/lib/cartSyncNormalize";
 import { CarLoader } from "@/components/store/EmptyArt";
 import { thumbImgProps } from "@/lib/thumbImg";
+import { addOnsKey } from "@/lib/addOnPricing";
 
 function lineKey(x) {
   const m = x?.customMeasurements && typeof x.customMeasurements === "object" ? x.customMeasurements : {};
@@ -66,7 +67,7 @@ function lineKey(x) {
     .sort()
     .map((k) => `${k}:${m[k]}`)
     .join("|");
-  return `${x.productId}::${x.variationLabel || ""}::${mk}`;
+  return `${x.productId}::${x.variationLabel || ""}::${mk}::${addOnsKey(x.selectedAddOns)}`;
 }
 
 /** Client-side guard so users only see variant errors when options are actually required and missing. */
@@ -1020,6 +1021,7 @@ export function CheckoutView() {
             shippingPriceSurcharge: x.shippingPriceSurcharge || 0,
             estimatedShipping: x.estimatedShipping || 0,
             customMeasurements: x.customMeasurements || {},
+            selectedAddOns: Array.isArray(x.selectedAddOns) ? x.selectedAddOns : undefined,
           })),
           customer: {
             ...customer,
@@ -1225,6 +1227,9 @@ export function CheckoutView() {
             <span className="min-w-0 flex-1">
               {x.name} ×{x.quantity}
               {x.variationLabel ? <span className="block text-xs text-zinc-500">{x.variationLabel}</span> : null}
+              {Array.isArray(x.selectedAddOns) && x.selectedAddOns.length ? (
+                <span className="block text-xs text-zinc-500">+ {x.selectedAddOns.map((a) => a.name).join(", ")}</span>
+              ) : null}
               {x.customMeasurements && Object.keys(x.customMeasurements).length ? (
                 <span className="mt-1 block text-xs text-blue-700">
                   {Object.entries(x.customMeasurements)

@@ -7,6 +7,7 @@ import { dbConnect } from "@/lib/db";
 import { getRequestUser } from "@/lib/getRequestUser";
 import Order from "@/lib/models/Order.model";
 import { buildWaActionUrl } from "@/lib/waActionToken";
+import { getStorefrontBaseUrl } from "@/lib/storefrontUrl";
 import {
   buildReviewRequestUrl,
   buildReviewRequestWhatsAppMessage,
@@ -36,8 +37,9 @@ export async function GET(request, { params }) {
       request.headers.get("origin") ||
       `${request.nextUrl.protocol}//${request.nextUrl.host}`;
 
-    const confirmUrl = buildWaActionUrl(base, id, "confirm");
-    const cancelUrl = buildWaActionUrl(base, id, "cancel");
+    // Customers open these, so they use the shop address (the store passes them on to this app).
+    const confirmUrl = buildWaActionUrl(getStorefrontBaseUrl(), id, "confirm");
+    const cancelUrl = buildWaActionUrl(getStorefrontBaseUrl(), id, "cancel");
     const reviewUrl = buildReviewRequestUrl(base, id);
     const reviewMessage = reviewUrl ? buildReviewRequestWhatsAppMessage(order, reviewUrl) : "";
     const productImages = (order.items || [])

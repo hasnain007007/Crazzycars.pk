@@ -210,10 +210,15 @@ export async function middleware(request) {
       const res = NextResponse.rewrite(dest);
       if (paid) {
         withPaidCookie(request, res);
+      } else {
+        applyOrderAttributionCookies(request, res);
       }
+      // A page that sets a cookie is this visitor's own: never share it from a cache.
       res.headers.set(
         "Cache-Control",
-        "public, s-maxage=3600, stale-while-revalidate=86400"
+        res.headers.get("set-cookie")
+          ? "private, no-store"
+          : "public, s-maxage=3600, stale-while-revalidate=86400"
       );
       return res;
     }

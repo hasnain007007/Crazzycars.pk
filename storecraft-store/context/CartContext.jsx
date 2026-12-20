@@ -8,6 +8,7 @@ import { resolveProductContentId, trackAddToCart } from "@/lib/metaPixel";
 import { flushCartSyncOnUnload, syncCartToServer } from "@/lib/cartSyncClient";
 import { authCustomerContact, seedCheckoutDraftFromAuth } from "@/lib/checkoutDraft";
 import { useCustomer } from "@/lib/customerAuth";
+import { addOnsKey } from "@/lib/addOnPricing";
 
 const STORAGE_KEY = "cart_items";
 const LEGACY_STORAGE_KEY = "sialkot_store_cart_v1";
@@ -61,6 +62,12 @@ function getItemId(item) {
 function lineKey(item) {
   const variantId = String(item?.variantId || "").trim();
   return `${getItemId(item)}::${variantId}::${item?.variationLabel || ""}::${measurementKey(item?.customMeasurements)}`;
+}
+
+/** Line id: the product id, plus the add-on choice so "with Safe Box" is changed or removed on its own. */
+function lineIdFor(productId, selectedAddOns) {
+  const extras = addOnsKey(selectedAddOns);
+  return extras ? `${productId}~${extras}` : productId;
 }
 
 function computeRequiresVariant(row) {
@@ -189,8 +196,10 @@ export function CartProvider({ children, shopifyEnabled = false }) {
         // Continue into the local cart flow if Shopify credentials are unavailable.
       }
     }
-    const itemId = getItemId(row);
-    if (!itemId) return;
+    const productId = String(row.productId || getItemId(row) || "");
+    if (!productId) return;
+    const addOns = Array.isArray(row.selectedAddOns) && row.selectedAddOns.length ? row.selectedAddOns : undefined;
+    const itemId = lineIdFor(productId, addOns);
     // The product flies into the cart icon (microMotion.js) and the drawer opens as it lands.
     // Only when the drawer is wanted: "Buy now" goes straight to checkout and must never wait.
     const flight = { image: row.image || "", wait: 0 };
@@ -217,7 +226,7 @@ export function CartProvider({ children, shopifyEnabled = false }) {
             _id: itemId,
             id: itemId,
             itemId,
-            productId: itemId,
+            productId,
             slug: row.slug,
             name: row.name,
             image: row.image || "",
@@ -229,6 +238,7 @@ export function CartProvider({ children, shopifyEnabled = false }) {
             selectedVariation: row.selectedVariation || null,
             matchedCombination: row.matchedCombination || null,
             selectedOptions: Array.isArray(row.selectedOptions) ? row.selectedOptions : null,
+            selectedAddOns: addOns,
             simpleVariations: Array.isArray(row.simpleVariations) ? row.simpleVariations : [],
             variationCombinations: Array.isArray(row.variationCombinations) ? row.variationCombinations : [],
             requiresVariant: computeRequiresVariant(row),

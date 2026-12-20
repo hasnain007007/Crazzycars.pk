@@ -4,7 +4,7 @@ import Category from "@/lib/models/Category.model";
 import Product from "@/lib/models/Product.model";
 import { buildMakeModelProductOr } from "@/lib/productVehicleQuery";
 import { serializeStoreProductSummary } from "@/lib/storeSerialize";
-import { findSortedPage } from "@/lib/priceSort";
+import { findSortedPage, priceLimit, shownPriceRangeFilter } from "@/lib/priceSort";
 import { queryProductsWithSearch } from "@/lib/productSearch";
 import { WEBSITE_PRODUCT_FILTER } from "@/lib/productVisibility";
 
@@ -13,23 +13,6 @@ function escapeRegex(s) {
 }
 
 /** Effective list price for filtering: sale price when valid sale, else regular. */
-function effectivePriceExpr() {
-  return {
-    $cond: [
-      {
-        $and: [
-          { $gt: [{ $ifNull: ["$pricing.salePrice", 0] }, 0] },
-          {
-            $lt: [{ $ifNull: ["$pricing.salePrice", 0] }, { $ifNull: ["$pricing.regularPrice", 0] }],
-          },
-        ],
-      },
-      { $ifNull: ["$pricing.salePrice", 0] },
-      { $ifNull: ["$pricing.regularPrice", 0] },
-    ],
-  };
-}
-
 export async function GET(request) {
   try {
     await dbConnect();
@@ -121,23 +104,12 @@ export async function GET(request) {
       });
     }
 
-    const minPrice = minPriceRaw != null && minPriceRaw !== "" ? Number(minPriceRaw) : null;
-    if (minPrice != null && Number.isFinite(minPrice) && minPrice >= 0) {
-      andParts.push({
-        $expr: {
-          $gte: [effectivePriceExpr(), minPrice],
-        },
-      });
-    }
-
-    const maxPrice = maxPriceRaw != null && maxPriceRaw !== "" ? Number(maxPriceRaw) : null;
-    if (maxPrice != null && Number.isFinite(maxPrice) && maxPrice >= 0) {
-      andParts.push({
-        $expr: {
-          $lte: [effectivePriceExpr(), maxPrice],
-        },
-      });
-    }
+    // By the price the shopper pays: sale dates and the body kit full-price rule included.
+    const priceRange = await shownPriceRangeFilter(Product, WEBSITE_PRODUCT_FILTER, {
+      min: priceLimit(minPriceRaw),
+      max: priceLimit(maxPriceRaw),
+    });
+    if (priceRange) andParts.push(priceRange);
 
     if (brand) {
       const brandRx = new RegExp(escapeRegex(brand), "i");

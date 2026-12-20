@@ -78,6 +78,9 @@ export function CartPageView() {
                       {item.variationLabel ? (
                         <p className="text-xs text-[#6B7280]">{item.variationLabel}</p>
                       ) : null}
+                      {Array.isArray(item.selectedAddOns) && item.selectedAddOns.length ? (
+                        <p className="text-xs text-[#6B7280]">+ {item.selectedAddOns.map((x) => x.name).join(", ")}</p>
+                      ) : null}
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                         <div className="inline-flex items-center gap-2">
                           <button

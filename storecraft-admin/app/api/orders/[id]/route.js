@@ -29,7 +29,7 @@ import {
   isBrokenCloudinaryUrl,
   productMainImageUrl,
 } from "@/lib/resolveLineItemImage";
-import { orderOriginLabel, serializeAttribution } from "@/lib/orderOrigin";
+import { orderOriginLabel, originEvidence, serializeAttribution } from "@/lib/orderOrigin";
 
 /** Manual Pakistani methods staff may assign (no card gateways). */
 const STAFF_PAYMENT_METHODS = new Set([
@@ -184,6 +184,7 @@ function serializeOrder(doc, productImageById = null) {
     aiAttributedAt: o.aiAttributedAt || null,
     attribution: serializeAttribution(o.attribution),
     origin: orderOriginLabel(o) || "Direct",
+    originEvidence: originEvidence(o),
     ...serializeCustomerNetwork(o),
     hasPostexLabel: Boolean(o.postexLabel),
     hasRunCourierLabel: Boolean(o.runCourierLabel) && isRunCourierOrder(o),
