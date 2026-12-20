@@ -53,3 +53,17 @@ describe("price filter by the price customers pay", () => {
     assert.equal(priceLimit("0"), 0);
   });
 });
+
+describe("category coupons", async () => {
+  const { productCategoryIds, computeCouponDiscount } = await import("../storecraft-store/lib/couponCompute.js");
+  const coupon = { code: "KITS10", status: "active", appliesTo: "categories", categoryIds: ["c1"], discountType: "percentage", discountValue: 10 };
+  it("reads category ids whether or not categories were looked up", () => {
+    assert.deepEqual(productCategoryIds({ categories: [{ _id: "c1", slug: "spoilers" }, "c2"] }), ["c1", "c2"]);
+    assert.deepEqual(productCategoryIds({}), []);
+  });
+  it("a looked-up product in the coupon's category gets the discount", () => {
+    const ids = productCategoryIds({ categories: [{ _id: "c1", slug: "spoilers" }] });
+    assert.equal(computeCouponDiscount(coupon, 5000, ids).discount, 500);
+    assert.equal(computeCouponDiscount(coupon, 5000, productCategoryIds({ categories: [{ _id: "c9" }] })).valid, false);
+  });
+});

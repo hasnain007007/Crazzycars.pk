@@ -10,7 +10,7 @@ import Order from "@/lib/models/Order.model";
 import Product from "@/lib/models/Product.model";
 import Settings, { SETTINGS_SINGLETON_KEY } from "@/lib/models/Settings.model";
 import ShippingZone from "@/lib/models/Shipping.model";
-import { computeCouponDiscount } from "@/lib/couponCompute";
+import { computeCouponDiscount, productCategoryIds } from "@/lib/couponCompute";
 import { couponUsedByPhone } from "@/lib/couponOncePerCustomer";
 import { sendAdminOrderNotification, sendCustomerOrderConfirmation } from "@/lib/email";
 import {
@@ -606,7 +606,7 @@ export async function createStoreOrderFromRequest(request, opts = {}) {
       const p = byId.get(pid);
       if (!p) continue;
       const qty = Math.max(1, Math.min(99, parseInt(raw.quantity, 10) || 1));
-      (p.categories || []).forEach((c) => categoryIdSet.add(String(c)));
+      productCategoryIds(p).forEach((id) => categoryIdSet.add(id));
       const hasLegacyVariants = legacyVariantsLength(p) > 0;
       const hasComboMatrix =
         Array.isArray(p.variationCombinations) &&

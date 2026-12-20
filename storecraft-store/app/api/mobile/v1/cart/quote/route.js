@@ -26,7 +26,7 @@ import {
   computeAdvancePaymentDiscount,
   normalizeShippingRules,
 } from "@/lib/freeDelivery";
-import { computeCouponDiscount } from "@/lib/couponCompute";
+import { computeCouponDiscount, productCategoryIds } from "@/lib/couponCompute";
 import { buildCodUnavailableMessage, isBodyKitProduct, productAllowsCod } from "@/lib/codEligibility";
 import { productIsBulkyForShipping } from "@/lib/bulkyShipping";
 import { cartIsShopPaidFreightOnly } from "@/lib/shippingTier";
@@ -159,7 +159,7 @@ export async function POST(request) {
     const p = byId.get(pid);
     if (!p) continue;
     const qty = Math.max(1, Math.min(99, parseInt(item.quantity, 10) || 1));
-    (p.categories || []).forEach((c) => categoryIdSet.add(String(c)));
+    productCategoryIds(p).forEach((id) => categoryIdSet.add(id));
 
     const { unitPrice: optionUnitPrice, perUnitWeightKg, isBulky } = getItemPrice(p, item);
     const selectedAddOns = pickAddOns(p, item.selectedAddOns);

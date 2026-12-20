@@ -1,4 +1,15 @@
 /**
+ * Category ids of a product for coupon checks. Works whether categories were looked up
+ * (objects with _id) or not (plain ids): looked-up ones used to become "[object Object]",
+ * so coupons for chosen categories never applied when the order was placed.
+ */
+export function productCategoryIds(product) {
+  return (Array.isArray(product?.categories) ? product.categories : [])
+    .map((c) => String(c?._id ?? c ?? "").trim())
+    .filter((id) => id && id !== "[object Object]");
+}
+
+/**
  * Compute discount for a coupon against an order subtotal (server-side).
  */
 export function computeCouponDiscount(coupon, orderAmount, categoryIds = []) {
