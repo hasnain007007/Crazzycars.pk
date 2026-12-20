@@ -85,7 +85,7 @@ describe("app policy pages", async () => {
     assert.equal((page.content.match(/<h2>/g) || []).length, getShippingPolicySections().filter((s) => s.heading).length);
   });
   it("delivery intro names every booking advance amount, not only the lowest", () => {
-    assert.match(SHIPPING_POLICY_INTRO, /Rs 300 \/ 600 \/ 1,000 booking advance/);
+    for (const amount of ["Rs. 300", "Rs. 600", "Rs. 1,000"]) assert.ok(SHIPPING_POLICY_INTRO.includes(amount), amount);
     assert.doesNotMatch(SHIPPING_POLICY_INTRO, /needs a Rs\. 300 booking/);
   });
   it("other pages still come from the saved pages", () => {
