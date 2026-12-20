@@ -45,12 +45,13 @@ export function resolveInventoryProduct(product, byId = null) {
  */
 export function sharedStockQuantity(product, byId = null) {
   const target = resolveInventoryProduct(product, byId);
-  return (
-    Number(target?.inventory?.quantity) ||
-    Number(target?.inventory?.stock) ||
-    Number(target?.stock) ||
-    0
-  );
+  // inventory.quantity is the count the admin and checkout keep up to date. A real 0 means sold out:
+  // never fall back to the old imported `stock` number then, or a sold-out item shows "In stock".
+  const qty = target?.inventory?.quantity;
+  if (qty !== undefined && qty !== null && qty !== "" && Number.isFinite(Number(qty))) {
+    return Math.max(0, Number(qty));
+  }
+  return Number(target?.inventory?.stock) || Number(target?.stock) || 0;
 }
 
 export function sharedTracksInventory(product, byId = null) {
