@@ -6,8 +6,8 @@
  * Category expansion closed after Batch 4 (29/30 non-parent leaves with SKUs).
  */
 import { STORE_POLICY } from "../../config/store-policy.js";
-import { COD_ADVANCE_AMOUNT } from "../../config/checkout-money.js";
 import {
+  codAdvanceTierSummary,
   deliveryEtaSummary,
   formatPkrAmount,
   getFaqItems,
@@ -31,7 +31,7 @@ function feeAmounts() {
   return {
     regular: formatPkrAmount(STORE_POLICY.shipping.standardFeePKR),
     bulky: formatPkrAmount(STORE_POLICY.shipping.bulkyFeePKR || 500),
-    booking: formatPkrAmount(COD_ADVANCE_AMOUNT),
+    booking: codAdvanceTierSummary(),
   };
 }
 
@@ -1918,7 +1918,7 @@ export function buildVehicleKeywordFaqs(vehicle, { hasSplitterProducts = false }
     },
     {
       question: `Do you offer COD when ordering ${name} accessories?`,
-      answer: `${CATEGORY_COD_FAQ_ANSWER} The booking advance is ${fees.booking} and is deducted from your total. Body kits remain prepaid only.`,
+      answer: `${CATEGORY_COD_FAQ_ANSWER} The booking advance depends on your order total: ${fees.booking}. It is deducted from your total. Body kits remain prepaid only.`,
     },
     {
       question: `Do ${name} accessories need professional installation?`,
