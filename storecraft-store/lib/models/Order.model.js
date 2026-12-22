@@ -222,6 +222,11 @@ const orderSchema = new mongoose.Schema(
       destinationCity: { type: String, default: "", trim: true },
       destinationReceived: { type: Boolean, default: false },
     },
+    /**
+     * Courier could not deliver (customer not available, refused, address problem…) or the parcel
+     * is going back. Set by tracking refreshes; see storecraft-admin/lib/deliveryIssue.js.
+     */
+    deliveryIssue: { type: mongoose.Schema.Types.Mixed, default: undefined },
     statusHistory: { type: [statusHistoryEntrySchema], default: [] },
     internalNotes: { type: [internalNoteSchema], default: [] },
     stockMoves: { type: [mongoose.Schema.Types.Mixed], default: undefined },

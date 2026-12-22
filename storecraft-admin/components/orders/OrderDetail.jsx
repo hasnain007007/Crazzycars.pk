@@ -4,6 +4,7 @@
 "use client";
 
 import Link from "next/link";
+import { issueLabel, replySummary } from "@/lib/deliveryIssue";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
@@ -1124,9 +1125,11 @@ export function OrderDetail({ orderId }) {
     setLiveTrackingLoading(true);
     try {
       const useRunCourier = isRunCourierOrder(orderHint);
+      // orderId lets the server keep the courier's reason when a delivery failed.
+      const forOrder = orderHint?._id || orderHint?.id ? `&orderId=${encodeURIComponent(orderHint._id || orderHint.id)}` : "";
       const endpoint = useRunCourier
-        ? `/api/runcourier/track?trackingNumber=${encodeURIComponent(id)}`
-        : `/api/postex/track?trackingNumber=${encodeURIComponent(id)}`;
+        ? `/api/runcourier/track?trackingNumber=${encodeURIComponent(id)}${forOrder}`
+        : `/api/postex/track?trackingNumber=${encodeURIComponent(id)}${forOrder}`;
       const res = await fetch(endpoint, { credentials: "include" });
       const json = await res.json();
       if (json.success) {
@@ -1135,8 +1138,8 @@ export function OrderDetail({ orderId }) {
       }
       // Fallback: try the other courier once
       const alt = useRunCourier
-        ? `/api/postex/track?trackingNumber=${encodeURIComponent(id)}`
-        : `/api/runcourier/track?trackingNumber=${encodeURIComponent(id)}`;
+        ? `/api/postex/track?trackingNumber=${encodeURIComponent(id)}${forOrder}`
+        : `/api/runcourier/track?trackingNumber=${encodeURIComponent(id)}${forOrder}`;
       const res2 = await fetch(alt, { credentials: "include" });
       const json2 = await res2.json();
       if (json2.success) {
@@ -2225,6 +2228,30 @@ export function OrderDetail({ orderId }) {
                         </ul>
                       </div>
                     ) : null}
+                    {(() => {
+                      const di = liveTracking?.deliveryIssue || order.deliveryIssue;
+                      if (!di?.type) return null;
+                      return (
+                        <div className={`mt-2 rounded-lg border px-3 py-2 text-xs ${di.open ? "border-amber-300 bg-amber-50 text-amber-900" : "border-slate-200 bg-slate-50 text-slate-700"}`}>
+                          <p className="font-semibold">
+                            {di.open ? "Delivery problem: " : "Delivery problem (closed): "}
+                            {issueLabel(di)}
+                            {di.attempts ? ` · ${di.attempts} failed ${di.attempts === 1 ? "try" : "tries"}` : ""}
+                          </p>
+                          {di.reason ? <p className="mt-0.5">Courier: {di.reason}</p> : null}
+                          {di.customerReply?.choice ? (
+                            <p className="mt-0.5">Customer: {replySummary(di.customerReply)}{di.customerReply.address ? ` · new address: ${di.customerReply.address}` : ""}</p>
+                          ) : null}
+                          <p className="mt-0.5">
+                            {di.messagedAt ? `Messaged ${new Date(di.messagedAt).toLocaleString("en-GB")}` : "Customer not messaged yet"}
+                            {" · "}
+                            <a href="/delivery-problems" className="font-semibold text-[#1d6fb8] hover:underline">
+                              Open Delivery problems
+                            </a>
+                          </p>
+                        </div>
+                      );
+                    })()}
                     {liveTrackingLoading ? (
                       <p className="mt-1 text-xs">Loading live status…</p>
                     ) : liveTracking?.status ? (

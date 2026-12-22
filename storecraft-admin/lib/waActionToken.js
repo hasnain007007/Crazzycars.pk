@@ -27,10 +27,10 @@ function secret() {
   return resolveWaActionSecret().key;
 }
 
-export function signWaActionToken(orderId, action) {
+export function signWaActionToken(orderId, action, ttlSec = TTL_SEC) {
   const key = secret();
   if (!key || !orderId || !action) return "";
-  const exp = Math.floor(Date.now() / 1000) + TTL_SEC;
+  const exp = Math.floor(Date.now() / 1000) + (Number(ttlSec) > 0 ? Number(ttlSec) : TTL_SEC);
   const payload = `${orderId}.${action}.${exp}`;
   const sig = crypto.createHmac("sha256", key).update(payload).digest("hex").slice(0, 32);
   return Buffer.from(`${payload}.${sig}`).toString("base64url");

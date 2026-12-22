@@ -31,6 +31,7 @@ const NAV = [
     label: "Sales",
     items: [
       { href: "/orders", label: "Orders", icon: "cart", cap: "canViewOrders" },
+      { href: "/delivery-problems", label: "Delivery problems", icon: "truck", cap: "canViewOrders" },
       { href: "/abandoned-carts", label: "Abandoned carts", icon: "cart", cap: "canManageOrders" },
       { href: "/invoices", label: "Invoices", icon: "invoice", cap: "canManageOrders" },
       { href: "/accounts/receive", label: "Receive payment", icon: "cash", cap: "canManageOrders" },
