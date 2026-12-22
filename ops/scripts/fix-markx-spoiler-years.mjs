@@ -26,7 +26,9 @@ export function fixYears(s) {
   return s
     .replace(/2020-2022/g, "2004-2011")
     .replace(/2020–2022/g, "2004–2011")
-    .replace(/mark x 2020 spoiler/gi, "mark x 2004 spoiler");
+    .replace(/mark x 2020 spoiler/gi, "mark x 2004 spoiler")
+    // Fitment section written as single years (missed by the first run, 21 Dec).
+    .replace(/Toyota Mark X: 2020, 2021, 2022\.?/g, "Toyota Mark X: 2004–2011.");
 }
 
 export function planSet(p) {
@@ -38,6 +40,7 @@ export function planSet(p) {
   put("slug", NEW_SLUG);
   put("shortDescription", fixYears(p.shortDescription));
   put("longDescription", fixYears(p.longDescription));
+  put("description", fixYears(p.description));
   put("metaTitle", fixYears(p.metaTitle));
   put("metaDescription", fixYears(p.metaDescription));
   if (Array.isArray(p.tags)) put("tags", p.tags.map(fixYears));
@@ -79,6 +82,12 @@ async function main() {
     if (p.slug !== OLD_SLUG && p.slug !== NEW_SLUG) throw new Error(`unexpected slug ${p.slug}`);
     if (await Products.countDocuments({ slug: NEW_SLUG, _id: { $ne: _id } })) throw new Error("new slug already used");
     const set = planSet(p);
+    // Show any other field that still mentions the impossible years.
+    const walk = (o, at) => {
+      if (typeof o === "string") { if (/\b202[0-2]\b/.test(o) && !/\/media\//.test(o)) console.log("still has 2020-22:", at, JSON.stringify(o).slice(0, 120)); return; }
+      if (o && typeof o === "object" && !(o instanceof Date) && !o._bsontype) for (const [k, v] of Object.entries(o)) walk(v, at ? `${at}.${k}` : k);
+    };
+    walk({ ...p, ...Object.fromEntries(Object.entries(set).filter(([k]) => !k.includes("."))) }, "");
     for (const [k, v] of Object.entries(set)) console.log(k, "=>", JSON.stringify(v).slice(0, 200));
     if (!process.argv.includes("--apply")) {
       console.log("\nDRY RUN — nothing written. Re-run with --apply.");

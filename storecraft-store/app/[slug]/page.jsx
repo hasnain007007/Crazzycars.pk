@@ -595,8 +595,10 @@ export const generateMetadata = withSafeMetadata(withQuickWinMetadata(async func
         title: title,
         description,
         // Next.js metadata only allows website|article|profile|… — not OG "product".
-        // Emit og:type=product via <meta> in the page body (see Product page JSX).
-        type: "website",
+        // type is set to undefined on purpose: left out, Next.js carries the layout's
+        // og:type=website over, and the page would have two og:type tags. The page
+        // body emits the one og:type=product (see Product page JSX).
+        type: undefined,
         locale: PK_OG_LOCALE,
         url: canonical,
         siteName: BRAND_NAME,
@@ -869,7 +871,6 @@ export default async function ProductPage({ params, searchParams }) {
       <>
         {/* OG product type — Next.js rejects openGraph.type=product */}
         <meta property="og:type" content="product" />
-        <meta property="og:locale" content="en_PK" />
         <meta property="product:brand" content={BRAND_NAME} />
         {(() => {
           const amount = Number(content.data?.price || content.data?.regularPrice || 0);
