@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { hashPassword, logActivity } from "@/lib/auth";
+import { MIN_ADMIN_PASSWORD_LENGTH, hashPassword, logActivity } from "@/lib/auth";
 import { dbConnect } from "@/lib/db";
 import { getRequestUser } from "@/lib/getRequestUser";
 import { denyUnlessCapability } from "@/lib/denyCapability";
@@ -52,6 +52,12 @@ export async function POST(request) {
     if (!name || !email || !password) {
       return NextResponse.json(
         { success: false, error: "Name, email, and password are required." },
+        { status: 400 }
+      );
+    }
+    if (password.length < MIN_ADMIN_PASSWORD_LENGTH) {
+      return NextResponse.json(
+        { success: false, error: `Password must be at least ${MIN_ADMIN_PASSWORD_LENGTH} characters.` },
         { status: 400 }
       );
     }
