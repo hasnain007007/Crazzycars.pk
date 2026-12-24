@@ -41,6 +41,7 @@ import {
 } from "@/lib/postex";
 import {
   isRunCourierOrder,
+  isPostexOrder,
   runCourierPublicTrackingUrl,
 } from "@/lib/runcourier";
 import RunCourierBookingPanel from "@/components/runcourier/RunCourierBookingPanel";
@@ -983,6 +984,7 @@ export function OrderDetail({ orderId }) {
   const [draftPricing, setDraftPricing] = useState(null);
   const [showRunCourierForm, setShowRunCourierForm] = useState(false);
   const [runCourierRebook, setRunCourierRebook] = useState(false);
+  const [cancellingBooking, setCancellingBooking] = useState(false);
   const [editingOrderNumber, setEditingOrderNumber] = useState(false);
   const [orderNumberDraft, setOrderNumberDraft] = useState("");
   const [savingOrderNumber, setSavingOrderNumber] = useState(false);
@@ -1261,6 +1263,55 @@ export function OrderDetail({ orderId }) {
       () => toast.success("Tracking link copied."),
       () => toast.error("Could not copy link.")
     );
+  }
+
+  /** Cancel the courier booking (PostEx or Leopards via Run Courier). The order itself stays open. */
+  async function cancelCourierBooking() {
+    const tn = order?.trackingNumber || order?.tracking?.number || trackingNumber;
+    if (!tn) {
+      toast.error("This order has no booking to cancel.");
+      return;
+    }
+    const viaRunCourier = isRunCourierOrder(order);
+    if (!viaRunCourier && !isPostexOrder(order)) {
+      toast.error("This parcel was not booked through PostEx or Leopards. Cancel it with the courier directly.");
+      return;
+    }
+    const courierName = viaRunCourier ? "Leopards" : "PostEx";
+    if (
+      !window.confirm(
+        `Cancel the ${courierName} booking ${tn}?\n\nThe parcel will be removed from ${courierName} and the tracking number cleared. The order stays open, so you can book it again.`
+      )
+    ) {
+      return;
+    }
+    setCancellingBooking(true);
+    try {
+      const res = await fetch(viaRunCourier ? "/api/runcourier/cancel" : "/api/postex/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ orderId, trackingNumber: tn }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        toast.error(data.error || `${courierName} did not cancel the booking.`, { duration: 10000 });
+        return;
+      }
+      setTrackingNumber("");
+      setTrackingUrl("");
+      setHasLabel(false);
+      setLiveTracking(null);
+      setPostexSuccess("");
+      setShowPostexForm(false);
+      setShowRunCourierForm(false);
+      toast.success(`${courierName} booking ${tn} cancelled.`);
+      await load();
+    } catch {
+      toast.error("Network error. Please try again.");
+    } finally {
+      setCancellingBooking(false);
+    }
   }
 
   function sendTrackingWhatsApp() {
@@ -2409,6 +2460,16 @@ export function OrderDetail({ orderId }) {
                     >
                       Re-book Leopards
                     </button>
+                    {isRunCourierOrder(order) || isPostexOrder(order) ? (
+                    <button
+                      type="button"
+                      disabled={cancellingBooking}
+                      onClick={cancelCourierBooking}
+                      className="rounded-md border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60 dark:border-red-900 dark:bg-slate-800 dark:text-red-300"
+                    >
+                      {cancellingBooking ? "Cancelling…" : "Cancel booking"}
+                    </button>
+                    ) : null}
                   </div>
 
                   {showPostexForm ? postexBookingSection : null}
