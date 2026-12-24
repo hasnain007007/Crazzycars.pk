@@ -79,6 +79,17 @@ function sanitizeImageList(images) {
 
 export function sanitizeOpenGraph(og) {
   if (!og || typeof og !== "object") return { type: "website" };
+  // A page that sets `type: undefined` on purpose (product pages, which emit their
+  // own og:type=product tag) gets no type key at all, so Next.js writes no og:type.
+  // (The key must be removed: Next.js throws on a present-but-undefined type.)
+  if (Object.prototype.hasOwnProperty.call(og, "type") && og.type === undefined) {
+    const { type: _omit, ...rest } = og;
+    const images = sanitizeImageList(og.images);
+    if (images) rest.images = images;
+    else delete rest.images;
+    if (og.url != null && typeof og.url !== "string") rest.url = asMetaString(og.url);
+    return rest;
+  }
   const raw = asMetaString(og.type || "website").trim().toLowerCase();
   const type = OG_TYPES.has(raw) ? raw : "website";
   const next = { ...og, type };

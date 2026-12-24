@@ -49,6 +49,9 @@ export function verifyToken(input) {
   }
 }
 
+/** New or changed admin passwords must be at least this long. */
+export const MIN_ADMIN_PASSWORD_LENGTH = 10;
+
 export async function hashPassword(password) {
   return bcrypt.hash(password, 12);
 }

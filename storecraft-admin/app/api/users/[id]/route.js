@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
-import { hashPassword, logActivity } from "@/lib/auth";
+import { MIN_ADMIN_PASSWORD_LENGTH, JWT_COOKIE_MAX_AGE_SEC, hashPassword, logActivity, signToken } from "@/lib/auth";
+import { JWT_COOKIE_NAME } from "@/lib/constants";
+import { refreshSessionState } from "@/lib/sessionGuard";
 import { dbConnect } from "@/lib/db";
 import { getRequestUser } from "@/lib/getRequestUser";
 import { denyUnlessCapability } from "@/lib/denyCapability";
@@ -67,6 +69,8 @@ export async function PUT(request, context) {
       );
     }
 
+    const roleBefore = normalizeRole(doc.role);
+    const statusBefore = doc.status;
     if (body.name !== undefined) doc.name = String(body.name || "").trim();
     if (body.email !== undefined) doc.email = String(body.email || "").trim().toLowerCase();
     if (!self && body.role !== undefined && ASSIGNABLE_ROLES.includes(body.role)) {
@@ -101,10 +105,21 @@ export async function PUT(request, context) {
 
     const pwd = String(body.password || "").trim();
     if (pwd) {
+      if (pwd.length < MIN_ADMIN_PASSWORD_LENGTH) {
+        return NextResponse.json(
+          { success: false, error: `Password must be at least ${MIN_ADMIN_PASSWORD_LENGTH} characters.` },
+          { status: 400 }
+        );
+      }
       doc.password = await hashPassword(pwd);
     }
 
+    // A new password, role or switch-off signs this account out everywhere.
+    const endSessions = Boolean(pwd) || normalizeRole(doc.role) !== roleBefore || doc.status !== statusBefore;
+    if (endSessions) doc.sessionsValidAfter = new Date();
+
     await doc.save();
+    if (endSessions) await refreshSessionState(id);
     await logActivity({
       user: user.userId,
       userName: user.name || "Admin",
@@ -115,10 +130,25 @@ export async function PUT(request, context) {
       ip: requestIp(request),
     });
     const lean = await User.findById(id).select("-password").lean();
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       user: { ...lean, role: normalizeRole(lean.role), roleRaw: lean.role },
     });
+    if (self && endSessions) {
+      // Keep the person who changed their own password signed in on this device.
+      response.cookies.set(
+        JWT_COOKIE_NAME,
+        signToken({ userId: id, name: doc.name, email: doc.email, role: normalizeRole(doc.role) }),
+        {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+          path: "/",
+          maxAge: JWT_COOKIE_MAX_AGE_SEC,
+        }
+      );
+    }
+    return response;
   } catch (error) {
     if (error.code === 11000) {
       return NextResponse.json({ success: false, error: "Email already in use." }, { status: 400 });
@@ -160,6 +190,7 @@ export async function DELETE(request, context) {
     }
 
     await User.deleteOne({ _id: id });
+    await refreshSessionState(id);
     await logActivity({
       user: user.userId,
       userName: user.name || "Admin",

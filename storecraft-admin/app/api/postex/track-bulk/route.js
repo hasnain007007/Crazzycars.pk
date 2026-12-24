@@ -11,6 +11,7 @@ import { fetchPostexTracking } from "@/lib/postex";
 import { isRunCourierOrder } from "@/lib/runcourier";
 import { ORDER_STATUS_TIMELINE_TITLES } from "@/lib/orderStatusTimeline";
 import { assertCodAdvanceAllowsStatus } from "@/lib/codAdvanceGate";
+import { noteDeliveryIssueFromTracking } from "@/lib/deliveryIssue";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +56,7 @@ export async function POST(request) {
 
     const orders = await Order.find({ _id: { $in: orderIds } })
       .select(
-        "orderNumber orderStatus trackingNumber courier tracking paymentStatus paymentMethod payment pricing total postexCodAmount statusHistory timeline deliveredAt runCourierApi runCourierLabel"
+        "orderNumber orderStatus trackingNumber courier tracking paymentStatus paymentMethod payment pricing total postexCodAmount statusHistory timeline deliveredAt runCourierApi runCourierLabel deliveryIssue"
       )
       .exec();
 
@@ -127,6 +128,8 @@ export async function POST(request) {
         if (!order.tracking.number) order.tracking.number = trackingNumber;
         if (!order.tracking.carrier) order.tracking.carrier = order.courier || "Postex";
         order.markModified("tracking");
+        // Keep the courier's reason when a delivery failed or the parcel is going back.
+        noteDeliveryIssueFromTracking(order, live);
 
         let orderStatusSynced = null;
         const mapped = syncOrderStatus ? mapPostexToOrderStatus(live.status) : null;

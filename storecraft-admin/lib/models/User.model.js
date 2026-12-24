@@ -39,6 +39,11 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    /** Login cookies issued before this time stop working (set on password, role or status change). */
+    sessionsValidAfter: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );

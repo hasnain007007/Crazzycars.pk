@@ -3,12 +3,14 @@ import { dbConnect } from "@/lib/db";
 import { getRequestUser } from "@/lib/getRequestUser";
 import { fetchPostexTracking } from "@/lib/postex";
 import Settings, { SETTINGS_SINGLETON_KEY } from "@/lib/models/Settings.model";
+import { noteIssueForOrderId } from "@/lib/deliveryIssueStore";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request) {
   try {
-    if (!getRequestUser(request)) {
+    const user = getRequestUser(request);
+    if (!user) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
@@ -29,6 +31,11 @@ export async function GET(request) {
     const result = await fetchPostexTracking(trackingNumber, {
       settingsCourier: settings?.courier,
     });
+    // From an order page: keep the courier's reason if the delivery failed.
+    const orderId = searchParams.get("orderId");
+    if (orderId && result.success) {
+      result.deliveryIssue = await noteIssueForOrderId(orderId, trackingNumber, result, user);
+    }
     const status = result.success ? 200 : result.error === "Tracking unavailable" ? 503 : 404;
     return NextResponse.json(result, { status });
   } catch (e) {

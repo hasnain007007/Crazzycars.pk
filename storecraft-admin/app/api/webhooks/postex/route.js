@@ -4,6 +4,7 @@
  * Body: { trackingNumber, orderReferenceNumber, statusUpdateDatetime, orderStatus }
  */
 import { NextResponse } from "next/server";
+import { noteDeliveryIssueFromTracking } from "@/lib/deliveryIssue";
 import { dbConnect } from "@/lib/db";
 import "@/lib/registerModels";
 import Order from "@/lib/models/Order.model";
@@ -134,6 +135,9 @@ export async function POST(request) {
       {};
 
     const applied = applyPostexStatusToOrder(order, parsed);
+    // Webhooks carry only the status line (no reason history); still note a failed try / return.
+    const issueNote = noteDeliveryIssueFromTracking(order, { status: parsed.orderStatus, events: [] }, { by: "courier-webhook" });
+    if (issueNote.changed && !applied.changed) await order.save();
     if (applied.changed) {
       await order.save();
       try {

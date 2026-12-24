@@ -4,6 +4,7 @@
 "use client";
 
 import Link from "next/link";
+import { issueLabel, replySummary } from "@/lib/deliveryIssue";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
@@ -40,6 +41,7 @@ import {
 } from "@/lib/postex";
 import {
   isRunCourierOrder,
+  isPostexOrder,
   runCourierPublicTrackingUrl,
 } from "@/lib/runcourier";
 import RunCourierBookingPanel from "@/components/runcourier/RunCourierBookingPanel";
@@ -982,6 +984,7 @@ export function OrderDetail({ orderId }) {
   const [draftPricing, setDraftPricing] = useState(null);
   const [showRunCourierForm, setShowRunCourierForm] = useState(false);
   const [runCourierRebook, setRunCourierRebook] = useState(false);
+  const [cancellingBooking, setCancellingBooking] = useState(false);
   const [editingOrderNumber, setEditingOrderNumber] = useState(false);
   const [orderNumberDraft, setOrderNumberDraft] = useState("");
   const [savingOrderNumber, setSavingOrderNumber] = useState(false);
@@ -1124,9 +1127,11 @@ export function OrderDetail({ orderId }) {
     setLiveTrackingLoading(true);
     try {
       const useRunCourier = isRunCourierOrder(orderHint);
+      // orderId lets the server keep the courier's reason when a delivery failed.
+      const forOrder = orderHint?._id || orderHint?.id ? `&orderId=${encodeURIComponent(orderHint._id || orderHint.id)}` : "";
       const endpoint = useRunCourier
-        ? `/api/runcourier/track?trackingNumber=${encodeURIComponent(id)}`
-        : `/api/postex/track?trackingNumber=${encodeURIComponent(id)}`;
+        ? `/api/runcourier/track?trackingNumber=${encodeURIComponent(id)}${forOrder}`
+        : `/api/postex/track?trackingNumber=${encodeURIComponent(id)}${forOrder}`;
       const res = await fetch(endpoint, { credentials: "include" });
       const json = await res.json();
       if (json.success) {
@@ -1135,8 +1140,8 @@ export function OrderDetail({ orderId }) {
       }
       // Fallback: try the other courier once
       const alt = useRunCourier
-        ? `/api/postex/track?trackingNumber=${encodeURIComponent(id)}`
-        : `/api/runcourier/track?trackingNumber=${encodeURIComponent(id)}`;
+        ? `/api/postex/track?trackingNumber=${encodeURIComponent(id)}${forOrder}`
+        : `/api/runcourier/track?trackingNumber=${encodeURIComponent(id)}${forOrder}`;
       const res2 = await fetch(alt, { credentials: "include" });
       const json2 = await res2.json();
       if (json2.success) {
@@ -1258,6 +1263,55 @@ export function OrderDetail({ orderId }) {
       () => toast.success("Tracking link copied."),
       () => toast.error("Could not copy link.")
     );
+  }
+
+  /** Cancel the courier booking (PostEx or Leopards via Run Courier). The order itself stays open. */
+  async function cancelCourierBooking() {
+    const tn = order?.trackingNumber || order?.tracking?.number || trackingNumber;
+    if (!tn) {
+      toast.error("This order has no booking to cancel.");
+      return;
+    }
+    const viaRunCourier = isRunCourierOrder(order);
+    if (!viaRunCourier && !isPostexOrder(order)) {
+      toast.error("This parcel was not booked through PostEx or Leopards. Cancel it with the courier directly.");
+      return;
+    }
+    const courierName = viaRunCourier ? "Leopards" : "PostEx";
+    if (
+      !window.confirm(
+        `Cancel the ${courierName} booking ${tn}?\n\nThe parcel will be removed from ${courierName} and the tracking number cleared. The order stays open, so you can book it again.`
+      )
+    ) {
+      return;
+    }
+    setCancellingBooking(true);
+    try {
+      const res = await fetch(viaRunCourier ? "/api/runcourier/cancel" : "/api/postex/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ orderId, trackingNumber: tn }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        toast.error(data.error || `${courierName} did not cancel the booking.`, { duration: 10000 });
+        return;
+      }
+      setTrackingNumber("");
+      setTrackingUrl("");
+      setHasLabel(false);
+      setLiveTracking(null);
+      setPostexSuccess("");
+      setShowPostexForm(false);
+      setShowRunCourierForm(false);
+      toast.success(`${courierName} booking ${tn} cancelled.`);
+      await load();
+    } catch {
+      toast.error("Network error. Please try again.");
+    } finally {
+      setCancellingBooking(false);
+    }
   }
 
   function sendTrackingWhatsApp() {
@@ -2225,6 +2279,30 @@ export function OrderDetail({ orderId }) {
                         </ul>
                       </div>
                     ) : null}
+                    {(() => {
+                      const di = liveTracking?.deliveryIssue || order.deliveryIssue;
+                      if (!di?.type) return null;
+                      return (
+                        <div className={`mt-2 rounded-lg border px-3 py-2 text-xs ${di.open ? "border-amber-300 bg-amber-50 text-amber-900" : "border-slate-200 bg-slate-50 text-slate-700"}`}>
+                          <p className="font-semibold">
+                            {di.open ? "Delivery problem: " : "Delivery problem (closed): "}
+                            {issueLabel(di)}
+                            {di.attempts ? ` · ${di.attempts} failed ${di.attempts === 1 ? "try" : "tries"}` : ""}
+                          </p>
+                          {di.reason ? <p className="mt-0.5">Courier: {di.reason}</p> : null}
+                          {di.customerReply?.choice ? (
+                            <p className="mt-0.5">Customer: {replySummary(di.customerReply)}{di.customerReply.address ? ` · new address: ${di.customerReply.address}` : ""}</p>
+                          ) : null}
+                          <p className="mt-0.5">
+                            {di.messagedAt ? `Messaged ${new Date(di.messagedAt).toLocaleString("en-GB")}` : "Customer not messaged yet"}
+                            {" · "}
+                            <a href="/delivery-problems" className="font-semibold text-[#1d6fb8] hover:underline">
+                              Open Delivery problems
+                            </a>
+                          </p>
+                        </div>
+                      );
+                    })()}
                     {liveTrackingLoading ? (
                       <p className="mt-1 text-xs">Loading live status…</p>
                     ) : liveTracking?.status ? (
@@ -2382,6 +2460,16 @@ export function OrderDetail({ orderId }) {
                     >
                       Re-book Leopards
                     </button>
+                    {isRunCourierOrder(order) || isPostexOrder(order) ? (
+                    <button
+                      type="button"
+                      disabled={cancellingBooking}
+                      onClick={cancelCourierBooking}
+                      className="rounded-md border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60 dark:border-red-900 dark:bg-slate-800 dark:text-red-300"
+                    >
+                      {cancellingBooking ? "Cancelling…" : "Cancel booking"}
+                    </button>
+                    ) : null}
                   </div>
 
                   {showPostexForm ? postexBookingSection : null}

@@ -61,11 +61,14 @@ function formatEventDateTime(raw) {
 
 function normalizeEvent(entry) {
   if (!entry || typeof entry !== "object") return null;
-  const { date, time } = formatEventDateTime(
-    entry.transactionDateTime || entry.statusDateTime || entry.dateTime || entry.timestamp || entry.date
-  );
+  // PostEx history rows carry their time in updatedAt.
+  const when =
+    entry.transactionDateTime || entry.statusDateTime || entry.dateTime || entry.updatedAt || entry.timestamp || entry.date;
+  const { date, time } = formatEventDateTime(when);
   const status =
     pick(entry, "transactionStatus", "orderStatus", "status", "statusName", "transactionStatusName") ||
+    // PostEx history rows only have the message ("Attempt Made: CNA(CUSTOMER NOT AVAILABLE)").
+    pick(entry, "transactionStatusMessage", "message") ||
     "Update";
   return {
     date: entry.date || date,
@@ -75,7 +78,8 @@ function normalizeEvent(entry) {
     description:
       pick(entry, "remarks", "description", "transactionStatusMessage", "message", "comment") ||
       status,
-    sortAt: new Date(entry.transactionDateTime || entry.statusDateTime || entry.dateTime || Date.now()).getTime(),
+    sortAt: new Date(when || Date.now()).getTime(),
+    at: when && !Number.isNaN(new Date(when).getTime()) ? new Date(when).toISOString() : "",
   };
 }
 
@@ -118,7 +122,8 @@ function extractHistory(dist) {
     }
   }
   events.sort((a, b) => (b.sortAt || 0) - (a.sortAt || 0));
-  return events.map(({ date, time, status, location, description }) => ({
+  return events.map(({ date, time, status, location, description, at }) => ({
+    at,
     date,
     time,
     status,

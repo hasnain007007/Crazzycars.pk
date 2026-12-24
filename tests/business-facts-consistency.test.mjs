@@ -58,7 +58,7 @@ function feedShipping(product) {
 describe("business facts — phone", () => {
   it("telephone is the shop line in E.164", () => {
     assert.match(BUSINESS_FACTS.telephone, E164);
-    assert.equal(BUSINESS_FACTS.telephone, "+923307767799");
+    assert.equal(BUSINESS_FACTS.telephone, "+923284010007");
   });
 
   it("Organization, Product seller and ai.json all publish the same telephone", () => {
@@ -70,10 +70,11 @@ describe("business facts — phone", () => {
     assert.ok(llms.includes(`E.164 ${BUSINESS_FACTS.telephone}`));
   });
 
-  it("WhatsApp is a separate ContactPoint, same number everywhere (Settings cannot override)", () => {
+  it("WhatsApp is its own ContactPoint on the one official number (Settings cannot override)", () => {
     assert.match(BUSINESS_FACTS.whatsapp.e164, E164);
-    assert.notEqual(BUSINESS_FACTS.whatsapp.e164, BUSINESS_FACTS.telephone);
-    const wa = org.contactPoint.find((c) => c.telephone !== org.telephone);
+    // Owner, 21 Dec 2026: 0328 4010007 is the only company number, for calls and WhatsApp.
+    assert.equal(BUSINESS_FACTS.whatsapp.e164, BUSINESS_FACTS.telephone);
+    const wa = org.contactPoint.find((c) => String(c.url || "").includes("wa.me"));
     assert.equal(wa?.telephone, BUSINESS_FACTS.whatsapp.e164);
     assert.equal(ai.contact.whatsapp_e164, BUSINESS_FACTS.whatsapp.e164);
     assert.ok(llms.includes(`E.164 ${BUSINESS_FACTS.whatsapp.e164}`));

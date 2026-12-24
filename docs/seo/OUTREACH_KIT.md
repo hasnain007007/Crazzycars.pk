@@ -8,7 +8,7 @@ Copy these exactly. Small differences (another phone number, "Crazy Cars" with o
 
 - Name: **CrazzyCars.pk**
 - Address: Block A6, Phase 1, Citi Housing, Gujranwala, Punjab, 52203
-- Phone: 0330 7767799
+- Phone: 0328 4010007
 - WhatsApp: 0328 4010007
 - Website: https://crazzycars.pk
 - Short description: "Car accessories shop in Gujranwala since 2023. Body kits, splitters, spoilers, LED lights, carbon trims and floor mats for Pakistani cars. Cash on delivery across Pakistan."

@@ -24,6 +24,7 @@ import {
 import { ORDER_STATUS_TIMELINE_TITLES } from "@/lib/orderStatusTimeline";
 import { assertCodAdvanceAllowsStatus } from "@/lib/codAdvanceGate";
 import { isCodPaymentMethod } from "@/lib/pakistaniPaymentMethods";
+import { noteDeliveryIssueFromTracking } from "@/lib/deliveryIssue";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -108,6 +109,7 @@ async function syncOneOrder(order, { settings, userName }) {
     order.tracking.carrier = order.courier || live.courier || (source === "postex" ? "Postex" : "Run Courier");
   }
   order.markModified("tracking");
+  noteDeliveryIssueFromTracking(order, live);
 
   let orderStatusSynced = null;
   const mapped =
@@ -212,7 +214,7 @@ export async function POST(request) {
     )
       .select(
         // statusHistory + timeline must be loaded, or saving the pushed entry wipes the old history.
-        "orderNumber orderStatus trackingNumber courier tracking paymentStatus paymentMethod runCourierApi runCourierLabel deliveredAt payment pricing total postexCodAmount statusHistory timeline"
+        "orderNumber orderStatus trackingNumber courier tracking paymentStatus paymentMethod runCourierApi runCourierLabel deliveredAt payment pricing total postexCodAmount statusHistory timeline deliveryIssue"
       )
       .sort({ shippedAt: -1, updatedAt: -1 })
       .limit(limit)

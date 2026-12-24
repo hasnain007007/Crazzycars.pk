@@ -7,6 +7,7 @@ import { denyUnlessCapability } from "@/lib/denyCapability";
 import Order from "@/lib/models/Order.model";
 import Settings, { SETTINGS_SINGLETON_KEY } from "@/lib/models/Settings.model";
 import { fetchRunCourierTracking, isRunCourierOrder } from "@/lib/runcourier";
+import { noteDeliveryIssueFromTracking } from "@/lib/deliveryIssue";
 import { mapRunCourierStatusToOrderStatus, isRunCourierDeliveredStatus } from "@/lib/runcourierWebhook";
 import { ORDER_STATUS_TIMELINE_TITLES } from "@/lib/orderStatusTimeline";
 import { assertCodAdvanceAllowsStatus } from "@/lib/codAdvanceGate";
@@ -47,7 +48,7 @@ export async function POST(request) {
     const orders = await Order.find({ _id: { $in: orderIds } })
       .select(
         // statusHistory + timeline must be loaded, or saving the pushed entry wipes the old history.
-        "orderNumber orderStatus trackingNumber courier tracking paymentStatus paymentMethod payment pricing total statusHistory timeline deliveredAt runCourierApi runCourierLabel"
+        "orderNumber orderStatus trackingNumber courier tracking paymentStatus paymentMethod payment pricing total statusHistory timeline deliveredAt runCourierApi runCourierLabel deliveryIssue"
       )
       .exec();
 
@@ -121,6 +122,7 @@ export async function POST(request) {
           order.tracking.carrier = order.courier || live.courier || "Run Courier";
         }
         order.markModified("tracking");
+        noteDeliveryIssueFromTracking(order, live);
 
         let orderStatusSynced = null;
         const mapped = syncOrderStatus ? mapRunCourierStatusToOrderStatus(live.status) : null;
