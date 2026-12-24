@@ -95,7 +95,7 @@ export async function ensureVehicleFromCatalog(make, model) {
     ? String(model.displayName).trim()
     : generation
     ? `${makeName} ${modelName} ${generation}`
-    : `${makeName} ${modelName}${yearFrom ? ` (${yearFrom}${yearToFinal ? `–${yearToFinal}` : "+"})` : ""}`;
+    : `${makeName} ${modelName}${yearFrom ? ` (${yearFrom}–${!yearToFinal || yearToFinal >= new Date().getFullYear() ? "Present" : yearToFinal})` : ""}`;
 
   let vehicle =
     (catalogModelSlug

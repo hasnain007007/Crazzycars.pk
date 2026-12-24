@@ -75,9 +75,11 @@ async function ensureVehicle(make, model) {
         ? rawModelSlug
         : `${makeName}-${modelName}-${yearFrom}${generation ? `-${generation}` : ""}`
     ) || slugify(`${makeName}-${modelName}-${yearFrom}`);
+  // A car still on sale (catalogue end year = this year or later) reads "(2026–Present)", like the other car pages.
+  const onSale = !yearTo || yearTo >= new Date().getFullYear();
   const displayName = generation
     ? `${makeName} ${modelName} ${generation}`
-    : `${makeName} ${modelName}${yearFrom ? ` (${yearFrom}${yearTo ? `–${yearTo}` : "+"})` : ""}`;
+    : `${makeName} ${modelName}${yearFrom ? ` (${yearFrom}–${onSale ? "Present" : yearTo})` : ""}`;
 
   let vehicle =
     (catalogModelSlug
