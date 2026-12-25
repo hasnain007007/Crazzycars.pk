@@ -421,4 +421,18 @@ orderSchema.pre("validate", function normalizeLegacyPaymentMethod() {
   if (hit) this.paymentMethod = hit[1];
 });
 
+// Tell the customer's phone app when the status changes (confirmed, shipped, delivered…).
+// Covers every way a status changes: staff screens, courier updates, the WhatsApp link.
+orderSchema.pre("save", function notePushStatus() {
+  this.$locals.pushStatusChanged = !this.isNew && this.isModified("orderStatus");
+});
+orderSchema.post("save", function sendAppPush(doc) {
+  if (!doc.$locals?.pushStatusChanged) return;
+  doc.$locals.pushStatusChanged = false;
+  const order = doc.toObject();
+  import("@/lib/appPush")
+    .then(({ sendOrderStatusPush }) => sendOrderStatusPush(order))
+    .catch((err) => console.error("[app-push]", err?.message || err));
+});
+
 export default mongoose.models.Order || mongoose.model("Order", orderSchema);

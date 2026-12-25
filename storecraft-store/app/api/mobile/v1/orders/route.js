@@ -11,6 +11,7 @@ import IdempotencyKey from "@/lib/models/IdempotencyKey.model";
 import Order from "@/lib/models/Order.model";
 import Settings, { SETTINGS_SINGLETON_KEY } from "@/lib/models/Settings.model";
 import { createStoreOrderFromRequest } from "@/lib/checkout/createStoreOrder";
+import MobileDevice from "@/lib/models/MobileDevice.model";
 import { optionalMobileAuth, requireMobileAuth } from "@/lib/mobile/auth";
 import { ownOrdersFilter } from "@/lib/mobile/orderAccess";
 import { buildOrderPaymentInstructions } from "@/lib/mobile/paymentInstructions";
@@ -198,11 +199,23 @@ export async function POST(request) {
   try {
     orderLean = await Order.findById(webBody.orderId)
       .select(
-        "orderNumber orderStatus paymentStatus paymentMethod pricing items payment shippingAddress publicAccessToken createdAt"
+        "orderNumber orderStatus paymentStatus paymentMethod pricing items payment shippingAddress publicAccessToken createdAt customer.customerId"
       )
       .lean();
   } catch {
     /* non-fatal — fall back to webBody fields */
+  }
+
+  // The phone that placed the order gets its updates (confirmed, shipped…), guests included.
+  // Only a phone the app already registered is linked; nothing new is created here.
+  const deviceToken = String(request.headers.get("x-device-token") || "").trim().slice(0, 300);
+  const orderCustomerId = orderLean?.customer?.customerId;
+  if (deviceToken && orderCustomerId) {
+    try {
+      await MobileDevice.updateOne({ token: deviceToken }, { $set: { customerId: orderCustomerId } });
+    } catch (err) {
+      console.error("[mobile/orders] device link:", err?.message || err);
+    }
   }
 
   const paymentInstructions = buildOrderPaymentInstructions(
