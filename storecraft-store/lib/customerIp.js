@@ -5,25 +5,103 @@
 const PRIVATE_IP_RE =
   /^(::1|localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.|fc00:|fe80:|::ffff:127\.)/i;
 
+/**
+ * Cloudflare's published edge ranges (https://www.cloudflare.com/ips/).
+ * Only a request that really arrived from one of these may set the visitor IP
+ * through cf-connecting-ip / true-client-ip; from anyone else those headers are
+ * ignored, so they cannot be faked to dodge rate limits.
+ */
+const CLOUDFLARE_V4 = [
+  "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22",
+  "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20",
+  "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+  "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+];
+const CLOUDFLARE_V6 = [
+  "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32",
+  "2405:8100::/32", "2a06:98c0::/29", "2c0f:f248::/32",
+];
+
+function ipv4ToInt(ip) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
+  if (!m) return null;
+  const parts = m.slice(1).map(Number);
+  if (parts.some((n) => n > 255)) return null;
+  return ((parts[0] << 24) >>> 0) + (parts[1] << 16) + (parts[2] << 8) + parts[3];
+}
+
+function ipv6ToBigInt(ip) {
+  const s = String(ip || "").toLowerCase().split("%")[0];
+  if (!s.includes(":") || !/^[0-9a-f:]+$/.test(s)) return null;
+  const halves = s.split("::");
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(":") : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const fill = halves.length === 2 ? 8 - head.length - tail.length : 0;
+  if (fill < 0 || (halves.length === 1 && head.length !== 8)) return null;
+  const groups = [...head, ...Array(fill).fill("0"), ...tail];
+  if (groups.length !== 8 || groups.some((g) => g.length > 4)) return null;
+  return groups.reduce((acc, g) => (acc << 16n) + BigInt(parseInt(g || "0", 16)), 0n);
+}
+
+function inCidr(ip, cidr) {
+  const [base, bitsRaw] = cidr.split("/");
+  const bits = Number(bitsRaw);
+  if (base.includes(":")) {
+    const a = ipv6ToBigInt(ip);
+    const b = ipv6ToBigInt(base);
+    if (a === null || b === null) return false;
+    const shift = BigInt(128 - bits);
+    return a >> shift === b >> shift;
+  }
+  const a = ipv4ToInt(ip);
+  const b = ipv4ToInt(base);
+  if (a === null || b === null) return false;
+  const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
+  return ((a & mask) >>> 0) === ((b & mask) >>> 0);
+}
+
+export function isCloudflareIp(ip) {
+  const s = cleanIp(ip);
+  if (!s) return false;
+  const list = s.includes(":") ? CLOUDFLARE_V6 : CLOUDFLARE_V4;
+  return list.some((c) => inCidr(s, c));
+}
+
+function cleanIp(raw) {
+  const ip = String(raw || "")
+    .trim()
+    .replace(/^::ffff:/i, "");
+  if (!ip || ip.toLowerCase() === "unknown" || ip.length > 64) return "";
+  return ip;
+}
+
+/**
+ * The visitor's IP.
+ * - The server's proxy (Traefik) puts the address that actually connected last
+ *   in x-forwarded-for (and in x-real-ip).
+ * - When that address is Cloudflare, the visitor is in cf-connecting-ip.
+ * - Otherwise the connecting address is the visitor; any cf-/true-client-ip
+ *   header it sent is ignored.
+ * With no proxy headers at all (local dev) the old order is kept.
+ */
 export function clientIpFromHeaders(request) {
   if (!request?.headers?.get) return "";
-  const candidates = [
-    request.headers.get("cf-connecting-ip"),
-    request.headers.get("true-client-ip"),
-    request.headers.get("x-real-ip"),
-    request.headers.get("x-client-ip"),
-    ...(String(request.headers.get("x-forwarded-for") || "")
-      .split(",")
-      .map((p) => p.trim())
-      .filter(Boolean)),
-  ];
-  for (const raw of candidates) {
-    const ip = String(raw || "")
-      .trim()
-      .replace(/^::ffff:/i, "");
-    if (!ip || ip.toLowerCase() === "unknown") continue;
-    if (ip.length > 64) continue;
-    return ip.slice(0, 64);
+  const h = (name) => request.headers.get(name);
+  const forwarded = String(h("x-forwarded-for") || "")
+    .split(",")
+    .map(cleanIp)
+    .filter(Boolean);
+  const peer = forwarded[forwarded.length - 1] || cleanIp(h("x-real-ip"));
+  if (peer) {
+    if (isCloudflareIp(peer)) {
+      return (cleanIp(h("cf-connecting-ip")) || cleanIp(h("true-client-ip")) || peer).slice(0, 64);
+    }
+    return peer.slice(0, 64);
+  }
+  for (const raw of [h("cf-connecting-ip"), h("true-client-ip"), h("x-client-ip")]) {
+    const ip = cleanIp(raw);
+    if (ip) return ip.slice(0, 64);
   }
   return "";
 }

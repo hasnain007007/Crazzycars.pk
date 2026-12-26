@@ -1,3 +1,4 @@
+import { clientIpFromHeaders } from "@/lib/customerIp";
 /**
  * Public tracking helpers — storefront-only URLs + sanitized API payloads.
  */
@@ -134,7 +135,5 @@ export function checkPublicTrackingRateLimit(ip, { max = 30, windowMs = 60_000 }
 }
 
 export function clientIpFromRequest(request) {
-  const xf = request.headers.get("x-forwarded-for") || "";
-  const first = xf.split(",")[0]?.trim();
-  return first || request.headers.get("x-real-ip") || "unknown";
+  return clientIpFromHeaders(request) || "unknown";
 }
