@@ -91,7 +91,9 @@ export async function fetchSaleProductsServer({
       .select(
         `name slug media.images pricing inventory featured isDeal newArrival categories rating averageRating ratingAverage reviewCount totalReviews numReviews articleNo ${PRODUCT_CHOICE_SELECT}`
       )
-      .sort({ updatedAt: -1, createdAt: -1 })
+      // Same order as /api/products (newest first), so the page and the tabs
+      // show one list in one order.
+      .sort({ createdAt: -1 })
       .limit(lim)
       .populate("categories", "name slug")
       .lean();

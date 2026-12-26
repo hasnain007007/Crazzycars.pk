@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import PremiumProductCard from "@/components/home/PremiumProductCard";
 import {
   getSaleTab,
@@ -37,7 +37,6 @@ export default function SalePageView({
   initialTab = SALE_DEFAULT_TAB,
   initialProducts = [],
 }) {
-  const router = useRouter();
   const params = useSearchParams();
   const filterParam = resolveSaleTabId(params.get("filter") || initialTab);
   const urlTab = SALE_TABS.some((t) => t.id === filterParam)
@@ -50,8 +49,16 @@ export default function SalePageView({
   const [active, setActive] = useState(urlTab);
   const [products, setProducts] = useState(() => (hasSsrForTab ? initialProducts : []));
   const [loading, setLoading] = useState(!hasSsrForTab);
-  // Skip the first client fetch when HTML already includes SSR deals for this tab.
-  const [skipNextFetch, setSkipNextFetch] = useState(hasSsrForTab);
+  // The page arrives with this tab's deals already in it, so the first fetch is
+  // skipped. A ref (not state) so clearing it does not re-run the effect below:
+  // with state, the effect ran again at once, fetched the same tab and swapped
+  // every card for the same products in another order, so all 32 photos
+  // downloaded a second time.
+  const skipFirstFetch = useRef(hasSsrForTab);
+  // The tab the page arrived with. Kept from the first render: a tab click
+  // changes the address, the server sends a new initialTab, and that must not
+  // count as a reason to fetch the same tab a second time.
+  const arrivedTab = useRef(ssrTab).current;
 
   useEffect(() => {
     setActive(urlTab);
@@ -73,19 +80,21 @@ export default function SalePageView({
   }, []);
 
   useEffect(() => {
-    if (skipNextFetch && active === ssrTab) {
-      setSkipNextFetch(false);
-      setLoading(false);
+    if (skipFirstFetch.current && active === arrivedTab) {
+      skipFirstFetch.current = false;
       return;
     }
+    skipFirstFetch.current = false;
     void load(active);
-  }, [active, load, skipNextFetch, ssrTab]);
+  }, [active, load, arrivedTab]);
 
   function handleTab(id) {
     const next = resolveSaleTabId(id);
+    skipFirstFetch.current = false;
     setActive(next);
-    setSkipNextFetch(false);
-    router.replace(`/sale?filter=${next}`, { scroll: false });
+    // Update the address only. router.replace asked the server to build the
+    // whole Sale page again on every tab click; the list is fetched here.
+    window.history.replaceState(null, "", `/sale?filter=${next}`);
   }
 
   const activeTab = getSaleTab(active);
