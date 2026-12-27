@@ -31,7 +31,26 @@ const http = require("http");
  * healthcheck; disable critical CSS once sheets are ready so approximations
  * do not override the real bundle.
  */
-const DEFER_SCRIPT = `(function(){function ready(){var n=document.querySelectorAll('link[rel="stylesheet"]');for(var i=0;i<n.length;i++){var l=n[i];var m=l.getAttribute("media");if(m&&m!=="all"&&m!=="screen")continue;if(!l.sheet)return false;}return true;}function clearCritical(){if(!ready())return;var k=document.getElementById("cc-critical");if(k)k.disabled=true;}function tick(){clearCritical();}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tick);else tick();addEventListener("load",clearCritical);setTimeout(clearCritical,1500);})();`;
+const DEFER_SCRIPT = `(function(){var go=false;function ready(strict){var n=document.querySelectorAll('link[rel="stylesheet"]');for(var i=0;i<n.length;i++){var l=n[i];var m=l.getAttribute("media");if(m&&m!=="all"&&m!=="screen")continue;if(!l.sheet&&(strict||!l.__ccErr))return false;}return true;}function clearCritical(){if(!ready(true))return;var k=document.getElementById("cc-critical");if(k)k.disabled=true;}function startScripts(){if(go)return;go=true;var n=document.querySelectorAll('script[type="cc/later"]');for(var i=0;i<n.length;i++){var s=document.createElement("script");s.src=n[i].getAttribute("data-src");s.async=true;document.body.appendChild(s);}}function check(){clearCritical();if(ready())startScripts();}function tick(){var n=document.querySelectorAll('link[rel="stylesheet"]');for(var i=0;i<n.length;i++){(function(l){if(l.sheet)return;l.addEventListener("load",check);l.addEventListener("error",function(){l.__ccErr=true;check();});})(n[i]);}check();setTimeout(startScripts,2500);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tick);else tick();addEventListener("load",function(){clearCritical();startScripts();});setTimeout(clearCritical,1500);})();`;
+
+/**
+ * Style file first (2026-12-28). Traefik's HTTP/2 shares bandwidth evenly, so the
+ * ~220 KB of Next script chunks downloaded alongside the 52 KB stylesheet and held
+ * first paint back (~2.4 s on 4G). Script chunks are written as inert
+ * <script type="cc/later" data-src> and DEFER_SCRIPT adds the real async scripts once
+ * every stylesheet has loaded (or failed), with a 2.5 s safety timer after
+ * DOMContentLoaded and window load as a last fallback. Chunks are async anyway, so
+ * their order never mattered. The low-priority script preload links are dropped for
+ * the same reason. Inline scripts (__next_f data) and noModule polyfills are untouched.
+ */
+function holdScripts(html) {
+  return html
+    .replace(/<link rel="preload" as="script"(?: fetchPriority="low")? href="\/_next\/static\/[^"]+\.js"\/?>/g, "")
+    .replace(
+      /<script src="(\/_next\/static\/[^"]+\.js)" async=""><\/script>/g,
+      '<script type="cc/later" data-src="$1"></script>'
+    );
+}
 
 const INJECT = `<script id="cc-css-defer">${DEFER_SCRIPT}</script>`;
 
@@ -46,7 +65,7 @@ function stripOldDefer(html) {
 }
 
 function injectDefer(html) {
-  const cleaned = stripOldDefer(html);
+  const cleaned = holdScripts(stripOldDefer(html));
   if (cleaned.includes('id="cc-css-defer"')) return cleaned;
   if (/<head[\s>]/i.test(cleaned)) {
     return cleaned.replace(/<head([^>]*)>/i, `<head$1>${INJECT}`);
@@ -119,4 +138,4 @@ http.Server.prototype.emit = function (event, ...args) {
   return origEmit.call(this, event, ...args);
 };
 
-module.exports = { DEFER_SCRIPT, injectDefer };
+module.exports = { DEFER_SCRIPT, injectDefer, holdScripts };

@@ -4,143 +4,150 @@ import { createRequire } from "node:module";
 import vm from "node:vm";
 
 const require = createRequire(import.meta.url);
-const { DEFER_SCRIPT, injectDefer } = require("../storecraft-store/patch-html-css-defer.cjs");
-const { DEFER_STYLESHEETS_SCRIPT } = await import("../storecraft-store/lib/criticalCss.js");
+const { DEFER_SCRIPT, injectDefer, holdScripts } = require("../storecraft-store/patch-html-css-defer.cjs");
 
-/** Tiny fake page: stylesheet links + window load, enough to run the defer script. */
-function fakePage() {
-  const links = [];
+/**
+ * Tiny fake page for the head script (patch-html-css-defer.cjs):
+ * - stylesheets stay render-blocking (no media=print since the 15 Dec CLS fix)
+ * - critical CSS switches off once every stylesheet loaded
+ * - Next script chunks (held as type="cc/later") start only after the stylesheets
+ */
+function fakePage({ sheets = ["/a.css"], held = ["/_next/static/chunks/x.js", "/_next/static/chunks/y.js"] } = {}) {
+  const docListeners = {};
   const winListeners = {};
-  let observerCb = null;
-  const makeLink = (href) => {
+  const timers = [];
+  const started = [];
+  const critical = { disabled: false };
+  const links = sheets.map((href) => {
     const ls = {};
-    const l = {
-      tagName: "LINK",
-      nodeType: 1,
-      rel: "stylesheet",
+    return {
       href,
-      media: "",
       sheet: null,
-      dataset: {},
-      getAttribute(k) {
-        return k === "rel" ? this.rel : k === "media" ? this.media || null : null;
-      },
-      addEventListener(ev, fn) {
-        (ls[ev] ||= []).push(fn);
-      },
+      getAttribute: () => null,
+      addEventListener: (ev, fn) => (ls[ev] ||= []).push(fn),
       fire(ev) {
         if (ev === "load") this.sheet = {};
         (ls[ev] || []).forEach((fn) => fn());
       },
     };
-    return l;
-  };
-  const critical = { disabled: false };
-  const docListeners = {};
+  });
+  const placeholders = held.map((src) => ({ getAttribute: (k) => (k === "data-src" ? src : null) }));
   const document = {
     readyState: "loading",
-    // 8 Dec 2026: the script now also waits for DOMContentLoaded (+ a 1.2s safety timer).
     addEventListener: (ev, fn) => (docListeners[ev] ||= []).push(fn),
-    documentElement: {},
     getElementById: (id) => (id === "cc-critical" ? critical : null),
     querySelectorAll(sel) {
-      if (sel.includes("data-cc-defer")) return links.filter((l) => l.dataset.ccDefer === "1");
-      return links.filter((l) => l.rel === "stylesheet");
+      if (sel.includes('rel="stylesheet"')) return links;
+      if (sel.includes('type="cc/later"')) return placeholders;
+      return [];
     },
+    createElement: () => ({}),
+    body: { appendChild: (s) => started.push(s) },
   };
   const ctx = {
     document,
-    MutationObserver: class {
-      constructor(cb) {
-        observerCb = cb;
-      }
-      observe() {}
-      disconnect() {}
-    },
-    requestAnimationFrame: (fn) => fn(),
     addEventListener: (ev, fn) => (winListeners[ev] ||= []).push(fn),
-    // Timers are recorded, not run, so each test controls exactly which fallback fires.
-    setTimeout: () => 0,
+    // Timers are recorded, not run, so each test controls which fallback fires.
+    setTimeout: (fn, ms) => timers.push({ fn, ms }),
   };
+  vm.runInNewContext(DEFER_SCRIPT, ctx);
   return {
-    ctx,
+    links,
     critical,
-    run(script) {
-      vm.runInNewContext(script, ctx);
-    },
-    /** Parser inserts a <link rel=stylesheet> after the defer script ran. */
-    addLink(href) {
-      const l = makeLink(href);
-      links.push(l);
-      observerCb([{ addedNodes: [l] }]);
-      return l;
+    started,
+    domReady() {
+      (docListeners.DOMContentLoaded || []).forEach((fn) => fn());
     },
     windowLoad() {
       (winListeners.load || []).forEach((fn) => fn());
     },
+    runTimer(ms) {
+      timers.filter((t) => t.ms === ms).forEach((t) => t.fn());
+    },
   };
 }
 
-for (const [name, script] of [
-  ["server-injected script", DEFER_SCRIPT],
-  ["criticalCss copy", DEFER_STYLESHEETS_SCRIPT],
-]) {
-  test(`${name}: stylesheet applies as soon as it loads, without waiting for every photo`, () => {
-    const page = fakePage();
-    page.run(script);
-    const main = page.addLink("/_next/static/chunks/main.css");
-    assert.equal(main.media, "print", "deferred while downloading (not render-blocking)");
-
-    main.fire("load");
-    assert.equal(main.media, "all", "must apply on its own load — window load may be seconds away on slow phones");
-  });
-
-  test(`${name}: a failed stylesheet is not left stuck on print; window load still a fallback`, () => {
-    const page = fakePage();
-    page.run(script);
-    const a = page.addLink("/a.css");
-    const b = page.addLink("/b.css");
-    a.fire("error");
-    assert.equal(a.media, "all");
-    assert.equal(b.media, "print");
-    page.windowLoad();
-    assert.equal(b.media, "all");
-  });
-}
-
-for (const [name, script] of [
-  ["server-injected script", DEFER_SCRIPT],
-  ["criticalCss copy", DEFER_STYLESHEETS_SCRIPT],
-]) {
-  test(`${name}: critical CSS switches off only after EVERY deferred sheet loaded`, () => {
-    // Left on, critical CSS overrode the real stylesheet (mega menu squashed to 72px).
-    const page = fakePage();
-    page.run(script);
-    const a = page.addLink("/a.css");
-    const b = page.addLink("/b.css");
-    a.fire("load");
-    assert.equal(page.critical.disabled, false, "b.css still loading — keep critical CSS");
-    b.fire("load");
-    assert.equal(page.critical.disabled, true);
-  });
-
-  test(`${name}: critical CSS stays on when a stylesheet fails`, () => {
-    const page = fakePage();
-    page.run(script);
-    const a = page.addLink("/a.css");
-    a.fire("error");
-    page.windowLoad();
-    assert.equal(page.critical.disabled, false, "no real CSS — critical CSS is the only styling left");
-  });
-}
-
-test("both copies of the defer script stay identical", () => {
-  assert.equal(DEFER_SCRIPT, DEFER_STYLESHEETS_SCRIPT);
+test("scripts wait until every stylesheet has loaded, then all start once, async", () => {
+  const page = fakePage({ sheets: ["/a.css", "/b.css"] });
+  page.domReady();
+  assert.equal(page.started.length, 0, "style file still downloading — scripts must not compete");
+  page.links[0].fire("load");
+  assert.equal(page.started.length, 0, "b.css still loading");
+  page.links[1].fire("load");
+  assert.deepEqual(
+    page.started.map((s) => [s.src, s.async]),
+    [
+      ["/_next/static/chunks/x.js", true],
+      ["/_next/static/chunks/y.js", true],
+    ]
+  );
+  page.windowLoad();
+  page.runTimer(2500);
+  assert.equal(page.started.length, 2, "never added twice");
 });
 
-test("injectDefer puts the script first in <head> exactly once", () => {
-  const html = '<!DOCTYPE html><html><head><link rel="stylesheet" href="/x.css"/></head><body></body></html>';
+test("stylesheets already loaded by DOMContentLoaded: scripts start straight away", () => {
+  const page = fakePage();
+  page.links[0].sheet = {};
+  page.domReady();
+  assert.equal(page.started.length, 2);
+  assert.equal(page.critical.disabled, true);
+});
+
+test("a failed stylesheet does not hold the scripts back; critical CSS stays on", () => {
+  const page = fakePage();
+  page.domReady();
+  page.links[0].fire("error");
+  assert.equal(page.started.length, 2, "page must still become usable");
+  page.windowLoad();
+  assert.equal(page.critical.disabled, false, "no real CSS — critical CSS is the only styling left");
+});
+
+test("safety timer starts the scripts even if a stylesheet never reports back", () => {
+  const page = fakePage();
+  page.domReady();
+  assert.equal(page.started.length, 0);
+  page.runTimer(2500);
+  assert.equal(page.started.length, 2);
+});
+
+test("critical CSS switches off only after EVERY stylesheet loaded", () => {
+  // Left on, critical CSS overrode the real stylesheet (mega menu squashed to 72px).
+  const page = fakePage({ sheets: ["/a.css", "/b.css"] });
+  page.domReady();
+  page.links[0].fire("load");
+  assert.equal(page.critical.disabled, false);
+  page.links[1].fire("load");
+  assert.equal(page.critical.disabled, true);
+});
+
+test("holdScripts holds only Next's async chunks and drops their low-priority preloads", () => {
+  const html =
+    '<head><link rel="stylesheet" href="/_next/static/chunks/a.css" data-precedence="next"/>' +
+    '<link rel="preload" as="script" fetchPriority="low" href="/_next/static/chunks/m.js"/>' +
+    '<link rel="preload" as="image" href="/media/p.webp" fetchPriority="high"/></head><body>' +
+    '<script src="/_next/static/chunks/m.js" async=""></script>' +
+    '<script src="/_next/static/chunks/poly.js" noModule=""></script>' +
+    '<script src="https://www.googletagmanager.com/gtag/js?id=G-1" async=""></script>' +
+    "<script>self.__next_f.push([1,\"x\"])</script></body>";
+  const out = holdScripts(html);
+  assert.ok(out.includes('<script type="cc/later" data-src="/_next/static/chunks/m.js"></script>'));
+  assert.ok(!out.includes('as="script"'), "script preload removed");
+  assert.ok(out.includes('as="image"'), "photo preload kept");
+  assert.ok(out.includes('rel="stylesheet"'), "stylesheet untouched");
+  assert.ok(out.includes('poly.js" noModule'), "noModule polyfill untouched");
+  assert.ok(out.includes("googletagmanager.com/gtag/js?id=G-1\" async"), "outside scripts untouched");
+  assert.ok(out.includes("self.__next_f.push"), "inline page data untouched");
+});
+
+test("injectDefer puts the script first in <head> exactly once and holds the chunks", () => {
+  const html =
+    '<!DOCTYPE html><html><head><link rel="stylesheet" href="/x.css"/></head><body>' +
+    '<script src="/_next/static/chunks/m.js" async=""></script></body></html>';
   const once = injectDefer(html);
   assert.ok(once.startsWith('<!DOCTYPE html><html><head><script id="cc-css-defer">'));
-  assert.equal(injectDefer(once).split('id="cc-css-defer"').length - 1, 1);
+  assert.ok(once.includes('type="cc/later"'));
+  const twice = injectDefer(once);
+  assert.equal(twice.split('id="cc-css-defer"').length - 1, 1);
+  assert.equal(twice, once);
 });
