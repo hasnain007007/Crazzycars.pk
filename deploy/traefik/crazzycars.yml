@@ -55,7 +55,10 @@ http:
         certResolver: letsencrypt
   middlewares:
     crazzycars-compress:
-      compress: {}
+      # br first: Chrome sends "gzip, deflate, br, zstd" with no weights, and Traefik then
+      # picks by this list (default gzip-first). Brotli is ~15-20% smaller (28 Dec 2026).
+      compress:
+        encodings: [br, gzip]
     redirect-to-https:
       redirectScheme:
         scheme: https
