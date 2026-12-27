@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import { mapProductBadgeSettings } from "@/lib/mapProductBadges";
+import { DEFAULT_PRODUCT_BADGE_UI } from "@/lib/productBadgeDefaults";
 
 const StoreSettingsContext = createContext(null);
 
@@ -16,7 +16,8 @@ export function useStoreSettings() {
 
 export function useProductBadgeConfig() {
   const settings = useStoreSettings();
-  return settings.productBadgeUi || mapProductBadgeSettings(settings.productBadges);
+  // The server always sends productBadgeUi ready-made (buildStoreSettingsPayload).
+  return settings.productBadgeUi || { ...DEFAULT_PRODUCT_BADGE_UI };
 }
 
 export function useCheckoutMessages() {

@@ -4,10 +4,9 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { BUSINESS_FACTS } from '@/config/business-facts'
 import { resolveStoreLogoUrl, trimmedLogoUrl } from '@/lib/storeLogo'
-import { rewriteStorePath } from '@/lib/categoryHandleAliases'
 import { STORE_NAP } from '@/config/store-nap'
 import { FooterCategoriesColumn } from "./FooterCategoriesColumn"
-import { FOUNDER, FOUNDER_PATH, founderInitials } from '@/config/founder'
+import { FOUNDER_CARD as FOUNDER, FOUNDER_PATH, founderInitials } from '@/config/founderCard'
 
 /** Remap opaque Facebook share URLs to the canonical page URL. */
 function normalizeFooterSocialUrl(platform, url) {
@@ -351,7 +350,8 @@ export default function StoreFooterMedico({ settings, initialCategoryTree = null
     if (!href || href === "#") {
       return label ? { label, href: fallbackHref } : null
     }
-    return { label: label || href, href: rewriteStorePath(href) || href }
+    // Old/merged addresses are already rewritten on the server (normalizeStoreSettings).
+    return { label: label || href, href }
   }
 
   let resolvedShopLinks = shopLinks

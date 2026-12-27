@@ -11,7 +11,6 @@ import { useStoreSettings } from "@/context/StoreSettingsContext";
 import { normalizeStoreEmail } from "@/lib/storeContact";
 import { trimmedLogoUrl } from "@/lib/storeLogo";
 import { getCategoryMegaColumns } from "@/lib/categories";
-import { rewriteStorePath } from "@/lib/categoryHandleAliases";
 import { useCustomer } from "@/lib/customerAuth";
 import { CategoryMegaSsrLinks } from "@/components/store/CategoryMegaSsrLinks";
 import { LazySearchSuggest } from "@/components/store/LazySearchSuggest";
@@ -66,8 +65,7 @@ function normalizeNavHref(label, href) {
     "/blog": "/blogs",
   };
   if (brokenPaths[pathOnly.toLowerCase()]) return brokenPaths[pathOnly.toLowerCase()];
-  const rewritten = rewriteStorePath(raw);
-  if (rewritten !== raw) return rewritten;
+  // Old/merged addresses are already rewritten on the server (normalizeStoreSettings).
   return raw.startsWith("/") || raw.startsWith("http") ? raw : `/${raw}`;
 }
 

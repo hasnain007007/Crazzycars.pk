@@ -24,10 +24,12 @@ test("nav loader is a self-contained, parseable inline script", () => {
   assert.match(NAV_LOADER_SCRIPT, /prefers-reduced-motion/);
 });
 
-test("layout inlines the nav loader and mounts the motion layer", () => {
-  const layout = read("app/layout.js");
-  assert.match(layout, /<script id="cc-nav-loader" dangerouslySetInnerHTML=\{\{ __html: NAV_LOADER_SCRIPT \}\} \/>/);
-  assert.match(layout, /<MotionEffects \/>/);
+test("every page gets the nav loader inlined (server patch) and the layout mounts the motion layer", () => {
+  // Injected by patch-html-css-defer.cjs from inline-boot.json (prebuild), so it is
+  // in neither the RSC payload nor the JS bundle.
+  assert.match(read("scripts/write-inline-boot.mjs"), /NAV_LOADER_SCRIPT/);
+  assert.match(read("patch-html-css-defer.cjs"), /<script id="cc-nav-loader">\$\{BOOT\.js\}<\/script>/);
+  assert.match(read("app/layout.js"), /<MotionEffects \/>/);
 });
 
 test("motion layer never hides on-screen content and honours reduced motion", () => {

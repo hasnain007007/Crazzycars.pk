@@ -26,7 +26,6 @@ import { resolveStoreLogoUrl } from "@/lib/storeLogo";
 import { BRAND_NAME, TITLE_SUFFIX, withBrandTitleSuffix } from "@/lib/brand";
 import { STORE_NAP } from "@/config/store-nap";
 import { STORE_CONTACT } from "@/config/store-policy";
-import { CriticalStyle, NavLoaderScript } from "@/components/store/InlineBoot";
 import MotionEffects from "@/components/store/MotionEffects";
 import AddedBar from "@/components/store/AddedBar";
 import "./globals.css";
@@ -321,9 +320,10 @@ export default async function RootLayout({ children }) {
   return (
     <html lang="en-PK" suppressHydrationWarning className={`${inter.variable} ${rajdhani.variable}`}>
       <head>
-        {/* CSS defer is injected at the very start of <head> by patch-html-css-defer.cjs
-            (Next hoists stylesheets before any React <script>, so in-layout defer is too late). */}
-        <CriticalStyle />
+        {/* The CSS-defer script, critical CSS (#cc-critical) and the instant-tap nav loader
+            (#cc-nav-loader) are injected at the very start of <head> by
+            patch-html-css-defer.cjs (from inline-boot.json, written in prebuild), so they
+            are in neither the RSC payload nor the browser JS. */}
         {/* Home hero image preloads live only on app/page.jsx — not every route. */}
       </head>
       <body
@@ -335,8 +335,6 @@ export default async function RootLayout({ children }) {
         }}
         suppressHydrationWarning
       >
-        {/* Instant tap feedback (progress bar + destination skeleton) — plain JS, runs before hydration. */}
-        <NavLoaderScript />
         <ThemeInjector settings={browserSettings} />
         <Suspense fallback={null}>
           <AnalyticsScripts settings={browserSettings} />

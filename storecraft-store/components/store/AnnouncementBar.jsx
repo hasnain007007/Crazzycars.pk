@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useStoreSettings } from "@/context/StoreSettingsContext";
-import { announcementAdvanceDeliveryText } from "@/lib/storePolicyCopy";
+import { announcementAdvanceDeliveryText } from "@/lib/announcementCopy";
 
 function deriveBar(bar) {
   if (!bar || bar.enabled === false) {

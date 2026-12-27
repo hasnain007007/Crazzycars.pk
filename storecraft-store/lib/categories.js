@@ -2,7 +2,8 @@
  * Category helpers for storefront routes.
  * Catalog categories come from MongoDB (admin → Categories / seed script).
  */
-import { aliasedCategorySlug } from "@/lib/categoryHandleAliases";
+// Only the alias core: categoryHandleAliases would also ship the old-address lists.
+import { aliasedCategorySlug } from "@/lib/categoryAliasCore.mjs";
 
 export function categoryHref(slug) {
   const s = String(slug || "").trim();

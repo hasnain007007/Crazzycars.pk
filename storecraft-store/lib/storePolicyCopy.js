@@ -149,10 +149,9 @@ export function shippingAdvanceBannerUr() {
 }
 
 /** Site-wide top announcement bar — COD booking vs prepaid discount. */
-export function announcementAdvanceDeliveryText(prepaidPercent = PREPAID_DISCOUNT_PERCENT) {
-  const pct = Math.min(100, Math.max(0, Number(prepaidPercent) || PREPAID_DISCOUNT_PERCENT));
-  return `COD from Rs. ${COD_ADVANCE_AMOUNT} booking · or ${pct}% off full payment`;
-}
+// Lives in its own file so the browser announcement bar does not ship every policy page.
+export { announcementAdvanceDeliveryText } from "./announcementCopy.js";
+import { announcementAdvanceDeliveryText } from "./announcementCopy.js";
 
 /** Prepaid % offer line — always pass live Settings percent so banner/page never disagree. */
 export function prepaidDiscountAnnouncementText(prepaidPercent = PREPAID_DISCOUNT_PERCENT) {

@@ -81,6 +81,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # After standalone copy — inject CSS-defer at <head> (see patch-html-css-defer.cjs).
 COPY --chown=nextjs:nodejs patch-html-css-defer.cjs ./patch-html-css-defer.cjs
+# Critical CSS + nav loader the patch injects (written by scripts/write-inline-boot.mjs in prebuild).
+COPY --from=builder --chown=nextjs:nodejs /app/inline-boot.json ./inline-boot.json
 USER nextjs
 EXPOSE 3000
 VOLUME ["/app/media"]

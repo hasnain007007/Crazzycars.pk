@@ -57,12 +57,34 @@ function holdScripts(html) {
     );
 }
 
-const INJECT = `<script id="cc-css-defer">${DEFER_SCRIPT}</script>`;
+/**
+ * Critical CSS (#cc-critical) and the instant-tap nav loader (#cc-nav-loader), written
+ * to inline-boot.json by scripts/write-inline-boot.mjs during prebuild. Injected here
+ * so React never renders them: they ride in neither the RSC payload nor the JS bundle
+ * (was ~27 KB of script on every page). Missing file = log once and inject only the
+ * defer script; healthcheck.js then fails the container on the missing #cc-critical.
+ */
+function loadInlineBoot() {
+  try {
+    const b = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "inline-boot.json"), "utf8"));
+    if (typeof b.css === "string" && typeof b.js === "string") return b;
+  } catch (e) {
+    console.error("[patch-html-css-defer] inline-boot.json missing or unreadable:", e && e.message);
+  }
+  return null;
+}
+const BOOT = loadInlineBoot();
+
+const INJECT =
+  `<script id="cc-css-defer">${DEFER_SCRIPT}</script>` +
+  (BOOT ? `<style id="cc-critical">${BOOT.css}</style><script id="cc-nav-loader">${BOOT.js}</script>` : "");
 
 /** Strip prior inject / layout copies so we only keep the early one. */
 function stripOldDefer(html) {
   return html
     .replace(/<script id="cc-css-defer">[\s\S]*?<\/script>/g, "")
+    .replace(/<style id="cc-critical">[\s\S]*?<\/style>/g, "")
+    .replace(/<script id="cc-nav-loader">[\s\S]*?<\/script>/g, "")
     .replace(
       /<script>\(function\(\)\{function d\(l\)\{if\(!l\|\|l\.tagName!=="LINK"[\s\S]*?<\/script>/g,
       ""

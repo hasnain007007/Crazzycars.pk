@@ -189,3 +189,13 @@ test("links and disabled buttons are never held", () => {
   assert.equal(page.tap(null).prevented, false, "a link tap (no button) works without JS");
   assert.equal(page.tap({ disabled: true }).prevented, false);
 });
+
+test("injectDefer adds critical CSS and the nav loader right after the defer script (from inline-boot.json)", () => {
+  const out = injectDefer("<!DOCTYPE html><html><head></head><body></body></html>");
+  const a = out.indexOf('id="cc-css-defer"');
+  const b = out.indexOf('<style id="cc-critical">');
+  const c = out.indexOf('<script id="cc-nav-loader">');
+  assert.ok(a > 0 && b > a && c > b, "defer script, then critical CSS, then nav loader, all in <head>");
+  assert.ok(c < out.indexOf("</head>"));
+  assert.ok(out.includes("ccNavLoader"), "the real nav loader, not an empty stub");
+});

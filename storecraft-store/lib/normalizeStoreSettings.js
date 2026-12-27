@@ -120,18 +120,8 @@ export const DEFAULT_STORE_PAYMENT = {
   flatDeliveryCharge: STORE_POLICY.shipping.standardFeePKR,
 };
 
-export const DEFAULT_PRODUCT_BADGE_UI = {
-  enabled: true,
-  showSaleBadge: true,
-  showNewBadge: true,
-  showCodBadge: false,
-  saleBadgeText: "Sale",
-  newBadgeText: "New",
-  saleBadgeColor: "#C41E1E",
-  newBadgeColor: "#111111",
-  codBadgeText: "Cash on delivery",
-  codBadgeColor: "#6B7280",
-};
+export { DEFAULT_PRODUCT_BADGE_UI } from "@/lib/productBadgeDefaults";
+import { DEFAULT_PRODUCT_BADGE_UI } from "@/lib/productBadgeDefaults";
 
 const DEFAULT_NAV = [
   { label: "Home", href: "/", mega: false },

@@ -5,18 +5,17 @@
  * WhatsApp line). Profiles verified in the owner's browser on 26 Nov 2026.
  */
 import { STORE_POLICY } from "./store-policy.js";
+import { FOUNDER_CARD, FOUNDER_PATH, founderInitials } from "./founderCard.js";
+
+export { FOUNDER_PATH, founderInitials };
 
 const RETURNS_WINDOW_DAYS = STORE_POLICY.returns.windowDays;
 
 export const FOUNDER = {
-  name: "Hussnain Kamran",
-  firstName: "Hussnain",
+  ...FOUNDER_CARD,
   jobTitle: "Founder",
   foundedYear: 2023,
   city: "Gujranwala",
-  /** Real photo of the owner (from his LinkedIn, at his request). null → initials badge. Never AI. */
-  photo: "/brand/founder-hussnain-kamran.jpg",
-  photoAlt: "Hussnain Kamran, founder of CrazzyCars.pk",
   intro: [
     "Assalam-o-Alaikum, I'm Hussnain Kamran, the founder of CrazzyCars.pk.",
     "I started CrazzyCars in 2023 in Gujranwala so car owners across Pakistan can buy accessories that actually fit their car — body kits, LED lights and interior upgrades for cars like the Civic, Corolla, City, Swift and Alto — with honest photos, fitment help and delivery across Pakistan.",
@@ -59,7 +58,6 @@ export const FOUNDER = {
   },
 };
 
-export const FOUNDER_PATH = "/founder";
 
 /** Stable JSON-LD @id for the founder Person node. */
 export function founderLdId(site) {
@@ -71,12 +69,3 @@ export function founderSameAs() {
   return Object.values(FOUNDER.profiles).filter(Boolean);
 }
 
-/** "HK" — initials badge until a real photo is added. */
-export function founderInitials() {
-  return FOUNDER.name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join("");
-}
