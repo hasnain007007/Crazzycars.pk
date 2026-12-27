@@ -3,7 +3,7 @@ import { cardImageUrl } from "@/lib/cloudinaryImage";
 import { getProductCardImage, normalizeProductForCard } from "@/lib/productCardShape";
 import { ListingToolbarClient } from "@/components/store/ListingToolbarClient";
 import { ServerListingPagination } from "@/components/store/ServerListingPagination";
-import { ServerProductGrid } from "@/components/store/ServerProductGrid";
+import { ServerProductGrid, MAX_PRIORITY_CARDS } from "@/components/store/ServerProductGrid";
 
 /**
  * Shared listing body: client toolbar + server grid + crawlable pagination.
@@ -32,13 +32,11 @@ export function ProductListingSection({
   const nextHref =
     listing.page < totalPages ? listingPageHref(pathname, urlState, listing.page + 1) : null;
   const rows = Array.isArray(products) ? products : [];
-  // Short vehicle/category hubs: eager-load the whole page of thumbs (avoids blank cards).
-  const nPriority =
-    rows.length > 0 && rows.length <= 24
-      ? Math.max(Number(priorityCount) || 0, rows.length)
-      : Math.max(0, Number(priorityCount) || 0);
+  // Only the first row loads first. The rest are lazy: the browser still fetches
+  // them well before they scroll into view, without slowing the first paint.
+  const nPriority = Math.min(MAX_PRIORITY_CARDS, Math.max(0, Number(priorityCount) || 0));
   const preloadHrefs = rows
-    .slice(0, Math.min(8, nPriority || 8))
+    .slice(0, nPriority)
     .map((p) => {
       const card = normalizeProductForCard(p);
       const raw = card ? getProductCardImage(card) : "";

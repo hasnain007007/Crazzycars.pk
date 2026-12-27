@@ -128,10 +128,14 @@ export default async function Page() {
   return (
     <>
       {/* Home-only LCP preloads — must not appear on PDP/category (layout used to leak these). */}
+      {/* Same srcset/sizes as the hero <img>, so a sharp phone screen preloads the
+          1205 file it will actually use instead of fetching 760 and then 1205. */}
       <link
         rel="preload"
         as="image"
         href="/hero/civic-night-760.webp"
+        imageSrcSet="/hero/civic-night-760.webp 760w, /hero/civic-night-1205.webp 1205w"
+        imageSizes="100vw"
         media="(max-width: 767px)"
         fetchPriority="high"
       />

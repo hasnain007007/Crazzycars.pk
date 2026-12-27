@@ -438,8 +438,8 @@ export default function ShopByVehicle({ initialCatalog = null }) {
                     <span className="h-2 w-[45%] rounded bg-[#E8E8E8]" />
                   </div>
                 ))
-              : visible.map((v, i) => (
-                  <VehicleCard key={`${v.make}-${v.slug}`} v={v} priority={i < 4} />
+              : visible.map((v) => (
+                  <VehicleCard key={`${v.make}-${v.slug}`} v={v} priority={false} />
                 ))}
           </div>
         </div>
