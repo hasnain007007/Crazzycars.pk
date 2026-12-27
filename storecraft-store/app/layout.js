@@ -26,8 +26,7 @@ import { resolveStoreLogoUrl } from "@/lib/storeLogo";
 import { BRAND_NAME, TITLE_SUFFIX, withBrandTitleSuffix } from "@/lib/brand";
 import { STORE_NAP } from "@/config/store-nap";
 import { STORE_CONTACT } from "@/config/store-policy";
-import { CRITICAL_CSS } from "@/lib/criticalCss";
-import { NAV_LOADER_SCRIPT } from "@/lib/navLoaderScript";
+import { CriticalStyle, NavLoaderScript } from "@/components/store/InlineBoot";
 import MotionEffects from "@/components/store/MotionEffects";
 import AddedBar from "@/components/store/AddedBar";
 import "./globals.css";
@@ -68,6 +67,32 @@ export const viewport = {
 };
 
 const getLayoutSettings = cache(getPublicStoreSettings);
+
+/**
+ * Settings fields no browser code reads (checked 2026-12-28). Server components
+ * get them from getLayoutSettings directly; leaving them out of the props given
+ * to the client components keeps them out of every page's RSC payload.
+ */
+const SERVER_ONLY_SETTINGS = [
+  "homepageSettings",
+  "checkoutSuccess",
+  "whatsappNormalized",
+  "contactPage",
+  "homepageIntroHtml",
+  "footerText",
+];
+
+function settingsForBrowser(settings) {
+  if (!settings || typeof settings !== "object") return settings;
+  const out = { ...settings };
+  for (const key of SERVER_ONLY_SETTINGS) delete out[key];
+  if (out.productBadgeUi && typeof out.productBadgeUi === "object" && "raw" in out.productBadgeUi) {
+    // `raw` is the editor's source copy; mapProductBadgeSettings() drops it too.
+    const { raw: _raw, ...badgeUi } = out.productBadgeUi;
+    out.productBadgeUi = badgeUi;
+  }
+  return out;
+}
 
 function robotsFromSeo(robotsTxt) {
   const s = String(robotsTxt || "index, follow").toLowerCase();
@@ -291,13 +316,14 @@ export default async function RootLayout({ children }) {
   // signal is not diluted across every URL.
 
   const bodyFont = appearance.fontFamily || undefined;
+  const browserSettings = settingsForBrowser(settings);
 
   return (
     <html lang="en-PK" suppressHydrationWarning className={`${inter.variable} ${rajdhani.variable}`}>
       <head>
         {/* CSS defer is injected at the very start of <head> by patch-html-css-defer.cjs
             (Next hoists stylesheets before any React <script>, so in-layout defer is too late). */}
-        <style id="cc-critical" dangerouslySetInnerHTML={{ __html: CRITICAL_CSS }} />
+        <CriticalStyle />
         {/* Home hero image preloads live only on app/page.jsx — not every route. */}
       </head>
       <body
@@ -310,10 +336,10 @@ export default async function RootLayout({ children }) {
         suppressHydrationWarning
       >
         {/* Instant tap feedback (progress bar + destination skeleton) — plain JS, runs before hydration. */}
-        <script id="cc-nav-loader" dangerouslySetInnerHTML={{ __html: NAV_LOADER_SCRIPT }} />
-        <ThemeInjector settings={settings} />
+        <NavLoaderScript />
+        <ThemeInjector settings={browserSettings} />
         <Suspense fallback={null}>
-          <AnalyticsScripts settings={settings} />
+          <AnalyticsScripts settings={browserSettings} />
         </Suspense>
         <Suspense fallback={null}>
           <MerchantWidgetScripts />
@@ -328,7 +354,7 @@ export default async function RootLayout({ children }) {
           }}
         />
         <CustomerProvider>
-          <StoreProviders settings={settings} shopifyEnabled={isShopifyEnabled()}>
+          <StoreProviders settings={browserSettings} shopifyEnabled={isShopifyEnabled()}>
             {/* Chrome shell: fixed reserved heights so <main> does not shift when
                 announcement / header / COD strip hydrate (mobile CLS target <0.1). */}
             <div className="cc-chrome">
@@ -361,7 +387,7 @@ export default async function RootLayout({ children }) {
               {/* Footer fetches the tree client-side (header already seeds the shared cache).
                   Bottom clearance so copyright/links clear the fixed mobile nav; black, so no pale strip shows under it. */}
               <div className="bg-black pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
-                <StoreFooter settings={settings} />
+                <StoreFooter settings={browserSettings} />
               </div>
             </Suspense>
             <Suspense fallback={null}>
