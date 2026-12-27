@@ -35,6 +35,7 @@ function fakePage({ sheets = ["/a.css"], held = ["/_next/static/chunks/x.js", "/
   const document = {
     readyState: "loading",
     addEventListener: (ev, fn) => (docListeners[ev] ||= []).push(fn),
+    removeEventListener: (ev, fn) => (docListeners[ev] = (docListeners[ev] || []).filter((f) => f !== fn)),
     getElementById: (id) => (id === "cc-critical" ? critical : null),
     querySelectorAll(sel) {
       if (sel.includes('rel="stylesheet"')) return links;
@@ -63,6 +64,18 @@ function fakePage({ sheets = ["/a.css"], held = ["/_next/static/chunks/x.js", "/
     },
     runTimer(ms) {
       timers.filter((t) => t.ms === ms).forEach((t) => t.fn());
+    },
+    /** Run every pending timer once (in order), including ones they add. */
+    flushTimers() {
+      while (timers.length) timers.shift().fn();
+    },
+    wire(button) {
+      button["__reactProps$abc"] = {};
+    },
+    tap(button) {
+      const e = { target: { closest: () => button }, prevented: false, preventDefault() { this.prevented = true; }, stopPropagation() {} };
+      (docListeners.click || []).forEach((fn) => fn(e));
+      return e;
     },
   };
 }
@@ -150,4 +163,29 @@ test("injectDefer puts the script first in <head> exactly once and holds the chu
   const twice = injectDefer(once);
   assert.equal(twice.split('id="cc-css-defer"').length - 1, 1);
   assert.equal(twice, once);
+});
+
+test("a button tapped before React has wired it is held, and the last tap is replayed once", () => {
+  const page = fakePage();
+  page.links[0].sheet = {};
+  page.domReady();
+  let clicks = 0;
+  const addToCart = { disabled: false, isConnected: true, click: () => clicks++ };
+  const e1 = page.tap(addToCart);
+  const e2 = page.tap(addToCart);
+  assert.equal(e1.prevented && e2.prevented, true, "taps before React are held, not lost");
+  page.runTimer(100);
+  assert.equal(clicks, 0, "button not wired by React yet — keep holding");
+  page.wire(addToCart);
+  page.flushTimers();
+  assert.equal(clicks, 1, "replayed exactly once, so a double tap does not add twice");
+  const late = page.tap(addToCart);
+  assert.equal(late.prevented, false, "once React has wired the button, taps go straight through");
+});
+
+test("links and disabled buttons are never held", () => {
+  const page = fakePage();
+  page.domReady();
+  assert.equal(page.tap(null).prevented, false, "a link tap (no button) works without JS");
+  assert.equal(page.tap({ disabled: true }).prevented, false);
 });

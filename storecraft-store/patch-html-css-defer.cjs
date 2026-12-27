@@ -31,7 +31,7 @@ const http = require("http");
  * healthcheck; disable critical CSS once sheets are ready so approximations
  * do not override the real bundle.
  */
-const DEFER_SCRIPT = `(function(){var go=false;function ready(strict){var n=document.querySelectorAll('link[rel="stylesheet"]');for(var i=0;i<n.length;i++){var l=n[i];var m=l.getAttribute("media");if(m&&m!=="all"&&m!=="screen")continue;if(!l.sheet&&(strict||!l.__ccErr))return false;}return true;}function clearCritical(){if(!ready(true))return;var k=document.getElementById("cc-critical");if(k)k.disabled=true;}function startScripts(){if(go)return;go=true;var n=document.querySelectorAll('script[type="cc/later"]');for(var i=0;i<n.length;i++){var s=document.createElement("script");s.src=n[i].getAttribute("data-src");s.async=true;document.body.appendChild(s);}}function check(){clearCritical();if(ready())startScripts();}function tick(){var n=document.querySelectorAll('link[rel="stylesheet"]');for(var i=0;i<n.length;i++){(function(l){if(l.sheet)return;l.addEventListener("load",check);l.addEventListener("error",function(){l.__ccErr=true;check();});})(n[i]);}check();setTimeout(startScripts,2500);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tick);else tick();addEventListener("load",function(){clearCritical();startScripts();});setTimeout(clearCritical,1500);})();`;
+const DEFER_SCRIPT = `(function(){var go=false,off=false,tap=null;function ready(strict){var n=document.querySelectorAll('link[rel="stylesheet"]');for(var i=0;i<n.length;i++){var l=n[i];var m=l.getAttribute("media");if(m&&m!=="all"&&m!=="screen")continue;if(!l.sheet&&(strict||!l.__ccErr))return false;}return true;}function clearCritical(){if(!ready(true))return;var k=document.getElementById("cc-critical");if(k)k.disabled=true;}function wired(b){var k=Object.keys(b);for(var i=0;i<k.length;i++){if(k[i].indexOf("__reactProps$")===0)return true;}return false;}function early(e){if(off)return;var t=e.target,b=t&&t.closest?t.closest("button"):null;if(!b||b.disabled||wired(b))return;e.preventDefault();e.stopPropagation();tap=b;}document.addEventListener("click",early,true);function replay(n){var b=tap;if(b&&(wired(b)||n>=300)){tap=null;if(b.isConnected)setTimeout(function(){b.click();},30);}if(n>=300){off=true;document.removeEventListener("click",early,true);return;}setTimeout(function(){replay(n+1);},100);}function startScripts(){if(go)return;go=true;replay(0);var n=document.querySelectorAll('script[type="cc/later"]');for(var i=0;i<n.length;i++){var s=document.createElement("script");s.src=n[i].getAttribute("data-src");s.async=true;document.body.appendChild(s);}}function check(){clearCritical();if(ready())startScripts();}function tick(){var n=document.querySelectorAll('link[rel="stylesheet"]');for(var i=0;i<n.length;i++){(function(l){if(l.sheet)return;l.addEventListener("load",check);l.addEventListener("error",function(){l.__ccErr=true;check();});})(n[i]);}check();setTimeout(startScripts,2500);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tick);else tick();addEventListener("load",function(){clearCritical();startScripts();});setTimeout(clearCritical,1500);})();`;
 
 /**
  * Style file first (2026-12-28). Traefik's HTTP/2 shares bandwidth evenly, so the
@@ -42,6 +42,11 @@ const DEFER_SCRIPT = `(function(){var go=false;function ready(strict){var n=docu
  * DOMContentLoaded and window load as a last fallback. Chunks are async anyway, so
  * their order never mattered. The low-priority script preload links are dropped for
  * the same reason. Inline scripts (__next_f data) and noModule polyfills are untouched.
+ *
+ * Because buttons now come alive ~1-2 s after the page shows on 4G, a button tap made
+ * before React has wired that button (no __reactProps$ key on it yet) is held, and the
+ * last one is replayed once it is wired. Links are not touched: they work without JS.
+ * The hold switches itself off 30 s after the scripts start.
  */
 function holdScripts(html) {
   return html
