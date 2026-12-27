@@ -349,11 +349,15 @@ export function ProductDetailMedico({
   const [openSection, setOpenSection] = useState(null); // all closed: a short page, details one tap away
   const [reviewCount, setReviewCount] = useState(0);
   const [reviewAverage, setReviewAverage] = useState(null);
-  const [productBadges, setProductBadges] = useState(null);
+  const storeSettings = useStoreSettings();
+  // The page already carries the settings (StoreSettingsProvider); only fall back to
+  // /api/settings when it does not (saves a 6 KB uncached request on every product view).
+  const pageHasBadges = Boolean(storeSettings && "productBadges" in storeSettings);
+  const [productBadges, setProductBadges] = useState(() => (pageHasBadges ? storeSettings.productBadges ?? null : null));
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [isCompared, setIsCompared] = useState(false);
   const [deliveryInfo, setDeliveryInfo] = useState(null);
-  const { productImageWatermark: rawWatermark } = useStoreSettings();
+  const { productImageWatermark: rawWatermark } = storeSettings;
   const productImageWatermark = normalizeProductImageWatermark(rawWatermark);
 
   useEffect(() => {
@@ -380,6 +384,10 @@ export function ProductDetailMedico({
   }, [slug, product?.slug]);
 
   useEffect(() => {
+    if (pageHasBadges) {
+      setProductBadges(storeSettings.productBadges ?? null);
+      return undefined;
+    }
     let cancelled = false;
     fetch("/api/settings")
       .then((r) => r.json())
@@ -392,7 +400,7 @@ export function ProductDetailMedico({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [pageHasBadges, storeSettings]);
 
   useEffect(() => {
     let cancelled = false;
