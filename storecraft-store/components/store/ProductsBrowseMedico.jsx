@@ -48,7 +48,7 @@ function MedicoFilterFields({
     <>
       <Section title="Availability">
         <label className="mb-2 flex cursor-pointer items-center gap-2 text-sm text-[#333333]">
-          <input
+          <input name="inStock"
             type="checkbox"
             checked={inStock}
             onChange={(e) => {
@@ -60,7 +60,7 @@ function MedicoFilterFields({
           In stock
         </label>
         <label className="flex cursor-pointer items-center gap-2 text-sm text-[#333333]">
-          <input
+          <input name="outOfStock"
             type="checkbox"
             checked={outOfStock}
             onChange={(e) => {
@@ -79,14 +79,14 @@ function MedicoFilterFields({
           </p>
         ) : null}
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <input
+          <input name="priceFrom"
             value={priceFrom}
             onChange={(e) => setPriceFrom(e.target.value)}
             onBlur={() => goToPage(1, { replace: true })}
             placeholder="From"
             className="rounded border border-[rgba(0,0,0,0.12)] bg-[#FFFFFF] px-2 py-1.5 text-sm text-[#111111] placeholder:text-[#777777]"
           />
-          <input
+          <input name="priceTo"
             value={priceTo}
             onChange={(e) => setPriceTo(e.target.value)}
             onBlur={() => goToPage(1, { replace: true })}
@@ -96,7 +96,7 @@ function MedicoFilterFields({
         </div>
       </Section>
       <Section title="Category">
-        <select
+        <select name="category"
           value={filterCategory}
           onChange={(e) => {
             const v = e.target.value;
@@ -109,7 +109,7 @@ function MedicoFilterFields({
         </select>
       </Section>
       <Section title="Brand">
-        <select
+        <select name="brand"
           value={filterBrand}
           onChange={(e) => {
             setFilterBrand(e.target.value);
@@ -126,7 +126,7 @@ function MedicoFilterFields({
         </select>
       </Section>
       <Section title="Car Make">
-        <select
+        <select name="make"
           value={filterMake}
           onChange={(e) => {
             const v = e.target.value;

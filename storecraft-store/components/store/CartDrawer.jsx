@@ -575,7 +575,7 @@ export function CartDrawer() {
                       applyPromo();
                     }}
                   >
-                    <input
+                    <input name="promoCode"
                       type="text"
                       value={promoCode}
                       onChange={(e) => {
@@ -660,7 +660,7 @@ export function CartDrawer() {
                 <span className="mb-1 block text-xs font-medium text-zinc-600">
                   WhatsApp number (optional), so we can help if you get stuck
                 </span>
-                <input
+                <input name="leadPhone"
                   type="tel"
                   value={leadPhone}
                   onChange={(e) => setLeadPhone(e.target.value)}

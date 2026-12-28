@@ -1242,7 +1242,7 @@ export function CheckoutView() {
           </li>
         ))}
       </ul>
-      <input
+      <input name="couponCode"
         className="w-full rounded-md border border-zinc-200 px-2.5 py-2 text-xs uppercase"
         placeholder="Coupon code"
         value={couponCode}
@@ -1432,7 +1432,7 @@ export function CheckoutView() {
               <label style={CHECKOUT_LABEL}>
                 WhatsApp number <span style={{ color: "#dc2626" }}>*</span>
               </label>
-              <input
+              <input name="phone"
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
@@ -1457,7 +1457,7 @@ export function CheckoutView() {
               <label style={CHECKOUT_LABEL}>
                 Name <span style={{ color: "#dc2626" }}>*</span>
               </label>
-              <input
+              <input name="name"
                 type="text"
                 autoComplete="name"
                 value={nameDraft}
@@ -1488,7 +1488,7 @@ export function CheckoutView() {
               <label style={CHECKOUT_LABEL}>
                 City <span style={{ color: "#dc2626" }}>*</span>
               </label>
-              <input
+              <input name="city"
                 type="text"
                 autoComplete="address-level2"
                 placeholder="Your city"
@@ -1516,7 +1516,7 @@ export function CheckoutView() {
               <label style={CHECKOUT_LABEL}>
                 Province <span style={{ color: "#dc2626" }}>*</span>
               </label>
-              <select
+              <select name="state"
                 value={addr.state || ""}
                 onChange={(e) => {
                   setAddr((s) => ({ ...s, state: e.target.value }));
@@ -1547,7 +1547,7 @@ export function CheckoutView() {
             <label style={CHECKOUT_LABEL}>
               Address <span style={{ color: "#dc2626" }}>*</span>
             </label>
-            <input
+            <input name="street"
               type="text"
               autoComplete="street-address"
               value={addr.street || ""}
@@ -1587,7 +1587,7 @@ export function CheckoutView() {
             <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div>
                 <label style={CHECKOUT_LABEL}>Address line 2 (optional)</label>
-                <input
+                <input name="street2"
                   type="text"
                   value={addr.street2 || ""}
                   onChange={(e) => setAddr((s) => ({ ...s, street2: e.target.value }))}
@@ -1597,7 +1597,7 @@ export function CheckoutView() {
               </div>
               <div>
                 <label style={CHECKOUT_LABEL}>Postal Code (optional)</label>
-                <input
+                <input name="zip"
                   placeholder={zipPlaceholder}
                   value={addr.zip}
                   maxLength={5}
@@ -1610,7 +1610,7 @@ export function CheckoutView() {
 
           <div className="mb-2.5">
             <label style={CHECKOUT_LABEL}>Email (optional)</label>
-            <input
+            <input name="email"
               type="text"
               inputMode="email"
               autoComplete="email"

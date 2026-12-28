@@ -213,7 +213,7 @@ export function OrderReviewForm({
         <span>
           Anything to add? <span style={{ fontWeight: 400, color: "#555" }}>(optional)</span>
         </span>
-        <textarea
+        <textarea name="review"
           value={body}
           onChange={(e) => setBody(e.target.value)}
           rows={2}
@@ -227,7 +227,7 @@ export function OrderReviewForm({
         <span>
           Photo of the part fitted <span style={{ fontWeight: 400, color: "#555" }}>(optional)</span>
         </span>
-        <input
+        <input name="photo"
           type="file"
           accept="image/*"
           onChange={async (e) => {
@@ -252,7 +252,7 @@ export function OrderReviewForm({
         <span>
           Your name <span style={{ fontWeight: 400, color: "#555" }}>(shown with the review)</span>
         </span>
-        <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} autoComplete="name" style={field} />
+        <input name="name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} autoComplete="name" style={field} />
       </label>
 
       {error ? (

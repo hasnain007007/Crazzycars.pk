@@ -29,7 +29,7 @@ function FilterFields({ urlState, highest, push }) {
     <>
       <Section title="Availability">
         <label className="mb-2 flex cursor-pointer items-center gap-2 text-sm text-[#333333]">
-          <input
+          <input name="inStock"
             type="checkbox"
             checked={urlState.inStock === "true"}
             onChange={(e) => push({ inStock: e.target.checked ? "true" : "" })}
@@ -38,7 +38,7 @@ function FilterFields({ urlState, highest, push }) {
           In stock
         </label>
         <label className="flex cursor-pointer items-center gap-2 text-sm text-[#333333]">
-          <input
+          <input name="outOfStock"
             type="checkbox"
             checked={urlState.outOfStock === "true"}
             onChange={(e) => push({ outOfStock: e.target.checked ? "true" : "" })}
@@ -84,7 +84,7 @@ function FilterFields({ urlState, highest, push }) {
         </form>
       </Section>
       <Section title="Brand">
-        <select
+        <select name="brand"
           value={urlState.brand || ""}
           onChange={(e) => push({ brand: e.target.value })}
           className="w-full min-h-[44px] rounded border border-[rgba(0,0,0,0.12)] px-2 text-sm"
@@ -98,7 +98,7 @@ function FilterFields({ urlState, highest, push }) {
         </select>
       </Section>
       <Section title="Car Make">
-        <select
+        <select name="make"
           value={urlState.make || ""}
           onChange={(e) => push({ make: e.target.value })}
           className="w-full min-h-[44px] rounded border border-[rgba(0,0,0,0.12)] px-2 text-sm"

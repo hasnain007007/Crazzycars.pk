@@ -176,7 +176,7 @@ export default function TryOnDialog({ productName, style, onClose }) {
   const slider = (label, key, min, max, step, toView = (v) => v, fromView = (v) => v) => (
     <label className="block text-xs font-medium text-[#374151]">
       {label}
-      <input
+      <input name="fit"
         type="range"
         min={min}
         max={max}
@@ -212,7 +212,7 @@ export default function TryOnDialog({ productName, style, onClose }) {
           </button>
         </div>
 
-        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
+        <input name="photo" ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
 
         {!size ? (
           <div className="rounded-xl border-2 border-dashed border-[#e5e7eb] p-6 text-center">

@@ -41,7 +41,7 @@ export function AccountLoginView() {
       <h1 className="text-2xl font-bold text-[#E8E8E8]">Sign in</h1>
       <p className="mt-1 text-sm text-[#707070]">Access your ${process.env.NEXT_PUBLIC_STORE_NAME || 'CrazzyCars.pk'} orders and saved profile.</p>
       <form onSubmit={submit} className="mt-8 space-y-4 rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#111111] p-5">
-        <input
+        <input name="email"
           type="email"
           required
           className="w-full rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#222222] px-3 py-2.5 text-sm text-[#E8E8E8]"
@@ -49,7 +49,7 @@ export function AccountLoginView() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-        <input
+        <input name="password"
           type="password"
           required
           className="w-full rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#222222] px-3 py-2.5 text-sm text-[#E8E8E8]"

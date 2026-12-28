@@ -62,7 +62,7 @@ export function ShopifyProductView({ product }) {
           {product.variants.length > 1 ? (
             <label className="mt-6 block text-sm font-semibold text-zinc-900">
               Variant
-              <select className="mt-2 block w-full rounded border border-zinc-300 bg-white p-3" value={variantId} onChange={(event) => setVariantId(event.target.value)}>
+              <select name="variantId" className="mt-2 block w-full rounded border border-zinc-300 bg-white p-3" value={variantId} onChange={(event) => setVariantId(event.target.value)}>
                 {product.variants.map((item) => <option key={item.id} value={item.id} disabled={!item.availableForSale}>{item.title}{!item.availableForSale ? " — Sold out" : ""}</option>)}
               </select>
             </label>

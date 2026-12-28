@@ -163,7 +163,7 @@ export default function ForgotPasswordPage() {
             >
               Email Address
             </label>
-            <input
+            <input name="email"
               type="email"
               required
               value={email}

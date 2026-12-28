@@ -137,7 +137,7 @@ export default function ProfilePage() {
               >
                 First Name
               </label>
-              <input
+              <input name="firstName"
                 type="text"
                 style={inputStyle}
                 value={form.firstName}
@@ -156,7 +156,7 @@ export default function ProfilePage() {
               >
                 Last Name
               </label>
-              <input
+              <input name="lastName"
                 type="text"
                 style={inputStyle}
                 value={form.lastName}
@@ -177,7 +177,7 @@ export default function ProfilePage() {
             >
               Email Address
             </label>
-            <input
+            <input name="email"
               type="email"
               disabled
               style={{
@@ -211,7 +211,7 @@ export default function ProfilePage() {
             >
               Phone Number
             </label>
-            <input
+            <input name="phone"
               type="tel"
               style={inputStyle}
               placeholder="+92 324 422 0007"

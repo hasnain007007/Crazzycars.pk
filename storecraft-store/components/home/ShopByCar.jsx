@@ -155,6 +155,7 @@ export default function ShopByCar({ title = "Filter By Car", initialCatalog = nu
               value={make}
               onChange={(e) => setMake(e.target.value)}
               aria-label="Make"
+              name="make"
             >
               <option value="">Make</option>
               {makes.map((m) => (
@@ -170,6 +171,7 @@ export default function ShopByCar({ title = "Filter By Car", initialCatalog = nu
               onChange={(e) => setModelSlug(e.target.value)}
               disabled={!make}
               aria-label="Model"
+              name="model"
             >
               <option value="">Model</option>
               {models.map((m) => {
@@ -190,6 +192,7 @@ export default function ShopByCar({ title = "Filter By Car", initialCatalog = nu
               onChange={(e) => setYear(e.target.value)}
               disabled={!modelSlug}
               aria-label="Year"
+              name="year"
             >
               <option value="">Year</option>
               {yearOptions.map((opt) => (

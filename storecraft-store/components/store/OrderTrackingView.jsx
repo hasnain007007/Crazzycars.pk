@@ -120,7 +120,7 @@ export default function OrderTrackingView() {
             track(input);
           }}
         >
-          <input
+          <input name="order"
             className="cc-track__input"
             type="text"
             value={input}

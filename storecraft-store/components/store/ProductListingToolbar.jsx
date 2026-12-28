@@ -141,7 +141,7 @@ export function ProductListingToolbar({
         <div className="pl-toolbar-controls">
           <label className="pl-select-wrap">
             <span className="sr-only">Sort products</span>
-            <select
+            <select name="sort"
               value={sort}
               onChange={(e) => onSortChange?.(e.target.value)}
               className="pl-select"
@@ -156,7 +156,7 @@ export function ProductListingToolbar({
 
           <label className="pl-select-wrap pl-select-wrap--pagesize">
             <span className="sr-only">Products per page</span>
-            <select
+            <select name="pageSize"
               value={String(pageSize)}
               onChange={(e) => onPageSizeChange?.(Number(e.target.value))}
               className="pl-select"

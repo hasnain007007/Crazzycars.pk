@@ -156,7 +156,7 @@ function ResetPasswordForm() {
           >
             New Password
           </label>
-          <input
+          <input name="password"
             type="password"
             required
             style={inputStyle}
@@ -183,7 +183,7 @@ function ResetPasswordForm() {
           >
             Confirm New Password
           </label>
-          <input
+          <input name="confirmPassword"
             type="password"
             required
             style={inputStyle}

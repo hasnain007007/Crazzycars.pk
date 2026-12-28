@@ -43,10 +43,10 @@ export function AccountRegisterView() {
       <h1 className="text-2xl font-bold text-zinc-900">Create account</h1>
       <p className="mt-1 text-sm text-zinc-600">Save your details for faster checkout next time.</p>
       <form onSubmit={submit} className="mt-8 space-y-4">
-        <input required className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 text-sm" placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} />
-        <input required type="email" className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 text-sm" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input required className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 text-sm" placeholder="Phone (03XX XXXXXXX)" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        <input required type="password" minLength={6} className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 text-sm" placeholder="Password (6+ characters)" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <input name="name" required className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 text-sm" placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} />
+        <input name="email" required type="email" className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 text-sm" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input name="phone" required className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 text-sm" placeholder="Phone (03XX XXXXXXX)" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <input name="password" required type="password" minLength={6} className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 text-sm" placeholder="Password (6+ characters)" value={password} onChange={(e) => setPassword(e.target.value)} />
         <button type="submit" disabled={loading} className="w-full rounded-xl bg-zinc-900 py-3 text-sm font-semibold text-white hover:bg-zinc-800 disabled:opacity-50">
           {loading ? "Creating…" : "Register"}
         </button>

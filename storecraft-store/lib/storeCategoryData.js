@@ -158,7 +158,8 @@ export function buildCategoryTree(categories) {
 export function serializeCategoryTreeNode(node) {
   const picture = categoryPicture(node.slug, node.image);
   return {
-    _id: node._id,
+    // Plain string: an ObjectId can't be passed to client components (StoreHeader mega-menu).
+    _id: node._id != null ? String(node._id) : "",
     name: node.name,
     slug: node.slug,
     image: typeof picture === "string" ? picture : picture?.url || "",

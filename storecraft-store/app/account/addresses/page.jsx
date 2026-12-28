@@ -219,7 +219,7 @@ export default function AddressesPage() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <div>
                 <label style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>Label</label>
-                <input
+                <input name="label"
                   style={inputStyle}
                   value={form.label}
                   onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))}
@@ -228,7 +228,7 @@ export default function AddressesPage() {
               </div>
               <div>
                 <label style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>Phone *</label>
-                <input
+                <input name="phone"
                   style={inputStyle}
                   value={form.phone}
                   onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
@@ -239,7 +239,7 @@ export default function AddressesPage() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <div>
                 <label style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>First name</label>
-                <input
+                <input name="firstName"
                   style={inputStyle}
                   value={form.firstName}
                   onChange={(e) => setForm((f) => ({ ...f, firstName: e.target.value }))}
@@ -247,7 +247,7 @@ export default function AddressesPage() {
               </div>
               <div>
                 <label style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>Last name</label>
-                <input
+                <input name="lastName"
                   style={inputStyle}
                   value={form.lastName}
                   onChange={(e) => setForm((f) => ({ ...f, lastName: e.target.value }))}
@@ -256,7 +256,7 @@ export default function AddressesPage() {
             </div>
             <div>
               <label style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>Street *</label>
-              <input
+              <input name="street"
                 style={inputStyle}
                 value={form.street}
                 onChange={(e) => setForm((f) => ({ ...f, street: e.target.value }))}
@@ -266,7 +266,7 @@ export default function AddressesPage() {
             </div>
             <div>
               <label style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>Address line 2</label>
-              <input
+              <input name="street2"
                 style={inputStyle}
                 value={form.street2}
                 onChange={(e) => setForm((f) => ({ ...f, street2: e.target.value }))}
@@ -275,7 +275,7 @@ export default function AddressesPage() {
             </div>
             <div>
               <label style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>Area</label>
-              <input
+              <input name="area"
                 style={inputStyle}
                 value={form.area}
                 onChange={(e) => setForm((f) => ({ ...f, area: e.target.value }))}
@@ -285,7 +285,7 @@ export default function AddressesPage() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <div>
                 <label style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>City *</label>
-                <input
+                <input name="city"
                   style={inputStyle}
                   value={form.city}
                   onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
@@ -294,7 +294,7 @@ export default function AddressesPage() {
               </div>
               <div>
                 <label style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>Province *</label>
-                <select
+                <select name="province"
                   style={{ ...inputStyle, color: form.province ? "#111" : "#888" }}
                   value={form.province}
                   onChange={(e) => setForm((f) => ({ ...f, province: e.target.value }))}
@@ -311,7 +311,7 @@ export default function AddressesPage() {
             </div>
             <div>
               <label style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>Postal code</label>
-              <input
+              <input name="postcode"
                 style={inputStyle}
                 value={form.postcode}
                 onChange={(e) => setForm((f) => ({ ...f, postcode: e.target.value }))}
@@ -320,7 +320,7 @@ export default function AddressesPage() {
               />
             </div>
             <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
-              <input
+              <input name="isDefault"
                 type="checkbox"
                 checked={form.isDefault}
                 onChange={(e) => setForm((f) => ({ ...f, isDefault: e.target.checked }))}

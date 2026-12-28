@@ -31,6 +31,7 @@ export function LazySearchSuggest(props) {
   return (
     <input
       type="search"
+      name="q"
       value={props.value == null ? "" : String(props.value)}
       onChange={(e) => props.onChange?.(e.target.value)}
       onFocus={load}

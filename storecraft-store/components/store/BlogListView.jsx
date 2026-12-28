@@ -154,7 +154,7 @@ export default function BlogListView({
                   ))
                 : null}
             </div>
-            <input
+            <input name="search"
               className="blog-toolbar-search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}

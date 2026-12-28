@@ -134,7 +134,7 @@ function LoginPageContent() {
             >
               Email Address
             </label>
-            <input
+            <input name="email"
               type="email"
               required
               style={inputStyle}
@@ -156,7 +156,7 @@ function LoginPageContent() {
             >
               Password
             </label>
-            <input
+            <input name="password"
               type="password"
               required
               style={inputStyle}

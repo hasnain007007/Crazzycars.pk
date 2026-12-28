@@ -430,7 +430,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
             >
               <div>
                 <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#333333", marginBottom: 8 }}>Your Name *</label>
-                <input
+                <input name="name"
                   type="text"
                   placeholder="e.g. Sarah M."
                   value={formData.name}
@@ -461,7 +461,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                   Email Address
                   <span style={{ fontSize: 11, color: "#5C5C5C", fontWeight: 400, marginLeft: 6 }}>(not published)</span>
                 </label>
-                <input
+                <input name="email"
                   type="email"
                   placeholder="you@example.com"
                   value={formData.email}
@@ -493,7 +493,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                 Where are you from?
                 <span style={{ fontSize: 11, color: "#5C5C5C", fontWeight: 400, marginLeft: 6 }}>(optional)</span>
               </label>
-              <input
+              <input name="location"
                 type="text"
                 placeholder="e.g. Lahore, Pakistan"
                 value={formData.location}
@@ -524,7 +524,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
                 Review Title
                 <span style={{ fontSize: 11, color: "#5C5C5C", fontWeight: 400, marginLeft: 6 }}>(optional)</span>
               </label>
-              <input
+              <input name="title"
                 type="text"
                 placeholder="Sum up your experience in one line"
                 value={formData.title}
@@ -552,7 +552,7 @@ export default function ProductReviews({ productId, productSlug, onReviewCountCh
 
             <div style={{ marginBottom: 20 }}>
               <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#333333", marginBottom: 8 }}>Your Review *</label>
-              <textarea
+              <textarea name="review"
                 placeholder="Tell others what you think about this product. What did you like? How did it look? Would you recommend it?"
                 value={formData.body}
                 onChange={(e) => setFormData((f) => ({ ...f, body: e.target.value }))}

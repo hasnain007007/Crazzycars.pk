@@ -447,6 +447,7 @@ export function SearchSuggest({
       <input
         ref={inputRef}
         type="search"
+        name="q"
         enterKeyHint="search"
         value={safeValue}
         autoFocus={autoFocus}

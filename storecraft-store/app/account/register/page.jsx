@@ -165,7 +165,7 @@ function RegisterPageContent() {
               >
                 First Name
               </label>
-              <input
+              <input name="firstName"
                 type="text"
                 required
                 style={inputStyle}
@@ -186,7 +186,7 @@ function RegisterPageContent() {
               >
                 Last Name
               </label>
-              <input
+              <input name="lastName"
                 type="text"
                 required
                 style={inputStyle}
@@ -209,7 +209,7 @@ function RegisterPageContent() {
             >
               Email Address
             </label>
-            <input
+            <input name="email"
               type="email"
               required
               style={inputStyle}
@@ -231,7 +231,7 @@ function RegisterPageContent() {
             >
               Mobile Number
             </label>
-            <input
+            <input name="phone"
               type="tel"
               required
               inputMode="numeric"
@@ -255,7 +255,7 @@ function RegisterPageContent() {
             >
               Password
             </label>
-            <input
+            <input name="password"
               type="password"
               required
               style={inputStyle}
@@ -277,7 +277,7 @@ function RegisterPageContent() {
             >
               Confirm Password
             </label>
-            <input
+            <input name="confirmPassword"
               type="password"
               required
               style={inputStyle}

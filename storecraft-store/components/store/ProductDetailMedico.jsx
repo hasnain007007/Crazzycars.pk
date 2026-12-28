@@ -1480,7 +1480,7 @@ export function ProductDetailMedico({
                     return (
                       <label key={`${addon.name}-${idx}`} className="flex items-center justify-between rounded border border-[#E5E5E5] bg-[#FFFFFF] p-3 text-sm">
                         <span className="flex items-center gap-2">
-                          <input
+                          <input name="addOn"
                             type="checkbox"
                             checked={checked}
                             onChange={(e) =>
@@ -1526,7 +1526,7 @@ export function ProductDetailMedico({
                   {(product.customSizing.fields || []).map((f, i) => (
                     <div key={`${f.fieldName}-${i}`}>
                       <label className="mb-1 block text-xs font-medium text-[#B0B0B0]">{f.label}</label>
-                      <input className="w-full rounded border border-[#E5E5E5] px-3 py-2 text-sm" placeholder={f.placeholder || "Enter value"} />
+                      <input name="customSize" className="w-full rounded border border-[#E5E5E5] px-3 py-2 text-sm" placeholder={f.placeholder || "Enter value"} />
                     </div>
                   ))}
                 </div>
