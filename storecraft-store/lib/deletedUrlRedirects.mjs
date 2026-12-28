@@ -44,6 +44,7 @@ export const DELETED_URL_REDIRECTS = [
   { source: "/suzuki-alto-2019-2026-lava-rear-bumper-lights", destination: "/cars/suzuki-alto-2020-present", permanent: true },
   { source: "/suzuki-alto-2019-2026-txr-iconic-air-press-door-visors", destination: "/cars/suzuki-alto-2020-present", permanent: true },
   { source: "/suzuki-alto-carbon-fiber-door-handle-covers-4pcs", destination: "/cars/suzuki-alto-2020-present", permanent: true },
+  { source: "/suzuki-alto-ha36-2019-2026-red-centre-front-splitter", destination: "/cars/suzuki-alto-2020-present", permanent: true },
   { source: "/suzuki-fronx-rear-bumper-led-lights", destination: "/categories/rear-reflectors", permanent: true },
   { source: "/suzuki-wagonr-cultus-alto-smoke-fender-running-indicators", destination: "/categories/fender-light", permanent: true },
   { source: "/toyota-corolla-2014-2026-rear-bumper-led-lights", destination: "/cars/toyota-corolla-e170-2014-2026", permanent: true },

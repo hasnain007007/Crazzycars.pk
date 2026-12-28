@@ -81,6 +81,23 @@ export const VEHICLE_SLUG_REDIRECTS = [
     destination: "/cars/toyota-axio-2014-2022",
     permanent: true,
   },
+  // Old spellings / generation names seen in the 29 Dec 2026 SEO crawl. Targets were 200 on crazzycars.pk.
+  {
+    source: "/cars/byd-shark-6-2025-present",
+    destination: "/cars/byd-shark6-2025-present",
+    permanent: true,
+  },
+  {
+    source: "/cars/honda-hr-v-2022-present",
+    destination: "/cars/honda-hrv-2022-present",
+    permanent: true,
+  },
+  {
+    // Pakistan's Sorento (Kia Lucky, 2021 on) is the third-generation UM.
+    source: "/cars/kia-sorento-um-third-generation",
+    destination: "/cars/kia-sorento-2021-2024",
+    permanent: true,
+  },
   // HOLD (founder 2026-11-11): /cars/tucson-hybrid-2025-nx4 must NOT redirect to
   // /cars/hyundai-tucson-2020-2024. Keep 404 (or future dedicated 2025 Hybrid hub)
   // until generation/fitment evidence is verified. Do not alias accessories across gens.
@@ -92,9 +109,8 @@ export const VEHICLE_SLUG_REDIRECTS = [
  */
 export const VEHICLE_SLUGS_MUST_404 = [
   // Audi A5 hubs are live in sitemap-cars (200) — do not list them here.
-  "/cars/honda-hrv-2022-present",
-  "/cars/honda-hr-v-2022-present",
-  "/cars/byd-shark6-2025-present",
+  // HR-V and BYD Shark 6 hubs went live (sitemap-cars, 200) — removed 29 Dec 2026 so
+  // llms.txt and in-content links include them again.
 ];
 
 /** @param {string} pathname */
