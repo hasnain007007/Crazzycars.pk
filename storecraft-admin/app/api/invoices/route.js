@@ -22,6 +22,7 @@ import { getCustomerArSummary } from "@/lib/customerAr";
 import Customer from "@/lib/models/Customer.model";
 import { csvDate, csvResponse } from "@/lib/csvExport";
 import { invoiceRangeStart } from "@/lib/invoiceListRange";
+import { effectiveUnitPrice } from "@/lib/storePricing";
 
 const PAYMENT_METHODS = new Set([
   "cod",
@@ -48,12 +49,9 @@ function productImageFromDoc(p) {
   return "";
 }
 
+/** Same price the shop charges (sale schedule, body kits at full price). */
 function unitPriceFromProduct(p) {
-  const sale = Number(p?.pricing?.salePrice);
-  const regular = Number(p?.pricing?.regularPrice);
-  if (Number.isFinite(sale) && sale > 0) return sale;
-  if (Number.isFinite(regular) && regular >= 0) return regular;
-  return 0;
+  return effectiveUnitPrice(p);
 }
 
 function serializeInvoice(doc) {
@@ -244,7 +242,7 @@ export async function POST(request) {
     ];
     const products =
       productIds.length > 0
-        ? await Product.find({ _id: { $in: productIds } }).select("name media pricing inventory").lean()
+        ? await Product.find({ _id: { $in: productIds } }).select("name slug media pricing inventory categories").lean()
         : [];
     const byId = new Map(products.map((p) => [String(p._id), p]));
 

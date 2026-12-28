@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { formatAdminPrice, roundRupees } from "@/lib/currency";
 import { thumbProps } from "@/lib/mediaThumb";
+import { effectiveUnitPrice } from "@/lib/storePricing";
 
 function formatMoney(n) {
   return formatAdminPrice(Number(n) || 0);
@@ -18,12 +19,9 @@ function lineTotal(qty, unitPrice) {
   );
 }
 
+/** Same price the shop charges (sale schedule, body kits at full price). */
 function productUnitPrice(product) {
-  const sale = Number(product?.pricing?.salePrice);
-  const regular = Number(product?.pricing?.regularPrice);
-  if (Number.isFinite(sale) && sale > 0) return roundRupees(sale);
-  if (Number.isFinite(regular) && regular >= 0) return roundRupees(regular);
-  return 0;
+  return roundRupees(effectiveUnitPrice(product));
 }
 
 function productImage(product) {

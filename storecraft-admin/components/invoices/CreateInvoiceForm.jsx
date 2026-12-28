@@ -14,6 +14,7 @@ import { downloadInvoicePdf, printInvoice } from "@/lib/downloadInvoicePdf";
 import { InvoicePreviewFrame } from "@/components/invoices/InvoicePreviewFrame";
 import { useInvoiceProductCatalog } from "@/components/invoices/useInvoiceProductCatalog";
 import { thumbProps } from "@/lib/mediaThumb";
+import { effectiveUnitPrice } from "@/lib/storePricing";
 
 function lineTotal(qty, unitPrice) {
   return roundRupees(
@@ -21,12 +22,9 @@ function lineTotal(qty, unitPrice) {
   );
 }
 
+/** Same price the shop charges (sale schedule, body kits at full price). */
 function productUnitPrice(product) {
-  const sale = Number(product?.pricing?.salePrice);
-  const regular = Number(product?.pricing?.regularPrice);
-  if (Number.isFinite(sale) && sale > 0) return roundRupees(sale);
-  if (Number.isFinite(regular) && regular >= 0) return roundRupees(regular);
-  return 0;
+  return roundRupees(effectiveUnitPrice(product));
 }
 
 function productImage(product) {

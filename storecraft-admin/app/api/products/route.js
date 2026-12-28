@@ -91,7 +91,7 @@ export async function GET(request) {
 
     const skip = (page - 1) * limit;
     const selectFields = lite
-      ? "name slug status media.images pricing.regularPrice pricing.salePrice pricing.saleSchedule inventory.quantity inventory.sku articleNo"
+      ? "name slug status media.images pricing.regularPrice pricing.salePrice pricing.saleSchedule inventory.quantity inventory.sku articleNo categories"
       : "name slug status media pricing inventory featured isDeal newArrival createdAt updatedAt categories articleNo vehicleCompatibility isUniversal compatibleCars shortDescription tags";
 
     const listQuery = Product.find(filter)
@@ -101,9 +101,9 @@ export async function GET(request) {
       .limit(limit)
       .lean();
 
-    if (!lite) {
-      listQuery.populate("categories", "name slug");
-    }
+    // Lite (invoice / order pickers) only needs category slugs, so body kits
+    // listed by category still get the full price, as on the shop.
+    listQuery.populate("categories", lite ? "slug" : "name slug");
 
     const tasks = [listQuery, Product.countDocuments(filter)];
     if (includeStats) {
