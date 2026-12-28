@@ -3,6 +3,7 @@ import { CategoryHeroBanner } from "@/components/store/CategoryHeroBanner";
 import { categoryHref } from "@/lib/categories";
 import { categoryImageUrl, localMediaPath } from "@/lib/cloudinaryImage";
 import LocalMediaImg from "@/components/store/LocalMediaImg";
+import { faqTextFromHtml } from "@/lib/seo/faqText";
 
 function CategorySubcategoryMarquee({ subcategories = [] }) {
   if (!subcategories.length) return null;
@@ -97,14 +98,9 @@ export function splitCategoryDescriptionHtml(html) {
   const re = /<h3[^>]*>([\s\S]*?)<\/h3>\s*<p[^>]*>([\s\S]*?)<\/p>/gi;
   let m;
   while ((m = re.exec(safe))) {
-    const q = String(m[1] || "")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-    const a = String(m[2] || "")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
+    // Plain text for the FAQ list and FAQ schema ("LED &amp; Lighting" → "LED & Lighting").
+    const q = faqTextFromHtml(m[1]);
+    const a = faqTextFromHtml(m[2]);
     if (q && a) faqPairs.push({ question: q, answer: a });
   }
   const firstH3 = safe.search(/<h3[\s>]/i);
