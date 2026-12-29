@@ -4,6 +4,8 @@ import { dbConnect } from "@/lib/db";
 import Category from "@/lib/models/Category.model";
 import Product from "@/lib/models/Product.model";
 import Vehicle from "@/lib/models/Vehicle.model";
+import BlogPost from "@/lib/models/BlogPost.model";
+import { isRedirectSourcePath } from "@/lib/deletedUrlRedirects.mjs";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { WEBSITE_PRODUCT_FILTER } from "@/lib/productVisibility";
 import { productAllowsCod } from "@/lib/codEligibility";
@@ -31,11 +33,13 @@ export async function GET() {
   let categoryLinks = [];
   let productLinks = [];
   let vehicleLinks = [];
+  let guideLinks = [];
+  let guideLinksShort = [];
   const showInsights = await insightsPublished();
   try {
     await dbConnect();
 
-    const [cats, products, carSitemapEntries, catCounts] = await Promise.all([
+    const [cats, products, carSitemapEntries, catCounts, posts] = await Promise.all([
       Category.find({ status: "active" })
         .select("name slug")
         .sort({ sortOrder: 1, name: 1 })
@@ -58,7 +62,26 @@ export async function GET() {
         { $group: { _id: "$categories", n: { $sum: 1 } } },
         { $match: { n: { $gte: 1 } } },
       ]),
+      // Same rule as /sitemap-blog.xml: published posts that are not redirected away.
+      BlogPost.find({ status: "published" })
+        .select("title slug excerpt publishedAt contentUpdatedAt updatedAt")
+        .sort({ publishedAt: -1, updatedAt: -1 })
+        .limit(100)
+        .lean(),
     ]);
+
+    const oneLine = (t, max) => {
+      const s = String(t || "").replace(/\s+/g, " ").trim();
+      return s.length > max ? `${s.slice(0, max - 1).replace(/\s+\S*$/, "")}…` : s;
+    };
+    const livePosts = (posts || []).filter(
+      (p) => p.slug && p.title && !isRedirectSourcePath(`/blogs/${p.slug}`)
+    );
+    guideLinksShort = livePosts.map((p) => `- [${oneLine(p.title, 120)}](${site}/blogs/${p.slug})`);
+    guideLinks = livePosts.map((p) => {
+      const about = oneLine(p.excerpt, 160);
+      return `- [${oneLine(p.title, 120)}](${site}/blogs/${p.slug})${about ? `: ${about}` : ""}`;
+    });
 
     const liveCatIds = new Set((catCounts || []).map((r) => String(r._id)));
     // Keep in sync with DELETED_URL_REDIRECTS category→category maps (C14: no 308).
@@ -161,6 +184,8 @@ export async function GET() {
     categoryLinks = [];
     productLinks = [];
     vehicleLinks = [];
+    guideLinks = [];
+    guideLinksShort = [];
   }
 
   const preamble = `# CrazzyCars.pk
@@ -202,10 +227,18 @@ ${llmsStoreFactsLines().join("\n")}
     ? productLinks.join("\n")
     : `See ${site}/feed/ai-catalog.json for the full catalogue.`;
 
+  let guideBlock = guideLinks.length ? guideLinks.join("\n") : `- [All guides](${site}/blogs)`;
+
   const assemble = (v, c, p) =>
-    `${preamble}## Shop by vehicle (popular generations)\n\n${v}\n\n## Categories\n\n${c}\n\n## Sample products\n\n${p}\n`;
+    `${preamble}## Shop by vehicle (popular generations)\n\n${v}\n\n## Categories\n\n${c}\n\n## Guides (buying advice and fitment)\n\n${guideBlock}\n\n## Sample products\n\n${p}\n`;
 
   let body = assemble(vehicleBlock, categoryBlock, productBlock);
+
+  // Over budget: keep every guide but drop the one-line summaries first.
+  if (Buffer.byteLength(body, "utf8") > MAX_BYTES && guideLinksShort.length) {
+    guideBlock = guideLinksShort.join("\n");
+    body = assemble(vehicleBlock, categoryBlock, productBlock);
+  }
 
   // Trim carefully if over budget: drop sample products first, then trim vehicle aliases already short.
   if (Buffer.byteLength(body, "utf8") > MAX_BYTES && productLinks.length) {
